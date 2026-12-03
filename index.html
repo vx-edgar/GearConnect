@@ -129,6 +129,7 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
     <div id="lib"></div>
     <div class="libfoot">
       <button class="b pri" id="newSymBtn">+ New symbol</button>
+      <button class="b" id="importBtn">Import products…</button>
       <div style="color:var(--mute);font-size:11px">Drag onto the sheet, or click to drop in the middle.</div>
     </div>
   </aside>
@@ -167,7 +168,7 @@ const TYPES={
  serial:{n:'RS-232/485',c:'#9a6a10',d:'1 3',p:'C'}, speaker:{n:'Speaker (NL4)',c:'#7a9a1f',d:'',p:'SP'}, power:{n:'Mains power',c:'#d42f2f',d:'10 4',p:'P'}
 };
 const tColor=t=>t==='hdmi'?'var(--ink)':(TYPES[t]||TYPES.hdmi).c;
-const CATS={sources:['Sources','#1d2327'],processing:['Processing','#7a3bd1'],extenders:['Extenders','#e8790a'],display:['Displays','#1f5fd6'],cameras:['Cameras','#2c7a7b'],network:['Network','#17984a'],audio:['Audio','#0b8ea8'],control:['Control','#9a6a10'],lighting:['Lighting','#c026a8'],power:['Power','#d42f2f'],custom:['Custom','#5d6b73']};
+const CATS={sources:['Sources','#1d2327'],processing:['Processing','#7a3bd1'],extenders:['Extenders','#e8790a'],display:['Displays','#1f5fd6'],cameras:['Cameras','#2c7a7b'],network:['Network','#17984a'],audio:['Audio','#0b8ea8'],control:['Control','#9a6a10'],lighting:['Lighting','#c026a8'],power:['Power','#d42f2f'],ties:['Tie lines','#6b7a86'],custom:['Custom','#5d6b73']};
 
 // spec: "L|R:NAME[xN]:type" separated by ;   watts as w
 const TPL_SRC=[
@@ -228,7 +229,15 @@ const TPL_SRC=[
  ['power','Power distro 12-way','Distro 32A 3φ','L:MAINS IN 32A:power;R:OUT x12:power',0],
  ['power','Power distro 6-way','Distro 16A','L:MAINS IN 16A:power;R:OUT x6:power',0],
  ['power','UPS','UPS 3kVA','L:MAINS IN:power;L:LAN:lan;R:OUT x6:power',0],
- ['power','Power strip','PDU 8-way','L:MAINS IN:power;R:OUT x8:power',0]
+ ['power','Power strip','PDU 8-way','L:MAINS IN:power;R:OUT x8:power',0],
+ ['processing','HDMI to DP converter','Active HDMI→DP','L:HDMI IN:hdmi;R:DP OUT:dp',3],
+ ['audio','Audio patch bay 16','Patch bay 16','L:FRONT x16:audio;R:REAR x16:audio',0],
+ ['ties','Tie line · HDMI','Sheet-to-sheet tie (HDMI)','L:TIE IN:hdmi;R:TIE OUT:hdmi',0],
+ ['ties','Tie line · SDI','Sheet-to-sheet tie (SDI)','L:TIE IN:sdi;R:TIE OUT:sdi',0],
+ ['ties','Tie line · Ethernet','Sheet-to-sheet tie (Ethernet)','L:TIE IN:lan;R:TIE OUT:lan',0],
+ ['ties','Tie line · Fiber','Sheet-to-sheet tie (fiber)','L:TIE IN:fiber;R:TIE OUT:fiber',0],
+ ['ties','Tie line · Audio','Sheet-to-sheet tie (audio)','L:TIE IN:audio;R:TIE OUT:audio',0],
+ ['ties','Tie line · DMX','Sheet-to-sheet tie (DMX)','L:TIE IN:dmx;R:TIE OUT:dmx',0]
 ];
 let uid=1;const nid=p=>p+(Date.now().toString(36).slice(-4))+(uid++).toString(36);
 function parsePorts(spec){const out=[];spec.split(';').filter(Boolean).forEach(s=>{const [side,nm,type]=s.split(':');const m=nm.match(/^(.*?)\s+x(\d+)$/);if(m){for(let i=1;i<=+m[2];i++)out.push({id:'p'+out.length,name:m[1]+' '+i,type,side})}else out.push({id:'p'+out.length,name:nm,type,side})});return out}
@@ -246,9 +255,17 @@ function migrateV1(o){const sh=blankSheet(1);sh.name='Sheet 1';
  return{project:{name:String(o.name||'Untitled project'),drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:(o.custom||[]).filter(c=>c&&c.name&&c.spec).map(c=>({id:nid('u'),cat:'custom',name:String(c.name),model:String(c.name),w:0,ports:v1Ports(c.spec)})),cur:0,sheets:[sh]}}
 const blankSheet=n=>({id:nid('s'),name:'Sheet '+n,devices:[],cables:[],zones:[],notes:[]});
 let S, view={k:1,tx:0,ty:0}, sel=new Set(), drag=null, pending=null, space=false, showEnds=true, showNums=true, snap=true;
-let hist=[],fut=[],snapStr='',wiring=null;
+let hist=[],fut=[],snapStr='',wiring=null,trace=null,UC=null;
 // Signals that can be cabled from either side of a device (no fixed in/out direction).
 const BIDIR=new Set(['lan','fiber','usb','serial']);
+// Port sides: L (input, left), R (output, right), BI (input, bottom), BO (output, bottom).
+const dirOf=p=>(p.side==='L'||p.side==='BI')?'in':'out';
+const SHORT={hdmi:'HDMI',sdi:'SDI',dp:'DP',fiber:'FIBER',lan:'LAN',audio:'AUDIO',aes:'AES',dmx:'DMX',usb:'USB',serial:'SERIAL',power:'PWR',speaker:'SPK'};
+// Known converters, keyed "from>to": [library template name, adapter label].
+const ADAPT={'dp>hdmi':['DP to HDMI converter','DP-HDMI'],'hdmi>dp':['HDMI to DP converter','HDMI-DP'],'sdi>hdmi':['SDI to HDMI converter','SDI-HDMI'],'hdmi>sdi':['HDMI to SDI converter','HDMI-SDI']};
+function adapterFor(pa,pb){if(pa.type===pb.type||dirOf(pa)===dirOf(pb))return null;const src=dirOf(pa)==='out'?pa:pb,dst=src===pa?pb:pa;return ADAPT[src.type+'>'+dst.type]||null}
+function opts(){if(!S.opts)S.opts={jump:'arc',overlap:true,legend:true,title:true};return S.opts}
+function usedKey(did,pid){if(!UC){UC=new Set();S.sheets.forEach(sh=>sh.cables.forEach(c=>{UC.add(c.a.d+'/'+c.a.p);UC.add(c.b.d+'/'+c.b.p)}))}return UC.has(did+'/'+pid)}
 const sheet=()=>S.sheets[S.cur];
 const allTpl=()=>BUILTIN.concat(S.custom||[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,10 +295,16 @@ function sample(){
 
 // ---------- geometry ----------
 const RH=16,HD=34;
-function geo(d){const L=d.ports.filter(p=>p.side==='L'),R=d.ports.filter(p=>p.side==='R');const ml=Math.max(0,...L.map(p=>p.name.length)),mr=Math.max(0,...R.map(p=>p.name.length));
- const W=Math.max(150,Math.round((ml+mr)*5.5+56),Math.round(d.name.length*7.2+30),Math.round(d.model.length*5.6+24));const rows=Math.max(L.length,R.length,1);return{W,H:HD+rows*RH+8,L,R}}
-function portPos(d,pid){const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+HD+i*RH+RH/2+2,dir:-1};i=g.R.findIndex(p=>p.id===pid);return{x:d.x+g.W,y:d.y+HD+i*RH+RH/2+2,dir:1}}
-function route(a,b){const s=18,A={x:a.x+a.dir*s,y:a.y},B={x:b.x+b.dir*s,y:b.y};let pts;
+function geo(d){const vp=d.ports.filter(p=>!p.hidden||usedKey(d.id,p.id)),L=vp.filter(p=>p.side==='L'),R=vp.filter(p=>p.side==='R'),B=vp.filter(p=>p.side==='BI'||p.side==='BO');
+ const ml=Math.max(0,...L.map(p=>p.name.length)),mr=Math.max(0,...R.map(p=>p.name.length)),mb=Math.max(0,...B.map(p=>p.name.length));
+ const W=Math.max(150,Math.round((ml+mr)*5.5+56),Math.round(d.name.length*7.2+30),Math.round(d.model.length*5.6+24),B.length*16+24),rows=Math.max(L.length,R.length,1),bh=B.length?Math.round(mb*5.2+14):0;
+ return{W,H:HD+rows*RH+8+bh,L,R,B}}
+function portPos(d,pid){const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+HD+i*RH+RH/2+2,dir:-1};i=g.R.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x+g.W,y:d.y+HD+i*RH+RH/2+2,dir:1};i=g.B.findIndex(p=>p.id===pid);return{x:d.x+g.W/2+(i-(g.B.length-1)/2)*16,y:d.y+g.H,dir:0}}
+function route(a,b){const s=18;
+ if(a.dir===0||b.dir===0){
+  if(a.dir===0&&b.dir===0){const my=Math.max(a.y,b.y)+s;return[a,{x:a.x,y:my},{x:b.x,y:my},b]}
+  const bot=a.dir===0?a:b,oth=a.dir===0?b:a,O={x:oth.x+oth.dir*s,y:oth.y},by=bot.y+s,pts=[bot,{x:bot.x,y:by},{x:O.x,y:by},O,oth];return a.dir===0?pts:pts.reverse()}
+ const A={x:a.x+a.dir*s,y:a.y},B={x:b.x+b.dir*s,y:b.y};let pts;
  if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else{const my=Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
  else{const mx=a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
  return pts}
@@ -295,24 +318,41 @@ function usedMap(sh){const m={};sh.cables.forEach(c=>{m[c.a.d+'/'+c.a.p]=c;m[c.b
 function portLabel(c,end,sh){const e=c[end],d=devById(e.d,sh);const p=d&&d.ports.find(x=>x.id===e.p);return d&&p?d.name+' · '+p.name:'?'}
 function mismatch(c,sh){const a=devById(c.a.d,sh),b=devById(c.b.d,sh);const pa=a&&a.ports.find(p=>p.id===c.a.p),pb=b&&b.ports.find(p=>p.id===c.b.p);return pa&&pb&&pa.type!==pb.type}
 
+function zoneContents(z,sh=sheet()){const inz=(x,y)=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h;return{d:sh.devices.filter(d=>{const g=geo(d);return inz(d.x+g.W/2,d.y+g.H/2)}),n:sh.notes.filter(o=>inz(o.x+o.w/2,o.y+10))}}
 function sheetMarkup(sh,forExport){
- const used=usedMap(sh);let z='',cab='',dev='',nt='';const W0=!forExport&&wiring;
- sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id);z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}</g>`});
- sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p),pts=route(a,b),d=dOf(pts),t=TYPES[c.type]||TYPES.hdmi,s=!forExport&&sel.has('c:'+c.id),bad=mismatch(c,sh);
-  cab+=`<g data-sel="c:${c.id}">${forExport?'':`<path d="${d}" stroke="transparent" stroke-width="10" fill="none" class="hit"/>`}${s?`<path d="${d}" stroke="var(--sel)" stroke-opacity=".25" stroke-width="7" fill="none"/>`:''}<path d="${d}" stroke="${tColor(c.type)}" stroke-width="${s?2:1.4}" stroke-dasharray="${t.d}" fill="none" stroke-linejoin="round"/>`;
+ const used=usedMap(sh),si=S.sheets.indexOf(sh);let z='',cab='',dev='',nt='';const W0=!forExport&&wiring,tr=!forExport&&trace;
+ sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id),lk=o.locked!==false;z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<g data-lock="${o.id}" transform="translate(${o.x+o.w-26} ${o.y+5})" style="cursor:pointer"><title>${lk?'Locked: symbols inside move with this zone. Click to unlock.':'Unlocked: the zone moves on its own. Click to lock.'}</title><rect x="-4" y="-4" width="22" height="22" fill="transparent"/><rect x="1" y="6" width="12" height="8" rx="1" fill="var(--zone)"/><path d="M3 6V4a4 4 0 0 1 8 0${lk?'v2':''}" fill="none" stroke="var(--zone)" stroke-width="1.6" transform="${lk?'':'translate(0 -3)'}"/></g><rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}</g>`});
+ const cabs=[];sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p);cabs.push({c,a,b,pts:route(a,b)})});
+ const SH=[],SV=[];cabs.forEach((k,ci)=>{k.ci=ci;for(let i=1;i<k.pts.length;i++){const p=k.pts[i-1],q=k.pts[i];if(p.y===q.y&&p.x!==q.x)SH.push({ci,y:p.y,lo:Math.min(p.x,q.x),hi:Math.max(p.x,q.x)});else if(p.x===q.x&&p.y!==q.y)SV.push({ci,x:p.x,lo:Math.min(p.y,q.y),hi:Math.max(p.y,q.y)})}});
+ const jm=opts().jump,JR=4;
+ const pathD=k=>{let d='M'+k.pts[0].x+' '+k.pts[0].y;for(let i=1;i<k.pts.length;i++){const p=k.pts[i-1],q=k.pts[i];
+   if(jm!=='none'&&p.y===q.y&&p.x!==q.x){const dir=q.x>p.x?1:-1,lo=Math.min(p.x,q.x),hi=Math.max(p.x,q.x);let last=-1e9;
+    SV.filter(v=>v.ci!==k.ci&&v.x>lo+JR+2&&v.x<hi-JR-2&&p.y>v.lo+2&&p.y<v.hi-2).map(v=>v.x).sort((u,w)=>dir*(u-w)).forEach(x=>{if(Math.abs(x-last)<2*JR+2)return;last=x;d+=' L'+(x-dir*JR)+' '+p.y+(jm==='arc'?' A'+JR+' '+JR+' 0 0 '+(dir===1?1:0)+' '+(x+dir*JR)+' '+p.y:' M'+(x+dir*JR)+' '+p.y)})}
+   d+=' L'+q.x+' '+q.y}return d};
+ cabs.forEach(k=>{const {c,a,b,pts}=k,d=pathD(k),t=TYPES[c.type]||TYPES.hdmi,s=!forExport&&sel.has('c:'+c.id),bad=mismatch(c,sh),on=tr&&tr.cabs.has(c.id);
+  cab+=`<g data-sel="c:${c.id}"${tr&&!on?' opacity=".18"':''}>${forExport?'':`<path d="${d}" stroke="transparent" stroke-width="10" fill="none" class="hit"/>`}${on?`<path d="${d}" stroke="#ff9f1a" stroke-opacity=".55" stroke-width="8" fill="none"/>`:''}${s?`<path d="${d}" stroke="var(--sel)" stroke-opacity=".25" stroke-width="7" fill="none"/>`:''}<path d="${d}" stroke="${tColor(c.type)}" stroke-width="${s||on?2:1.4}" stroke-dasharray="${t.d}" fill="none" stroke-linejoin="round"/>`;
   if(showNums&&c.no){const m=midOf(pts),tw=c.no.length*6+8;cab+=`<rect x="${m.x-tw/2}" y="${m.y-6.5}" width="${tw}" height="13" fill="var(--paper)" stroke="${bad?'var(--warn)':tColor(c.type)}" stroke-width="${bad?1.5:.8}" rx="2"/><text x="${m.x}" y="${m.y+3.2}" font-size="9" text-anchor="middle" font-weight="700" fill="${bad?'var(--warn)':'var(--ink)'}">${esc(c.no)}</text>`}
-  if(showEnds){[[a,'b'],[b,'a']].forEach(([p,o])=>{cab+=`<text x="${p.x+p.dir*8}" y="${p.y-3.5}" font-size="7" fill="var(--mute)" text-anchor="${p.dir===1?'start':'end'}">${esc(portLabel(c,o,sh))}</text>`})}
+  if(showEnds){[[a,'b'],[b,'a']].forEach(([p,o])=>{cab+=`<text x="${p.x+(p.dir?p.dir*8:4)}" y="${p.dir?p.y-3.5:p.y+11}" font-size="7" fill="var(--mute)" text-anchor="${p.dir===-1?'end':'start'}">${esc(portLabel(c,o,sh))}</text>`})}
   cab+='</g>'});
- sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1];
-  let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"><rect width="${g.W}" height="${g.H}" fill="var(--panel)" stroke="${s?'var(--sel)':'var(--ink)'}" stroke-width="${s?2:1.2}"/><rect x="1" y="1" width="${g.W-2}" height="${HD-6}" fill="var(--head)"/><rect x="0" y="0" width="4" height="${HD-5}" fill="${cc}"/><line x1="0" x2="${g.W}" y1="${HD-5}" y2="${HD-5}" stroke="var(--ink)" stroke-width=".8"/><text x="${g.W/2}" y="13.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ink)">${esc(d.name)}</text><text x="${g.W/2}" y="24" text-anchor="middle" font-size="7.5" fill="var(--mute)">${esc(d.model)}</text>`;
-  [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x,dir])=>arr.forEach((p,i)=>{const y=HD+i*RH+RH/2+2,on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
-   r+=`<g opacity="${dim?.22:1}"><text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text><rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`}));
+ if(opts().overlap){const grp={};SH.forEach(v=>(grp['h'+v.y]=grp['h'+v.y]||[]).push({...v,o:'h',f:v.y}));SV.forEach(v=>(grp['v'+v.x]=grp['v'+v.x]||[]).push({...v,o:'v',f:v.x}));
+  Object.values(grp).forEach(g=>{if(g.length<2)return;const cuts=[...new Set(g.flatMap(v=>[v.lo,v.hi]))].sort((u,w)=>u-w);let cur=null;
+   const flush=()=>{if(cur&&cur.hi-cur.lo>=24){const cnt={};cur.ids.forEach(i=>{const t=cabs[i].c.type;cnt[t]=(cnt[t]||0)+1});const txt=Object.entries(cnt).map(([t,n])=>(SHORT[t]||t)+' x'+n).join(' · '),mid=(cur.lo+cur.hi)/2,x=cur.o==='h'?mid:cur.f,y=cur.o==='h'?cur.f:mid,tw=txt.length*5.4+10;cab+=`<g pointer-events="none"><rect x="${x-tw/2}" y="${y-7}" width="${tw}" height="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="1"/><text x="${x}" y="${y+3}" font-size="8.5" font-weight="700" text-anchor="middle" fill="var(--ink)">${esc(txt)}</text></g>`}cur=null};
+   for(let i=0;i<cuts.length-1;i++){const lo=cuts[i],hi=cuts[i+1],ids=[...new Set(g.filter(v=>v.lo<=lo&&v.hi>=hi).map(v=>v.ci))];
+    if(ids.length>=2){const key=ids.join();if(cur&&cur.key===key&&cur.hi===lo)cur.hi=hi;else{flush();cur={lo,hi,ids,key,o:g[0].o,f:g[0].f}}}else flush()}
+   flush()})}
+ sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
+  const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
+   return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
+  let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"${dimd?' opacity=".35"':''}><rect width="${g.W}" height="${g.H}" fill="var(--panel)" stroke="${s?'var(--sel)':'var(--ink)'}" stroke-width="${s?2:1.2}"/><rect x="1" y="1" width="${g.W-2}" height="${HD-6}" fill="var(--head)"/><rect x="0" y="0" width="4" height="${HD-5}" fill="${cc}"/><line x1="0" x2="${g.W}" y1="${HD-5}" y2="${HD-5}" stroke="var(--ink)" stroke-width=".8"/><text x="${g.W/2}" y="13.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ink)">${esc(d.name)}</text><text x="${g.W/2}" y="24" text-anchor="middle" font-size="7.5" fill="var(--mute)">${esc(d.model)}</text>`;
+  [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x,dir])=>arr.forEach((p,i)=>{const y=HD+i*RH+RH/2+2;r+=mk(p,x,y,`<text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text>`)}));
+  g.B.forEach((p,i)=>{const x=g.W/2+(i-(g.B.length-1)/2)*16;r+=mk(p,x,g.H,`<text transform="translate(${x+3} ${g.H-8}) rotate(-90)" font-size="8.5" fill="var(--ink)">${esc(p.name)}</text>`)});
+  const hc=d.ports.filter(p=>p.hidden&&!usedKey(d.id,p.id)).length;if(!forExport&&hc)r+=`<text x="${g.W}" y="${g.H+10}" font-size="7.5" text-anchor="end" fill="var(--mute)">+${hc} hidden</text>`;
   dev+=r+'</g>'});
  sh.notes.forEach(o=>{const s=!forExport&&sel.has('n:'+o.id),lines=String(o.text).split('\n'),h=lines.length*14+14;nt+=`<g data-sel="n:${o.id}" style="cursor:move"><path d="M${o.x} ${o.y}h${o.w-12}l12 12v${h-12}h-${o.w}z" fill="var(--note)" stroke="${s?'var(--sel)':'var(--mute)'}" stroke-width="${s?2:.8}"/>${lines.map((l,i)=>`<text x="${o.x+8}" y="${o.y+17+i*14}" font-size="10" fill="var(--ink)">${esc(l)}</text>`).join('')}</g>`});
  return z+cab+dev+nt}
 
 function render(){
- const sh=sheet();
+ UC=null;const sh=sheet();
  svg.innerHTML=`<defs><pattern id="g1" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern><pattern id="g2" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#g1)"/><path d="M80 0H0V80" fill="none" stroke="var(--grid2)" stroke-width="1"/></pattern></defs><g id="world" transform="translate(${view.tx} ${view.ty}) scale(${view.k})"><rect x="-20000" y="-20000" width="40000" height="40000" fill="url(#g2)" data-bg="1"/>${sheetMarkup(sh)}<path id="rubber" fill="none" stroke="var(--sel)" stroke-width="1.5" stroke-dasharray="4 3" d=""/><rect id="marq" fill="var(--sel)" fill-opacity=".07" stroke="var(--sel)" stroke-dasharray="3 2" width="0" height="0"/></g>`;
  document.getElementById('zoomv').textContent=Math.round(view.k*100)+'%';
  document.getElementById('counts').textContent=`${sh.devices.length} devices · ${sh.cables.length} cables on this sheet · ${S.sheets.reduce((n,s)=>n+s.cables.length,0)} total`;
@@ -324,9 +364,9 @@ function renderTB(){const p=S.project,set=(id,v)=>{const e=document.getElementBy
 
 // ---------- history / save ----------
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));document.getElementById('saved').textContent='Autosaved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saved').textContent='Not saved (storage blocked)'}}
-function commit(){hist.push(snapStr);if(hist.length>150)hist.shift();snapStr=JSON.stringify(S);fut=[];save();render()}
-function undo(){if(!hist.length)return;fut.push(snapStr);snapStr=hist.pop();S=JSON.parse(snapStr);sel.clear();save();render()}
-function redo(){if(!fut.length)return;hist.push(snapStr);snapStr=fut.pop();S=JSON.parse(snapStr);sel.clear();save();render()}
+function commit(){UC=null;trace=null;hist.push(snapStr);if(hist.length>150)hist.shift();snapStr=JSON.stringify(S);fut=[];save();render()}
+function undo(){if(!hist.length)return;fut.push(snapStr);snapStr=hist.pop();S=JSON.parse(snapStr);sel.clear();trace=null;UC=null;save();render()}
+function redo(){if(!fut.length)return;hist.push(snapStr);snapStr=fut.pop();S=JSON.parse(snapStr);sel.clear();trace=null;UC=null;save();render()}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2600)}
 
 // ---------- cables ----------
@@ -336,18 +376,26 @@ function renumber(quiet){const counters={};S.sheets.forEach(sh=>{const pos=c=>{c
 function check(A,B,used=usedMap(sheet())){if(A.d===B.d&&A.p===B.p)return 'Same port';if(A.d===B.d)return "Can't connect a device to itself";
  const da=devById(A.d),db=devById(B.d),pa=da&&da.ports.find(p=>p.id===A.p),pb=db&&db.ports.find(p=>p.id===B.p);if(!pa||!pb)return 'Port not found';
  if(used[A.d+'/'+A.p]||used[B.d+'/'+B.p])return 'That port already has a cable. Delete it first.';
- if(pa.type!==pb.type)return `${TYPES[pa.type].n} can't connect to ${TYPES[pb.type].n}. Add a converter.`;
- if(!BIDIR.has(pa.type)&&pa.side===pb.side)return pa.side==='L'?'Both are inputs':'Both are outputs';return ''}
+ if(pa.type!==pb.type)return adapterFor(pa,pb)?'':`${TYPES[pa.type].n} can't connect to ${TYPES[pb.type].n}, and there's no known adapter for that pair.`;
+ if(!BIDIR.has(pa.type)&&dirOf(pa)===dirOf(pb))return dirOf(pa)==='in'?'Both are inputs':'Both are outputs';return ''}
 function connect(A,B){if(A.d===B.d&&A.p===B.p)return;const err=check(A,B);if(err){toast(err);return}
  const sh=sheet(),da=devById(A.d),db=devById(B.d),pa=da.ports.find(p=>p.id===A.p),pb=db.ports.find(p=>p.id===B.p);
- let a=A,b=B;if(pa.side==='L'&&pb.side==='R'){a=B;b=A}
- const type=pa.type;
- const c={id:nid('c'),a,b,type,no:nextNo(type),len:''};sh.cables.push(c);sel.clear();sel.add('c:'+c.id);
+ if(pa.type!==pb.type){insertAdapter(A,B,pa,pb);return}
+ let a=A,b=B;if(dirOf(pa)==='in'&&dirOf(pb)==='out'){a=B;b=A}
+ const c={id:nid('c'),a,b,type:pa.type,no:nextNo(pa.type),len:''};sh.cables.push(c);sel.clear();sel.add('c:'+c.id);
+ commit()}
+// Mismatched but convertible signals get a converter placed on the line, with a cable on each side.
+function insertAdapter(A,B,pa,pb){const sh=sheet(),ad=adapterFor(pa,pb),tpl=findTpl(ad[0]),aIsSrc=dirOf(pa)==='out',S0=aIsSrc?A:B,D0=aIsSrc?B:A;
+ const sp=portPos(devById(S0.d),S0.p),dp=portPos(devById(D0.d),D0.p),g=geo({name:ad[1],model:tpl.model,ports:tpl.ports});
+ const d=mkDev(tpl,sn((sp.x+dp.x)/2-g.W/2),sn((sp.y+dp.y)/2-g.H/2),uniqName(ad[1]));d.adapter=true;sh.devices.push(d);
+ const inP=d.ports.find(p=>p.side==='L'),outP=d.ports.find(p=>p.side==='R'),mk=(a,b,type)=>sh.cables.push({id:nid('c'),a,b,type,no:nextNo(type),len:''});
+ mk(S0,{d:d.id,p:inP.id},inP.type);mk({d:d.id,p:outP.id},D0,outP.type);
+ sel.clear();sel.add('d:'+d.id);toast('Inserted '+ad[1]+' adapter on the line');
  commit()}
 
 // ---------- coords ----------
 function toWorld(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-view.tx)/view.k,y:(e.clientY-r.top-view.ty)/view.k}}
-function zoomAt(f,cx,cy){const k=Math.min(3,Math.max(.15,view.k*f));view.tx=cx-(cx-view.tx)*k/view.k;view.ty=cy-(cy-view.ty)*k/view.k;view.k=k;render()}
+function zoomAt(f,cx,cy){const k=Math.min(4,Math.max(.1,view.k*f));view.tx=cx-(cx-view.tx)*k/view.k;view.ty=cy-(cy-view.ty)*k/view.k;view.k=k;render()}
 function bbox(sh){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;sh.devices.forEach(d=>{const g=geo(d);x0=Math.min(x0,d.x-110);y0=Math.min(y0,d.y);x1=Math.max(x1,d.x+g.W+110);y1=Math.max(y1,d.y+g.H)});sh.zones.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+o.h)});sh.notes.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+80)});return x0>x1?null:{x0,y0,x1,y1}}
 function fit(){const b=bbox(sheet()),r=svg.getBoundingClientRect();if(!b){view={k:1,tx:40,ty:50};render();return}const k=Math.min(1.4,Math.max(.15,Math.min((r.width-60)/(b.x1-b.x0),(r.height-150)/(b.y1-b.y0))));view={k,tx:(r.width-(b.x1-b.x0)*k)/2-b.x0*k,ty:44-b.y0*k+Math.max(0,(r.height-130-(b.y1-b.y0)*k)/2)};render()}
 const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
@@ -355,13 +403,16 @@ const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 // ---------- pointer ----------
 svg.addEventListener('pointerdown',e=>{
  closeMenu();const t=e.target,p=toWorld(e),portEl=t.closest('[data-port]'),handle=t.closest('[data-handle]'),obj=t.closest('[data-sel]');
+ const lockEl=t.closest('[data-lock]');if(lockEl&&e.button===0){const z=sheet().zones.find(o=>o.id===lockEl.dataset.lock);z.locked=z.locked===false;commit();toast(z.locked!==false?'Zone locked: symbols inside move with it':'Zone unlocked: it moves on its own');return}
+ if(e.button===1)e.preventDefault();
  svg.setPointerCapture(e.pointerId);
  if(e.button===1||space||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
  if(portEl){const [d,pp]=portEl.dataset.port.split('/');if(pending){const f=pending;pending=null;wiring=null;connect(f,{d,p:pp});render();return}drag={k:'wire',from:{d,p:pp},sx:e.clientX,sy:e.clientY};wiring=drag.from;render();return}
  if(pending){pending=null;wiring=null;render()}
  if(handle){const z=sheet().zones.find(o=>o.id===handle.dataset.handle);drag={k:'resize',z,p,w:z.w,h:z.h,moved:false};return}
- if(obj){const key=obj.dataset.sel;if(e.shiftKey){sel.has(key)?sel.delete(key):sel.add(key)}else if(!sel.has(key)){sel.clear();sel.add(key)}
+ if(obj){const key=obj.dataset.sel,now=Date.now();if(!e.shiftKey&&lastTap.key===key&&now-lastTap.t<400&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<6){lastTap={};drag=null;editKey(key);return}lastTap={key,t:now,x:e.clientX,y:e.clientY};if(e.shiftKey){sel.has(key)?sel.delete(key):sel.add(key)}else if(!sel.has(key)){sel.clear();sel.add(key)}
   const orig={};sheet().devices.forEach(d=>sel.has('d:'+d.id)&&(orig['d'+d.id]=[d.x,d.y]));sheet().zones.forEach(o=>sel.has('z:'+o.id)&&(orig['z'+o.id]=[o.x,o.y]));sheet().notes.forEach(o=>sel.has('n:'+o.id)&&(orig['n'+o.id]=[o.x,o.y]));
+  sheet().zones.filter(z=>sel.has('z:'+z.id)&&z.locked!==false).forEach(z=>{const c=zoneContents(z);c.d.forEach(d=>orig['d'+d.id]=orig['d'+d.id]||[d.x,d.y]);c.n.forEach(o=>orig['n'+o.id]=orig['n'+o.id]||[o.x,o.y])});
   drag={k:'move',p,orig,moved:false};render();return}
  if(!e.shiftKey)sel.clear();drag={k:'marq',p,base:new Set(sel)};render()});
 svg.addEventListener('pointermove',e=>{const p=toWorld(e);document.getElementById('coords').textContent=`x ${Math.round(p.x)} y ${Math.round(p.y)}`;if(!drag)return;
@@ -376,15 +427,18 @@ svg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
  if(d.k==='wire'){wiring=null;const el=document.elementFromPoint(e.clientX,e.clientY),tp=el&&el.closest&&el.closest('[data-port]');if(tp&&d.moved){const [dd,pp]=tp.dataset.port.split('/');connect(d.from,{d:dd,p:pp})}else if(!d.moved){pending=d.from;wiring=d.from;toast('Now click the port to cable to. Esc cancels.')}render();return}
  if((d.k==='move'||d.k==='resize')&&d.moved){commit();return}
  if(d.k==='pan'){render();return}render()});
-svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();if(e.ctrlKey||!e.shiftKey&&Math.abs(e.deltaY)>=Math.abs(e.deltaX)&&e.deltaMode===0&&!e.ctrlKey&&Number.isInteger(e.deltaY)&&Math.abs(e.deltaY)>=40||e.deltaMode){zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)}else{view.tx-=e.deltaX;view.ty-=e.deltaY;render()}},{passive:false});
-svg.addEventListener('dblclick',e=>{const obj=e.target.closest('[data-sel]');if(!obj)return;const [k,id]=obj.dataset.sel.split(':');const sh=sheet();
- if(k==='d')editDevice(devById(id));if(k==='c')editCable(sh.cables.find(c=>c.id===id));if(k==='z'){const z=sh.zones.find(o=>o.id===id);textDialog('Zone label',z.label,false,v=>{z.label=v;commit()})}if(k==='n'){const n=sh.notes.find(o=>o.id===id);textDialog('Note',n.text,true,v=>{n.text=v;commit()})}});
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomAt(Math.exp(-dy*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+svg.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});svg.addEventListener('auxclick',e=>e.preventDefault());
+let lastTap={},lastTab={};
+function editKey(key){const [k,id]=key.split(':'),sh=sheet();
+ if(k==='d')editDevice(devById(id));if(k==='c')editCable(sh.cables.find(c=>c.id===id));if(k==='z'){const z=sh.zones.find(o=>o.id===id);textDialog('Zone label',z.label,false,v=>{z.label=v;commit()})}if(k==='n'){const n=sh.notes.find(o=>o.id===id);textDialog('Note',n.text,true,v=>{n.text=v;commit()})}}
 
 // library drag/drop
 const stage=document.getElementById('stage');
 stage.addEventListener('dragover',e=>e.preventDefault());
 stage.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');const t=allTpl().find(x=>x.id===id);if(!t)return;const p=toWorld(e);placeTpl(t,p.x-75,p.y-20)});
-function placeTpl(t,x,y){const d=mkDev(t,sn(x),sn(y));sheet().devices.push(d);sel.clear();sel.add('d:'+d.id);commit();document.getElementById('aside').classList.remove('open')}
+function placeTpl(t,x,y){const d=mkDev(t,sn(x),sn(y));sheet().devices.push(d);sel.clear();sel.add('d:'+d.id);commit();document.getElementById('aside').classList.remove('open');
+ if(t.cat==='ties')textDialog('Tie line name (use the same name on the other sheet)',d.name,false,v=>{d.name=(v.trim()||d.name).toUpperCase();commit()})}
 function centerWorld(){const r=svg.getBoundingClientRect();return{x:(r.width/2-view.tx)/view.k,y:(r.height/2-view.ty)/view.k}}
 
 // ---------- library ----------
@@ -400,36 +454,46 @@ function modal(title,body,buttons){const m=document.createElement('div');m.class
  m.querySelector('[data-x]').onclick=()=>m.remove();m.addEventListener('pointerdown',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);return m}
 function textDialog(title,val,multi,cb){const m=modal(title,multi?`<textarea id="tdv" style="min-height:120px">${esc(val)}</textarea>`:`<div class="fields"><label>Text<input id="tdv" value="${esc(val)}"></label></div>`,[{t:'Cancel'},{t:'Save',pri:1,f:m=>cb(m.querySelector('#tdv').value)}]);m.querySelector('#tdv').focus()}
 const typeOpts=v=>Object.entries(TYPES).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t.n}</option>`).join('');
-function portRows(ports){return ports.map(p=>`<tr data-pid="${p.id}"><td><input value="${esc(p.name)}" data-f="name"></td><td><select data-f="type">${typeOpts(p.type)}</select></td><td><select data-f="side"><option value="L"${p.side==='L'?' selected':''}>Left (in)</option><option value="R"${p.side==='R'?' selected':''}>Right (out)</option></select></td><td><button class="b" data-rm>✕</button></td></tr>`).join('')}
-function deviceForm(d,isNew){return `<div class="fields"><label>Name<input id="f_name" value="${esc(d.name)}"></label><label>Model / description<input id="f_model" value="${esc(d.model)}"></label><label>Category<select id="f_cat">${Object.entries(CATS).map(([k,c])=>`<option value="${k}"${k===d.cat?' selected':''}>${c[0]}</option>`).join('')}</select></label><label>Power draw (W)<input id="f_w" type="number" min="0" value="${d.w||0}"></label>${isNew?'':`<label>Notes<input id="f_notes" value="${esc(d.notes||'')}" placeholder="Location, IP, serial…"></label>`}</div>
- <div class="scroll"><table class="ptab"><thead><tr><th>Port</th><th>Signal</th><th>Side</th><th></th></tr></thead><tbody id="prows">${portRows(d.ports)}</tbody></table></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="b" id="addPort">+ Port</button><button class="b" id="addPorts">+ Bulk add…</button><span style="color:var(--mute);align-self:center">${isNew?'Saved symbols appear under Custom.':'Removing a port removes its cable.'}</span></div>`}
-function wireForm(m,d){const tb=m.querySelector('#prows');m.querySelector('#addPort').onclick=()=>{tb.insertAdjacentHTML('beforeend',portRows([{id:nid('p'),name:'PORT '+(tb.children.length+1),type:'hdmi',side:'L'}]))};
- m.querySelector('#addPorts').onclick=()=>{const name=(m.querySelector('#bulkn')||{}).value;tb.insertAdjacentHTML('beforeend',portRows(Array.from({length:4},(_,i)=>({id:nid('p'),name:'OUT '+(i+1),type:'hdmi',side:'R'}))));toast('Added 4 outputs. Rename or change type as needed.')};
+const SIDES=[['L','Left (in)'],['R','Right (out)'],['BI','Bottom (in)'],['BO','Bottom (out)']];
+function portRows(ports,withShow,usedSet){return ports.map(p=>{const inUse=usedSet&&usedSet.has(p.id);return `<tr data-pid="${p.id}">${withShow?`<td><input type="checkbox" data-f="show" ${!p.hidden||inUse?'checked':''} ${inUse?'disabled title="In use, always shown"':''}></td>`:''}<td><input value="${esc(p.name)}" data-f="name"></td><td><select data-f="type">${typeOpts(p.type)}</select></td><td><select data-f="side">${SIDES.map(([v,l])=>`<option value="${v}"${p.side===v?' selected':''}>${l}</option>`).join('')}</select></td><td><button class="b" data-rm>✕</button></td></tr>`}).join('')}
+function deviceForm(d,isNew,usedSet){return `<div class="fields"><label>Name<input id="f_name" value="${esc(d.name)}"></label><label>Model / description<input id="f_model" value="${esc(d.model)}"></label><label>Category<select id="f_cat">${Object.entries(CATS).map(([k,c])=>`<option value="${k}"${k===d.cat?' selected':''}>${c[0]}</option>`).join('')}</select></label><label>Power draw (W)<input id="f_w" type="number" min="0" value="${d.w||0}"></label>${isNew?'':`<label>Notes<input id="f_notes" value="${esc(d.notes||'')}" placeholder="Location, IP, serial…"></label>`}</div>
+ <div class="scroll"><table class="ptab"><thead><tr>${isNew?'':'<th title="Show this connector on the plan">Show</th>'}<th>Port</th><th>Signal</th><th>Side</th><th></th></tr></thead><tbody id="prows">${portRows(d.ports,!isNew,usedSet)}</tbody></table></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="b" id="addPort">+ Port</button><button class="b" id="addPorts">+ 4 outputs</button>${isNew?'':'<button class="b" id="hideUnused">Hide unused</button><button class="b" id="showAll">Show all</button>'}</div><p style="color:var(--mute);margin:8px 0 0">${isNew?'Saved symbols appear in the library under their category.':'Hiding connectors only changes this device on the plan, not the library symbol. Connectors with a cable always stay visible.'}</p>`}
+function wireForm(m,d){const tb=m.querySelector('#prows'),withShow=!!m.querySelector('[data-f=show]')||!!m.querySelector('#hideUnused');
+ m.querySelector('#addPort').onclick=()=>{tb.insertAdjacentHTML('beforeend',portRows([{id:nid('p'),name:'PORT '+(tb.children.length+1),type:'hdmi',side:'L'}],withShow))};
+ m.querySelector('#addPorts').onclick=()=>{tb.insertAdjacentHTML('beforeend',portRows(Array.from({length:4},(_,i)=>({id:nid('p'),name:'OUT '+(i+1),type:'hdmi',side:'R'})),withShow))};
+ const hu=m.querySelector('#hideUnused'),sa=m.querySelector('#showAll');if(hu)hu.onclick=()=>m.querySelectorAll('[data-f=show]:not(:disabled)').forEach(c=>c.checked=false);if(sa)sa.onclick=()=>m.querySelectorAll('[data-f=show]').forEach(c=>c.checked=true);
  tb.addEventListener('click',e=>{if(e.target.closest('[data-rm]'))e.target.closest('tr').remove()})}
-function readForm(m){return{name:m.querySelector('#f_name').value.trim().toUpperCase()||'DEVICE',model:m.querySelector('#f_model').value.trim(),cat:m.querySelector('#f_cat').value,w:+m.querySelector('#f_w').value||0,notes:(m.querySelector('#f_notes')||{}).value||'',ports:[...m.querySelectorAll('#prows tr')].map(tr=>({id:tr.dataset.pid,name:tr.querySelector('[data-f=name]').value.trim().toUpperCase()||'PORT',type:tr.querySelector('[data-f=type]').value,side:tr.querySelector('[data-f=side]').value}))}}
-function editDevice(d){const m=modal('Edit device',deviceForm(d),[
+function readForm(m){return{name:m.querySelector('#f_name').value.trim().toUpperCase()||'DEVICE',model:m.querySelector('#f_model').value.trim(),cat:m.querySelector('#f_cat').value,w:+m.querySelector('#f_w').value||0,notes:(m.querySelector('#f_notes')||{}).value||'',ports:[...m.querySelectorAll('#prows tr')].map(tr=>{const sh=tr.querySelector('[data-f=show]');return{id:tr.dataset.pid,name:tr.querySelector('[data-f=name]').value.trim().toUpperCase()||'PORT',type:tr.querySelector('[data-f=type]').value,side:tr.querySelector('[data-f=side]').value,hidden:sh?!sh.checked:false}})}}
+const libPorts=ports=>ports.map(p=>({id:p.id,name:p.name,type:p.type,side:p.side}));
+function applyDevice(d,v){const ids=new Set(v.ports.map(p=>p.id));Object.assign(d,v);sheet().cables=sheet().cables.filter(c=>!((c.a.d===d.id&&!ids.has(c.a.p))||(c.b.d===d.id&&!ids.has(c.b.p))))}
+function editDevice(d){const usedSet=new Set();S.sheets.forEach(sh=>sh.cables.forEach(c=>{if(c.a.d===d.id)usedSet.add(c.a.p);if(c.b.d===d.id)usedSet.add(c.b.p)}));
+ const m=modal('Edit device',deviceForm(d,false,usedSet),[
  {t:'Delete device',left:1,f:()=>{removeKeys(['d:'+d.id])}},
- {t:'Save as symbol',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:'custom',name:v.model||v.name,model:v.model||v.name,w:v.w,ports:v.ports});renderLib();commit();toast('Saved to Custom library')}},
- {t:'Cancel'},{t:'Save',pri:1,f:m=>{const v=readForm(m);const ids=new Set(v.ports.map(p=>p.id));Object.assign(d,v);sheet().cables=sheet().cables.filter(c=>!((c.a.d===d.id&&!ids.has(c.a.p))||(c.b.d===d.id&&!ids.has(c.b.p))));commit()}}]);wireForm(m,d)}
+ {t:'Save as new symbol',f:m=>{const v=readForm(m),t={id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(t);applyDevice(d,v);d.tpl=t.id;renderLib();commit();toast('Saved as a new symbol in the library')}},
+ {t:'Update library symbol',f:m=>{const v=readForm(m),t=S.custom.find(x=>x.id===d.tpl);if(t){Object.assign(t,{cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)});applyDevice(d,v);renderLib();commit();toast('Library symbol updated. New placements use it.')}else{const n={id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(n);applyDevice(d,v);d.tpl=n.id;renderLib();commit();toast('Built-in symbols stay as they are, so a custom copy was saved')}}},
+ {t:'Cancel'},{t:'Save',pri:1,f:m=>{applyDevice(d,readForm(m));commit()}}]);wireForm(m,d)}
 function newSymbol(){const d={name:'NEW DEVICE',model:'Custom device',cat:'custom',w:0,ports:parsePorts('L:INPUT x2:hdmi;L:LAN:lan;L:MAINS:power;R:OUTPUT x2:hdmi')};
- const m=modal('New symbol',deviceForm(d,true),[{t:'Cancel'},{t:'Save to library',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:v.ports});renderLib();commit();toast('Symbol saved')}},{t:'Save and place',pri:1,f:m=>{const v=readForm(m);const t={id:nid('u'),cat:v.cat,name:v.name,model:v.model||v.name,w:v.w,ports:v.ports};S.custom.push(t);renderLib();const c=centerWorld();placeTpl(t,c.x-75,c.y-40)}}]);wireForm(m,d)}
+ const m=modal('New symbol',deviceForm(d,true),[{t:'Cancel'},{t:'Save to library',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)});renderLib();commit();toast('Symbol saved')}},{t:'Save and place',pri:1,f:m=>{const v=readForm(m);const t={id:nid('u'),cat:v.cat,name:v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(t);renderLib();const c=centerWorld();placeTpl(t,c.x-75,c.y-40)}}]);wireForm(m,d)}
 function editCable(c){const sh=sheet();const m=modal('Cable '+(c.no||''),`<p style="margin:0 0 10px">${esc(portLabel(c,'a',sh))} → ${esc(portLabel(c,'b',sh))}${mismatch(c,sh)?' <b class="bad">· signal type mismatch</b>':''}</p><div class="fields"><label>Cable number<input id="c_no" value="${esc(c.no)}"></label><label>Signal type<select id="c_t">${typeOpts(c.type)}</select></label><label>Length (m)<input id="c_len" type="number" min="0" step="0.5" value="${esc(c.len)}"></label><label>Note<input id="c_note" value="${esc(c.note||'')}"></label></div>`,
- [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
+ [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Trace path',f:()=>{sel.clear();sel.add('c:'+c.id);startTrace()}},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
 
 function removeKeys(keys){const sh=sheet(),k=new Set(keys);const devs=new Set(sh.devices.filter(d=>k.has('d:'+d.id)).map(d=>d.id));sh.devices=sh.devices.filter(d=>!devs.has(d.id));sh.cables=sh.cables.filter(c=>!k.has('c:'+c.id)&&!devs.has(c.a.d)&&!devs.has(c.b.d));sh.zones=sh.zones.filter(o=>!k.has('z:'+o.id));sh.notes=sh.notes.filter(o=>!k.has('n:'+o.id));sel.clear();commit()}
 function duplicate(){const sh=sheet(),map={},add=[];sh.devices.filter(d=>sel.has('d:'+d.id)).forEach(d=>{const n={...JSON.parse(JSON.stringify(d)),id:nid('d'),x:d.x+32,y:d.y+32,name:uniqName(d.name.replace(/ \d+$/,''))};map[d.id]=n.id;add.push(n)});if(!add.length)return;sh.devices.push(...add);sh.cables.filter(c=>map[c.a.d]&&map[c.b.d]).forEach(c=>sh.cables.push({...c,id:nid('c'),a:{d:map[c.a.d],p:c.a.p},b:{d:map[c.b.d],p:c.b.p},no:nextNo(c.type)}));sel=new Set(add.map(d=>'d:'+d.id));commit()}
 
 // ---------- lists ----------
-function lists(tab='equip'){const rows=[],head={equip:['Qty','Model','Category','Instances','Power each (W)'],cables:['Cable','Type','From','To','Length (m)','Sheet'],power:['Distro / outlet','Feeds','Load (W)'],check:['Severity','Issue','Where']}[tab];
+function lists(tab='equip'){const rows=[],head={equip:['Qty','Model','Category','Instances','Power each (W)'],ties:['Tie line','Signal','Sheets','Status'],cables:['Cable','Type','From','To','Length (m)','Sheet'],power:['Distro / outlet','Feeds','Load (W)'],check:['Severity','Issue','Where']}[tab];
  const all=S.sheets.flatMap(s=>s.devices.map(d=>({d,s})));
- if(tab==='equip'){const g={};all.forEach(({d})=>{const k=d.model;(g[k]=g[k]||{m:d.model,c:d.cat,n:[],w:d.w}).n.push(d.name)});Object.values(g).sort((a,b)=>a.c.localeCompare(b.c)).forEach(x=>rows.push([x.n.length,x.m,(CATS[x.c]||CATS.custom)[0],x.n.join(', '),x.w]))}
+ if(tab==='equip'){const g={};all.forEach(({d})=>{if(d.cat==='ties')return;const k=d.model;(g[k]=g[k]||{m:d.model,c:d.cat,n:[],w:d.w}).n.push(d.name)});Object.values(g).sort((a,b)=>a.c.localeCompare(b.c)).forEach(x=>rows.push([x.n.length,x.m,(CATS[x.c]||CATS.custom)[0],x.n.join(', '),x.w]))}
  if(tab==='cables'){S.sheets.forEach(s=>s.cables.forEach(c=>rows.push([c.no,TYPES[c.type].n,portLabel(c,'a',s),portLabel(c,'b',s),c.len,s.name]))) ;rows.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true}))}
  if(tab==='power'){S.sheets.forEach(s=>{const dist={};s.cables.filter(c=>c.type==='power').forEach(c=>{const src=devById(c.a.d,s),dst=devById(c.b.d,s);if(!src||!dst)return;(dist[src.name]=dist[src.name]||[]).push([portLabel(c,'a',s),dst.name,dst.w||0])});Object.entries(dist).forEach(([n,arr])=>{arr.forEach(r=>rows.push(r));const tot=arr.reduce((a,r)=>a+r[2],0);rows.push([n+' total',`${(tot/230).toFixed(1)} A at 230 V`,tot])})})}
- if(tab==='check'){S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&p.side==='L'&&!/IN \d|MAINS \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
-  const names={};all.forEach(({d,s})=>{(names[d.name]=names[d.name]||[]).push(s.name)});Object.entries(names).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Warning','Duplicate device name '+n,v.join(', ')]));
+ const tieMap=()=>{const t={};S.sheets.forEach(sh=>sh.devices.filter(d=>d.cat==='ties').forEach(d=>{(t[d.name]=t[d.name]||{sig:d.ports[0]&&d.ports[0].type,sh:new Set()}).sh.add(sh.name)}));return t};
+ if(tab==='ties'){Object.entries(tieMap()).forEach(([n,v])=>rows.push([n,(TYPES[v.sig]||{}).n||'',[...v.sh].join(', '),v.sh.size>1?'Linked':'Unmatched']))}
+ if(tab==='check'){S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&dirOf(p)==='in'&&!/IN \d|MAINS \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
+  const names={};all.forEach(({d,s})=>{if(d.cat==='ties')return;(names[d.name]=names[d.name]||[]).push(s.name)});Object.entries(names).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Warning','Duplicate device name '+n,v.join(', ')]));
   const nos={};S.sheets.forEach(s=>s.cables.forEach(c=>{if(!c.no)rows.push(['Warning','Unnumbered cable '+portLabel(c,'a',s),s.name]);else (nos[c.no]=nos[c.no]||[]).push(s.name)}));Object.entries(nos).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Error','Duplicate cable number '+n,v.join(', ')]));
+  Object.entries(tieMap()).filter(([,v])=>v.sh.size<2).forEach(([n,v])=>rows.push(['Warning','Tie line '+n+' has no match on another sheet',[...v.sh].join(', ')]));
   if(!rows.length)rows.push(['OK','No problems found','All sheets'])}
- const tabs=[['equip','Equipment'],['cables','Cable schedule'],['power','Power'],['check','System check']];
+ const tabs=[['equip','Equipment'],['cables','Cable schedule'],['power','Power'],['ties','Tie lines'],['check','System check']];
  const body=`<div class="tabs">${tabs.map(([k,n])=>`<button class="b${k===tab?' on':''}" data-lt="${k}">${n}</button>`).join('')}</div><div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${typeof v==='number'?'n':''}${tab==='check'&&i===0?(v==='OK'?' ok':' bad'):''}">${tab==='cables'&&i===1?`<i class="chip" style="background:${tColor(Object.keys(TYPES).find(k=>TYPES[k].n===v))}"></i>`:''}${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" style="color:var(--mute)">Nothing here yet.</td></tr>`}</tbody></table></div>`;
  const m=modal('Lists',body,[{t:'Export CSV',left:1,f:()=>{saveFile(fileBase()+'-'+tab+'.csv',[head,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');return false}},{t:'Close',pri:1}]);
  m.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{m.remove();lists(b.dataset.lt)})}
@@ -450,20 +514,108 @@ function exportSVG(){const sh=sheet(),b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=
 function exportPNG(){const s=exportSVG(),img=new Image(),W=+s.match(/width="(\d+)"/)[1],H=+s.match(/height="(\d+)"/)[1];img.onload=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);c.toBlob(b=>saveFile(fileBase()+'-'+sheet().name.toLowerCase().replace(/\W+/g,'-')+'.png',b,'image/png'))};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
 document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{let o=JSON.parse(t);if(!o.sheets&&Array.isArray(o.devices))o=migrateV1(o);if(!o.sheets)throw 0;S=o;S.cur=0;S.custom=S.custom||[];sel.clear();commit();renderLib();fit();toast('Opened '+f.name)}catch(err){toast('That file is not a Gear Connect project')}});e.target.value=''});
 
+// ---------- signal path trace ----------
+function buildGraph(){const fw=new Map(),bw=new Map(),key=(i,d,p)=>i+'|'+d+'|'+p,ties={};
+ const add=(m,a,b,c)=>{if(!m.has(a))m.set(a,[]);m.get(a).push({to:b,c})};
+ const fam=t=>({hdmi:'v',sdi:'v',dp:'v',fiber:'v',audio:'a',aes:'a',speaker:'a'}[t]||'x');
+ S.sheets.forEach((sh,si)=>{
+  sh.cables.forEach(c=>{const a=key(si,c.a.d,c.a.p),b=key(si,c.b.d,c.b.p);add(fw,a,b,c.id);add(bw,b,a,c.id);if(BIDIR.has(c.type)){add(fw,b,a,c.id);add(bw,a,b,c.id)}});
+  sh.devices.forEach(d=>{const L=d.ports.filter(p=>dirOf(p)==='in'&&p.type!=='power'),R=d.ports.filter(p=>dirOf(p)==='out'&&p.type!=='power'),patch=d.ports.length&&d.ports.every(p=>/^(FRONT|REAR) \d+$/.test(p.name));
+   L.forEach(p=>{let tg;if(patch){const m=p.name.match(/^(FRONT|REAR) (\d+)$/);tg=R.filter(r=>r.name===(m[1]==='FRONT'?'REAR':'FRONT')+' '+m[2])}
+    else{tg=R.filter(r=>r.type===p.type);if(!tg.length&&d.cat==='extenders')tg=R;else if(!tg.length&&fam(p.type)!=='x')tg=R.filter(r=>fam(r.type)===fam(p.type))}
+    tg.forEach(r=>{add(fw,key(si,d.id,p.id),key(si,d.id,r.id),null);add(bw,key(si,d.id,r.id),key(si,d.id,p.id),null)})});
+   if(d.cat==='ties')(ties[d.name]=ties[d.name]||[]).push({si,d,L,R})})});
+ // Tie lines with the same name on different sheets are one signal: out of one, into the other.
+ Object.values(ties).forEach(arr=>arr.forEach(A=>arr.forEach(B=>{if(A.si===B.si)return;A.R.forEach(r=>B.L.forEach(l=>{if(r.type===l.type){add(fw,key(A.si,A.d.id,r.id),key(B.si,B.d.id,l.id),null);add(bw,key(B.si,B.d.id,l.id),key(A.si,A.d.id,r.id),null)}}))})));
+ return{fw,bw}}
+function walk(start,m){const seen=new Set([start]),q=[start],cabs=new Set(),devs=new Set();while(q.length){const k=q.shift();devs.add(k.split('|').slice(0,2).join('|'));(m.get(k)||[]).forEach(e=>{if(e.c)cabs.add(e.c);if(!seen.has(e.to)){seen.add(e.to);q.push(e.to)}})}return{cabs,devs}}
+function startTrace(){const k=[...sel].find(x=>x.startsWith('c:'));if(!k){toast('Select a cable first, then trace it');return}
+ const c=sheet().cables.find(x=>x.id===k.slice(2)),g=buildGraph(),f=walk(S.cur+'|'+c.b.d+'|'+c.b.p,g.fw),u=walk(S.cur+'|'+c.a.d+'|'+c.a.p,g.bw);
+ const cabs=new Set([c.id,...f.cabs,...u.cabs]),devs=new Set([...f.devs,...u.devs]),names=new Set();S.sheets.forEach(sh=>sh.cables.forEach(x=>cabs.has(x.id)&&names.add(sh.name)));
+ trace={cabs,devs};toast(`Path: ${cabs.size} cables, ${devs.size} devices${names.size>1?' across '+[...names].join(', '):''}. Esc clears.`);render()}
+
+// ---------- LED wall ----------
+function ledWall(){const P={'500×500 mm, 2.6 mm pitch':[500,500,192,192,150],'500×1000 mm, 2.6 mm pitch':[500,1000,192,384,300],'500×500 mm, 3.9 mm pitch':[500,500,128,128,130],'500×500 mm, 1.9 mm pitch':[500,500,256,256,190],'Custom':null};
+ const fld=(id,l,v)=>`<label>${l}<input id="${id}" type="number" min="1" value="${v}"></label>`;
+ const m=modal('LED wall',`<div class="fields"><label>Panel type<select id="lw_p">${Object.keys(P).map(k=>`<option>${k}</option>`).join('')}</select></label>${fld('lw_c','Columns',6)}${fld('lw_r','Rows',3)}${fld('lw_w','Panel width (mm)',500)}${fld('lw_h','Panel height (mm)',500)}${fld('lw_pw','Panel pixels wide',192)}${fld('lw_ph','Panel pixels high',192)}${fld('lw_pow','Max power per panel (W)',150)}${fld('lw_cap','Pixels per data port',655360)}</div><div class="scroll"><table id="lw_out"></table></div><p style="color:var(--mute);margin:8px 0 0">Power circuits assume 16 A at 230 V loaded to 80%. Panel figures are typical, so check your panel's datasheet.</p>`,
+ [{t:'Cancel'},{t:'Place on sheet',pri:1,f:()=>{const r=calc();const tpl={id:nid('u'),cat:'display',name:'LED WALL '+r.c+'x'+r.r,model:`${r.resW}×${r.resH} px · ${r.wm} × ${r.hm} m`,w:r.watts,ports:parsePorts(`L:DATA IN x${r.ports}:lan;L:MAINS x${r.circ}:power`)};const c=centerWorld();placeTpl(tpl,c.x-75,c.y-40)}}]);
+ const v=id=>Math.max(1,+m.querySelector('#'+id).value||1);
+ function calc(){const c=v('lw_c'),r=v('lw_r'),pw=v('lw_pw'),ph=v('lw_ph'),n=c*r,resW=c*pw,resH=r*ph,watts=n*v('lw_pow');return{c,r,n,resW,resH,wm:(c*v('lw_w')/1000).toFixed(2),hm:(r*v('lw_h')/1000).toFixed(2),watts,amps:(watts/230).toFixed(1),ports:Math.ceil(resW*resH/v('lw_cap')),circ:Math.ceil(watts/(230*16*.8))}}
+ function show(){const r=calc();m.querySelector('#lw_out').innerHTML=[['Panels',r.n],['Size',`${r.wm} × ${r.hm} m`],['Resolution',`${r.resW} × ${r.resH} px`],['Aspect',(r.resW/r.resH).toFixed(2)+':1'],['Max power',`${r.watts} W (${r.amps} A)`],['Power circuits (16 A)',r.circ],['Data ports',r.ports]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}
+ m.querySelector('#lw_p').onchange=e=>{const p=P[e.target.value];if(p)['lw_w','lw_h','lw_pw','lw_ph','lw_pow'].forEach((id,i)=>m.querySelector('#'+id).value=p[i]);show()};
+ m.querySelectorAll('input').forEach(i=>i.oninput=()=>{m.querySelector('#lw_p').value='Custom';show()});show()}
+
+// ---------- product import ----------
+function parseProducts(text){const items=[],errs=[];let rows;text=text.trim();
+ try{if(text[0]==='['){rows=JSON.parse(text)}else{const ls=text.split(/\r?\n/).filter(Boolean),h=ls.shift().split(',').map(x=>x.trim().toLowerCase());rows=ls.map(l=>{const c=l.split(','),o={};h.forEach((k,i)=>o[k]=(c[i]||'').trim());return o})}}catch(e){return{items,errs:['Could not read the data: '+e.message]}}
+ (Array.isArray(rows)?rows:[]).forEach((r,i)=>{try{const name=String(r.name||'').trim();if(!name)throw new Error('missing name');
+  let ports=r.ports;if(typeof ports==='string')ports=parsePorts(ports);if(!Array.isArray(ports)||!ports.length)throw new Error('no ports');
+  ports=ports.map((p,j)=>{if(!TYPES[p.type])throw new Error('unknown signal "'+p.type+'"');if(!SIDES.some(x=>x[0]===p.side))throw new Error('side must be L, R, BI or BO');return{id:'p'+j,name:String(p.name||'PORT').toUpperCase(),type:p.type,side:p.side}});
+  const cat=r.category&&CATS[String(r.category).toLowerCase()]?String(r.category).toLowerCase():'custom';
+  items.push({id:nid('u'),cat,name,model:String(r.model||name),w:+(r.watts??r.w)||0,ports})}catch(e){errs.push('Row '+(i+1)+': '+e.message)}});return{items,errs}}
+function importDlg(){const ex=JSON.stringify([{category:'processing',name:'Example scaler',model:'Example scaler 4x2',watts:30,ports:'L:HDMI IN x4:hdmi;L:MAINS:power;R:HDMI OUT x2:hdmi'}],null,1);
+ const m=modal('Import products',`<p style="margin:0 0 8px">Add manufacturer or house devices to the library. Paste a JSON list, or CSV with the columns <b>name, model, category, watts, ports</b>, or choose a file.</p><input type="file" id="ip_f" accept=".json,.csv,.txt" style="margin-bottom:8px"><textarea id="ip_t">${esc(ex)}</textarea><p style="color:var(--mute);margin:8px 0 0">Ports are written <b>side:NAME xN:signal</b> separated by semicolons. Sides: L, R, BI (bottom in), BO (bottom out). Signals: ${Object.keys(TYPES).join(', ')}. Categories: ${Object.keys(CATS).join(', ')}.</p>`,
+ [{t:'Export my symbols',left:1,f:()=>{saveFile('gear-connect-symbols.json',JSON.stringify(S.custom.map(t=>({category:t.cat,name:t.name,model:t.model,watts:t.w,ports:t.ports.map(p=>p.side+':'+p.name.replace(/[:;]/g,' ')+':'+p.type).join(';')})),null,1),'application/json');return false}},{t:'Cancel'},
+  {t:'Import',pri:1,f:m=>{const r=parseProducts(m.querySelector('#ip_t').value);if(r.items.length){S.custom.push(...r.items);renderLib();commit()}toast(`Imported ${r.items.length}${r.errs.length?', skipped '+r.errs.length+' ('+r.errs[0]+')':''}`)}}]);
+ m.querySelector('#ip_f').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>m.querySelector('#ip_t').value=t)}}
+
+// ---------- hide / show connectors on the plan ----------
+function setUnused(hide){const sh=sheet(),ids=new Set([...sel].filter(k=>k.startsWith('d:')).map(k=>k.slice(2))),devs=sh.devices.filter(d=>!ids.size||ids.has(d.id));
+ devs.forEach(d=>d.ports.forEach(p=>{p.hidden=hide&&!usedKey(d.id,p.id)}));commit();toast((hide?'Unused connectors hidden':'All connectors shown')+' on '+(ids.size?'selected devices':'every device on this sheet')+'. Library symbols are unchanged.')}
+
+// ---------- export ----------
+const slug=t=>String(t).toLowerCase().replace(/\W+/g,'-').replace(/^-|-$/g,'')||'sheet';
+function legendSvg(types,x,y){const per=Math.min(6,types.length),cols=Math.ceil(types.length/per),cw=170,w=cols*cw+16,h=per*14+26;
+ let o=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#11181c"/><text x="${x+8}" y="${y+13}" font-size="9" font-weight="800" fill="#11181c">LEGEND</text>`;
+ types.forEach((k,i)=>{const cx=x+8+Math.floor(i/per)*cw,cy=y+26+(i%per)*14,t=TYPES[k];o+=`<line x1="${cx}" x2="${cx+28}" y1="${cy-3}" y2="${cy-3}" stroke="${k==='hdmi'?'#11181c':t.c}" stroke-width="1.8" stroke-dasharray="${t.d}"/><text x="${cx+34}" y="${cy}" font-size="8.5" fill="#11181c">${esc(t.n)} (${t.p}###)</text>`});
+ return{svg:o+'</g>',w,h}}
+function exportSVG(sh,idx,o){const b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=40,tbw=300,tbh=84,bw=b.x1-b.x0,bh=b.y1-b.y0;UC=null;
+ const types=o.legend?Object.keys(TYPES).filter(k=>S.sheets.some(s=>s.cables.some(c=>c.type===k))):[],lg=types.length?legendSvg(types,0,0):null,band=Math.max(o.title?tbh:0,lg?lg.h:0);
+ const W=Math.round(Math.max(bw+pad*2,(o.title?tbw:0)+(lg?lg.w:0)+pad*3)),H=Math.round(bh+pad*2+(band?band+20:0));
+ const vars=':root{--paper:#fff;--grid:#eef1f3;--grid2:#dbe3e8;--ink:#11181c;--mute:#5d6b73;--panel:#fff;--head:#eef1f3;--sel:#0a62ff;--warn:#d4380d;--zone:#0a62ff;--note:#fff6c9;--line:#cdd6db}text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}';
+ const p=S.project,tx=W-tbw-pad/2,ty=H-tbh-pad/2,cell=(x,y,w,l,v)=>`<text x="${x+6}" y="${y+12}" font-size="7" fill="#5d6b73">${l}</text><text x="${x+6}" y="${y+24}" font-size="10" font-weight="700" fill="#11181c">${esc(v)}</text><rect x="${x}" y="${y}" width="${w}" height="28" fill="none" stroke="#11181c" stroke-width=".6"/>`;
+ const tb=o.title?`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(idx+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}</g>`:'';
+ const lgs=lg?`<g transform="translate(${pad/2} ${H-lg.h-pad/2})">${lg.svg}</g>`:'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${pad-b.x0+(W-pad*2-bw)/2} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${lgs}${tb}</svg>`}
+function rasterize(svgStr,mime,q){return new Promise((res,rej)=>{const w=+svgStr.match(/width="(\d+)"/)[1],h=+svgStr.match(/height="(\d+)"/)[1],k=Math.max(1,Math.min(4,6000/Math.max(w,h))),img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res({blob:b,iw:c.width,ih:c.height,w,h}):rej(new Error('could not encode the image')),mime,q)};
+ img.onerror=()=>rej(new Error('could not draw the sheet'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgStr)})}
+// Minimal PDF writer: one page per sheet with the drawing embedded as a JPEG.
+function buildPDF(pages){const enc=new TextEncoder(),parts=[],offs=[];let off=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length},obj=(id,body)=>{offs[id]=off;push(id+' 0 obj\n'+body+'\nendobj\n')},n=pages.length;
+ push('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] /Count ${n} >>`);
+ pages.forEach((p,i)=>{const pid=3+3*i,cid=4+3*i,iid=5+3*i,cs=`q ${p.dw.toFixed(2)} 0 0 ${p.dh.toFixed(2)} ${p.x.toFixed(2)} ${p.y.toFixed(2)} cm /Im0 Do Q`;
+  obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.pw.toFixed(2)} ${p.ph.toFixed(2)}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);obj(cid,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  offs[iid]=off;push(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.iw} /Height ${p.ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`);push(p.jpg);push('\nendstream\nendobj\n')});
+ const xref=off,total=3+3*n;push(`xref\n0 ${total}\n0000000000 65535 f \n`);for(let i=1;i<total;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+ push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
+function pdfPage(r,jpg,paper){const sizes={a4:[841.89,595.28],a3:[1190.55,841.89],letter:[792,612]};if(paper==='fit'||!sizes[paper]){const pw=r.w*.75,ph=r.h*.75;return{pw,ph,x:0,y:0,dw:pw,dh:ph,iw:r.iw,ih:r.ih,jpg}}
+ const [pw,ph]=sizes[paper],k=Math.min((pw-48)/r.w,(ph-48)/r.h),dw=r.w*k,dh=r.h*k;return{pw,ph,x:(pw-dw)/2,y:(ph-dh)/2,dw,dh,iw:r.iw,ih:r.ih,jpg}}
+function exportDlg(fmt){const o=opts(),chk=(id,l,v)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--ink);font-size:12px"><input type="checkbox" id="${id}" ${v?'checked':''}> ${l}</label>`;
+ const m=modal('Export',`<div class="fields"><label>Format<select id="ex_f"><option value="pdf">PDF</option><option value="svg">SVG</option><option value="png">PNG</option></select></label><label>Sheets<select id="ex_s"><option value="cur">This sheet</option><option value="all">All sheets (PDF only)</option></select></label><label>Paper (PDF)<select id="ex_p"><option value="a4">A4 landscape</option><option value="a3">A3 landscape</option><option value="letter">Letter landscape</option><option value="fit">Fit to drawing</option></select></label></div>${chk('ex_l','Include legend',o.legend!==false)}${chk('ex_t','Include title block',o.title!==false)}`,[{t:'Cancel'},{t:'Export',pri:1,f:m=>{doExport(m)}}]);m.querySelector('#ex_f').value=fmt}
+async function doExport(m){const f=m.querySelector('#ex_f').value,all=m.querySelector('#ex_s').value==='all'&&f==='pdf',paper=m.querySelector('#ex_p').value,o={legend:m.querySelector('#ex_l').checked,title:m.querySelector('#ex_t').checked};
+ Object.assign(opts(),{legend:o.legend,title:o.title});toast('Exporting…');const idxs=all?S.sheets.map((_,i)=>i):[S.cur];
+ try{if(f==='svg')await saveFile(fileBase()+'-'+slug(sheet().name)+'.svg',exportSVG(sheet(),S.cur,o),'image/svg+xml');
+  else if(f==='png'){const r=await rasterize(exportSVG(sheet(),S.cur,o),'image/png');await saveFile(fileBase()+'-'+slug(sheet().name)+'.png',r.blob,'image/png')}
+  else{const pages=[];for(const i of idxs){const r=await rasterize(exportSVG(S.sheets[i],i,o),'image/jpeg',.92);pages.push(pdfPage(r,new Uint8Array(await r.blob.arrayBuffer()),paper))}await saveFile(fileBase()+'.pdf',buildPDF(pages),'application/pdf')}}
+ catch(e){toast('Export failed: '+e.message)}}
+
 // ---------- menus ----------
 function newProject(){S={project:{name:'Untitled project',drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:S.custom||[],cur:0,sheets:[blankSheet(1)]};sel.clear();commit();fit()}
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
 const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="margin:0">Save a project file first if you want to keep this one. You can also undo.</p>',[{t:'Cancel'},{t:'Start new',pri:1,f:newProject}])],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
- export:[['Sheet as SVG',()=>saveFile(fileBase()+'.svg',exportSVG(),'image/svg+xml')],['Sheet as PNG',exportPNG],['Cable schedule (.csv)',()=>lists('cables')]],
- tools:[['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',[()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],'-',['Duplicate selection',duplicate,'Ctrl+D'],['Keyboard shortcuts',shortcuts,'?']]};
+ export:[['PDF…',()=>exportDlg('pdf')],['SVG…',()=>exportDlg('svg')],['PNG…',()=>exportDlg('png')],'-',['Cable schedule (.csv)',()=>lists('cables')]],
+ tools:[['Trace signal path',startTrace,'T'],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
+  [()=>(opts().jump==='arc'?'✓ ':'  ')+'Line jumps: arcs',()=>{opts().jump='arc';commit()}],[()=>(opts().jump==='gap'?'✓ ':'  ')+'Line jumps: gaps',()=>{opts().jump='gap';commit()}],[()=>(opts().jump==='none'?'✓ ':'  ')+'Line jumps: off',()=>{opts().jump='none';commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],'-',
+  [()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],'-',
+  ['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],'-',['LED wall calculator…',ledWall],['Import products…',importDlg],['Duplicate selection',duplicate,'Ctrl+D'],['Keyboard shortcuts',shortcuts,'?']]};
 document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const open=menuEl&&menuEl.dataset.m===b.dataset.menu;closeMenu();if(open)return;const r=b.getBoundingClientRect();menuEl=document.createElement('div');menuEl.className='menu';menuEl.dataset.m=b.dataset.menu;menuEl.style.left=Math.min(r.left,innerWidth-210)+'px';menuEl.style.top=(r.bottom+4)+'px';
  MENUS[b.dataset.menu].forEach(it=>{if(it==='-'){menuEl.appendChild(document.createElement('hr'));return}const x=document.createElement('button');x.innerHTML=`<span>${esc(typeof it[0]==='function'?it[0]():it[0])}</span><kbd>${it[2]||''}</kbd>`;x.onclick=()=>{closeMenu();it[1]()};menuEl.appendChild(x)});document.body.appendChild(menuEl)}));
 document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
-function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[['Click port, then port','Draw a cable'],['Drag from a port','Draw a cable'],['Double-click','Edit device, cable, zone or note'],['Space + drag / middle mouse','Pan'],['Wheel / pinch','Zoom'],['Shift + click','Add to selection'],['Delete / Backspace','Delete selection'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+D','Duplicate (keeps internal cables)'],['Ctrl+A','Select all'],['Arrow keys','Nudge 8 (Shift: 1)'],['F','Fit sheet'],['Esc','Cancel cable / clear selection']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')+'</table></div>',[{t:'Close',pri:1}])}
+function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[['Click port, then port','Draw a cable'],['Drag from a port','Draw a cable'],['Double-click','Edit device, cable, zone or note'],['Space + drag / middle mouse','Pan'],['Wheel / pinch','Zoom'],['Shift + click','Add to selection'],['Delete / Backspace','Delete selection'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+D','Duplicate (keeps internal cables)'],['Ctrl+A','Select all'],['Arrow keys','Nudge 8 (Shift: 1)'],['F or Shift+Z','Zoom to extents'],['Ctrl+0','Zoom to 100%'],['T','Trace the selected cable'],['Middle mouse drag','Pan'],['Mouse wheel','Zoom at the cursor'],['Esc','Cancel cable / clear selection']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')+'</table></div>',[{t:'Close',pri:1}])}
 
 // ---------- buttons ----------
 const on=(id,f)=>document.getElementById(id).addEventListener('click',f);
-on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);
+on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);on('importBtn',importDlg);
 on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/2)});on('zOut',()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.2,r.width/2,r.height/2)});
 on('zoneBtn',()=>{const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()});
 on('noteBtn',()=>{const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()});
@@ -471,20 +623,22 @@ on('legendBtn',()=>{const l=document.getElementById('legend');l.hidden=!l.hidden
 on('libbtn',()=>document.getElementById('aside').classList.toggle('open'));
 on('tbMin',()=>document.getElementById('tblock').classList.toggle('hide'));
 document.getElementById('legend').innerHTML=Object.entries(TYPES).map(([k,t])=>`<svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="2" stroke-dasharray="${t.d}"/></svg><span>${t.n} <span style="color:var(--mute)">${t.p}###</span></span>`).join('');
-document.getElementById('sheets').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;if(t.dataset.tab==='add'){S.sheets.push(blankSheet(S.sheets.length+1));S.cur=S.sheets.length-1;sel.clear();commit();return}S.cur=+t.dataset.tab;sel.clear();pending=null;wiring=null;render();fit()});
-document.getElementById('sheets').addEventListener('dblclick',e=>{const t=e.target.closest('[data-tab]');if(!t||t.dataset.tab==='add')return;const s=S.sheets[+t.dataset.tab];const m=modal('Sheet',`<div class="fields"><label>Sheet name<input id="sn" value="${esc(s.name)}"></label></div>`,[{t:'Delete sheet',left:1,f:()=>{if(S.sheets.length<2){toast('A project needs at least one sheet');return false}S.sheets.splice(+t.dataset.tab,1);S.cur=0;commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{s.name=m.querySelector('#sn').value||s.name;commit()}}])});
+document.getElementById('sheets').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;if(t.dataset.tab==='add'){S.sheets.push(blankSheet(S.sheets.length+1));S.cur=S.sheets.length-1;sel.clear();commit();return}if(lastTab.i===+t.dataset.tab&&Date.now()-lastTab.t<450){lastTab={};sheetDialog(+t.dataset.tab);return}lastTab={i:+t.dataset.tab,t:Date.now()};S.cur=+t.dataset.tab;sel.clear();pending=null;wiring=null;trace=null;render();fit()});
+function sheetDialog(i){const s=S.sheets[i];const m=modal('Sheet',`<div class="fields"><label>Sheet name<input id="sn" value="${esc(s.name)}"></label></div>`,[{t:'Delete sheet',left:1,f:()=>{if(S.sheets.length<2){toast('A project needs at least one sheet');return false}S.sheets.splice(i,1);S.cur=0;commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{s.name=m.querySelector('#sn').value||s.name;commit()}}])}
 [['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
 
 // ---------- keyboard ----------
 document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;const mod=e.ctrlKey||e.metaKey;
  if(e.key===' '){space=true;svg.style.cursor='grab';e.preventDefault();return}
+ if(mod&&e.key==='0'){e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(1/view.k,r.width/2,r.height/2);return}
  if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
  if(mod&&e.key.toLowerCase()==='d'){e.preventDefault();duplicate();return}
  if(mod&&e.key.toLowerCase()==='a'){e.preventDefault();const sh=sheet();sel=new Set([...sh.devices.map(d=>'d:'+d.id),...sh.zones.map(d=>'z:'+d.id),...sh.notes.map(d=>'n:'+d.id)]);render();return}
  if(document.querySelector('.modal')){if(e.key==='Escape')document.querySelector('.modal').remove();return}
  if(e.key==='Delete'||e.key==='Backspace'){if(sel.size){e.preventDefault();removeKeys([...sel])}return}
- if(e.key==='Escape'){pending=null;wiring=null;sel.clear();closeMenu();render();return}
- if(e.key==='f'||e.key==='F'){fit();return}if(e.key==='?'){shortcuts();return}
+ if(e.key==='Escape'){trace=null;pending=null;wiring=null;sel.clear();closeMenu();render();return}
+ if(e.key==='f'||e.key==='F'||(e.shiftKey&&e.key==='Z')){fit();return}
+ if(e.key==='t'||e.key==='T'){startTrace();return}if(e.key==='?'){shortcuts();return}
  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(dir&&sel.size){e.preventDefault();const st=e.shiftKey?1:8,sh=sheet();[...sh.devices.map(o=>['d',o]),...sh.zones.map(o=>['z',o]),...sh.notes.map(o=>['n',o])].forEach(([k,o])=>{if(sel.has(k+':'+o.id)){o.x+=dir[0]*st;o.y+=dir[1]*st}});commit()}});
 document.addEventListener('keyup',e=>{if(e.key===' '){space=false;svg.style.cursor=''}});
 

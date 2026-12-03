@@ -8,21 +8,31 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 
 ## What it does now
 
-- Schematic editor with a ~60-device library in 10 categories, search, and custom symbols with your own ports (Library → New symbol, or "Save as symbol" on any device)
-- Click or drag port-to-port to run cables. Cables are colored and dashed by signal type; incompatible ports dim while you wire. Mismatched signals (e.g. SDI → HDMI), input→input and ports already in use are blocked
-- Auto cable numbering by type (`V001`, `F001`, `P001`…) with "Renumber all", duplicate-number checks, and labels at both ends
-- Multiple sheets, zones, notes and an editable title block
-- Lists: equipment, cable schedule, power load per distro, and a system check; each exports to CSV
-- Export a sheet as SVG or PNG; save/open project JSON; undo/redo; autosave in the browser
-- Opens projects from the first prototype (`gearconnect.v1`) and converts them
+- Schematic editor with a ~70-device library in 11 categories, search, and custom symbols. Double-click a device to edit it, then save the change to that device, update its library symbol, or save a new symbol
+- Connectors can sit on the left, right or bottom of a device. Per device you can hide unused connectors without touching the library symbol; cabled connectors always stay visible
+- Click or drag port-to-port to run cables, colored and dashed by signal type. Incompatible ports dim while you wire. Convertible mismatches (DP/HDMI, SDI/HDMI) get an adapter placed on the line automatically
+- Line jumps (arcs, gaps or off) where cables cross, and a label such as `HDMI x3` where cables run on top of each other
+- Auto cable numbering by type, "Renumber all", duplicate-number checks, labels at both ends
+- Signal path trace (`T` on a selected cable): follows the signal through switchers, extenders, patch panels and tie lines, across sheets
+- Tie lines link sheets: give a tie the same name on two sheets
+- Multiple sheets, zones (locked zones carry the symbols inside them), notes and an editable title block
+- LED wall calculator (size, resolution, power circuits, data ports) that places a wall device
+- Import products from JSON or CSV, export your own symbols
+- Lists: equipment, cable schedule, power, tie lines and a system check; each exports to CSV
+- Export a sheet or all sheets as PDF, SVG or PNG, with the legend and title block optional
+- Undo/redo, autosave in the browser, project JSON save/open, and conversion of projects from the first prototype
+
+### Keys and mouse
+
+`Shift+Z` or `F` zoom to extents, `Ctrl+0` 100%, wheel zooms at the cursor, middle mouse or `Space` + drag pans, `T` traces, `?` lists the rest.
 
 ## Ideas for next
 
 - Rack elevations
 - Room layout view and cable-length estimates
-- Patch panels and tie lines
-- Signal path trace
 - Printable cable labels
-- Auto-insert adapters/converters for mismatched signals
+- Cable planning totals and conduit fill
+- Panel builder, riser diagram, revision history
+- Bundled manufacturer product data
 - IP / DMX addressing and patch sheets
 - Cloud save (e.g. Supabase) so projects open on any device
