@@ -2,582 +2,499 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gear Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f4f7;--panel:#ffffff;--ink:#1b2130;--mute:#697184;--line:#dce0e8;--accent:#2f6fde;--node:#ffffff;--nodehead:#edf0f6;--danger:#d14343;--dot:#d3d8e1}
-@media (prefers-color-scheme:dark){:root{--bg:#11141a;--panel:#191d25;--ink:#e5e8ee;--mute:#8b93a5;--line:#2b313d;--accent:#5b8ff0;--node:#1f242e;--nodehead:#29303c;--danger:#ef6b6b;--dot:#262c37}}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-header h1{font-size:15px;margin:0 6px 0 0;font-weight:700;letter-spacing:.2px}
-header .sp{flex:1}
-input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
-input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
-#projName{width:220px;font-weight:600}
-button{font:inherit;padding:6px 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;white-space:nowrap}
-button:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button.danger{color:var(--danger)}
-main{display:grid;grid-template-columns:240px 1fr 280px;min-height:0}
-aside{background:var(--panel);overflow:auto;min-height:0}
-#lib{border-right:1px solid var(--line);padding:10px}
-#props{border-left:1px solid var(--line);padding:12px}
-#center{display:grid;grid-template-rows:1fr auto;min-height:0;min-width:0;position:relative}
-#canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
-#canvas.panning{cursor:grabbing}
-.zoom{position:absolute;right:10px;top:10px;display:flex;gap:4px}
-.zoom button{padding:4px 9px;background:var(--panel)}
-h2{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin:14px 0 6px;font-weight:650}
-h2:first-child{margin-top:4px}
-.libItem{display:block;width:100%;text-align:left;margin:0 0 4px;padding:6px 8px;white-space:normal}
-.libItem b{display:block;font-weight:600}
-.libItem small{color:var(--mute);font-size:11px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font-size:11px;color:var(--mute)}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.tag{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--nodehead);color:var(--mute);margin-left:4px;white-space:nowrap}
-label{display:block;font-size:11px;color:var(--mute);margin:10px 0 3px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:11px;position:sticky;top:0;background:var(--panel)}
-.muted{color:var(--mute)}
-.row{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
-#drawer{background:var(--panel);border-top:1px solid var(--line);max-height:38vh;overflow:auto}
-#drawer .bar{display:flex;align-items:center;gap:8px;padding:6px 12px;position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:1px solid var(--line)}
-#drawer .bar b{flex:1}
-#drawer.closed table{display:none}
-#cables tr{cursor:pointer}
-#cables tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
-#toast.show{opacity:1}
-dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:min(420px,92vw);padding:16px}
-dialog::backdrop{background:rgba(0,0,0,.4)}
-dialog h3{margin:0 0 4px;font-size:15px}
-code{font-size:11px;background:var(--nodehead);padding:1px 4px;border-radius:4px}
-/* svg */
-.gridDot{fill:var(--dot)}
-.node{cursor:move}
-.node .body{fill:var(--node);stroke:var(--line);stroke-width:1.2}
-.node.sel .body{stroke:var(--accent);stroke-width:2.2}
-.node .head{fill:var(--nodehead)}
-.node text{fill:var(--ink);font-size:11px;pointer-events:none}
-.node .title{font-weight:650;font-size:12px}
-.node .plabel{fill:var(--mute)}
-.port{cursor:crosshair}
-.port .hit{fill:transparent}
-.wiring .port.no{opacity:.2}
-.wiring .port.ok .ring{stroke-width:3.5}
-.wire .vis{fill:none;stroke-width:2.5}
-.wire .hit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
-.wire.sel .vis{stroke-width:5}
-.wlabel{font-size:10px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:3px;pointer-events:none}
-#temp{fill:none;stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
-@media (max-width:860px){
-  body{overflow:auto}
-  main{grid-template-columns:1fr;grid-template-rows:auto 65vh auto}
-  #lib{max-height:32vh;border-right:0;border-bottom:1px solid var(--line)}
-  #props{border-left:0;border-top:1px solid var(--line)}
-  #projName{width:150px}
-}
+/* VOICE work: a drafting tool for AV system designers
+   IDEA a printed signal-flow schematic on drafting paper, with a title block
+   PICTURE the live schematic itself, filling everything right of the library
+   COLOUR white drafting paper, near-black ink, cable colours by signal type, one blue for selection
+   TYPE JetBrains Mono throughout, 800 for the wordmark and device names
+   LAYOUT laptop: toolbar, library left, canvas right, status bar; phone: library becomes a drawer */
+:root{color-scheme:light dark;--paper:light-dark(#fdfdfc,#0c1316);--grid:light-dark(#edf1f3,#141f24);--grid2:light-dark(#dbe3e8,#1c2a31);--ink:light-dark(#11181c,#dce6eb);--mute:light-dark(#5d6b73,#879ba6);--line:light-dark(#cdd6db,#2a3a43);--panel:light-dark(#ffffff,#10191e);--panel2:light-dark(#f4f6f7,#152126);--head:light-dark(#eef1f3,#18262d);--sel:light-dark(#0a62ff,#4b8dff);--warn:light-dark(#d4380d,#ff7a50);--zone:light-dark(#0a62ff,#7aa7ff);--note:light-dark(#fff6c9,#3a3515)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:12px/1.4 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+header{display:flex;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;white-space:nowrap}
+.mark{font-weight:800;letter-spacing:.06em;font-size:14px;margin-right:6px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mark i{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);border-radius:50%;position:relative}
+.mark i::after{content:"";position:absolute;left:8px;top:3px;width:12px;height:2px;background:var(--ink)}
+.sep{width:1px;height:22px;background:var(--line);flex:none}
+.b{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:5px 9px;cursor:pointer;flex:none;min-height:30px}
+.b:hover{background:var(--panel2)}.b:active{transform:translateY(1px)}
+.b:disabled{opacity:.4;cursor:default}
+.b.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.b.on{background:var(--ink);color:var(--paper)}
+#zoomv{width:46px;text-align:center;flex:none}
+#pname{border:1px solid transparent;background:none;font-weight:700;padding:5px 8px;width:190px;text-align:right;margin-left:auto}
+#pname:hover,#pname:focus{border-color:var(--line)}
+main{display:grid;grid-template-columns:240px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04em}
+#search{margin:0 10px 8px;padding:7px 9px;border:1px solid var(--line);border-radius:3px;background:var(--paper);font-size:14px}
+#lib{overflow:auto;flex:1;padding-bottom:10px}
+#lib details{border-top:1px solid var(--grid2)}
+#lib summary{cursor:pointer;padding:6px 12px;display:flex;justify-content:space-between;font-weight:500;list-style:none}
+#lib summary::-webkit-details-marker{display:none}
+#lib summary::before{content:"+";width:14px;color:var(--mute)}
+#lib details[open] summary::before{content:"−"}
+#lib summary span:first-of-type{flex:1}
+#lib summary em{font-style:normal;color:var(--mute)}
+.item{padding:5px 12px 5px 26px;cursor:grab;display:flex;justify-content:space-between;gap:8px}
+.item:hover{background:var(--panel2)}
+.item small{color:var(--mute);white-space:nowrap}
+.cat-dot{display:inline-block;width:3px;height:12px;margin-right:6px;vertical-align:-2px}
+.libfoot{border-top:1px solid var(--line);padding:10px;display:grid;gap:6px}
+#stage{position:relative;overflow:hidden;background:var(--paper);touch-action:none}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
+#sheets{position:absolute;left:0;top:0;right:0;display:flex;gap:2px;padding:6px 10px 0;pointer-events:none;z-index:2}
+.tab{pointer-events:auto;border:1px solid var(--line);border-bottom:0;background:var(--panel2);padding:4px 10px;border-radius:3px 3px 0 0;cursor:pointer;font-weight:500}
+.tab.on{background:var(--panel);font-weight:700;box-shadow:inset 0 2px 0 var(--ink)}
+#tblock{position:absolute;right:12px;bottom:12px;width:300px;border:1.5px solid var(--ink);background:var(--panel);z-index:2;display:grid;grid-template-columns:1fr 1fr;font-size:11px}
+#tblock div{border-top:1px solid var(--line);padding:4px 7px;display:flex;gap:6px;align-items:baseline}
+#tblock div:first-child,#tblock div:nth-child(2){border-top:0}
+#tblock .full{grid-column:1/-1}
+#tblock label{color:var(--mute);font-size:10px;flex:none}
+#tblock input{border:0;background:none;padding:1px 0;width:100%;font-weight:700;font-size:12px}
+#tblock .min{position:absolute;right:-1px;top:-20px;border:1px solid var(--line);background:var(--panel);font-size:10px;padding:1px 6px;cursor:pointer}
+#tblock.hide>div{display:none}#tblock.hide{width:auto;border:0;background:none}
+#legend{position:absolute;left:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:11px}
+#legend svg{width:42px;height:8px}
+[hidden]{display:none!important}
+footer{display:flex;gap:16px;align-items:center;padding:4px max(10px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden}
+footer .hint{flex:1;overflow:hidden;text-overflow:ellipsis}
+footer .r{margin-left:auto;display:flex;gap:16px;flex:none}
+.menu{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.12);min-width:200px;padding:4px}
+.menu button{display:flex;justify-content:space-between;gap:20px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;cursor:pointer;border-radius:2px}
+.menu button:hover{background:var(--panel2)}
+.menu kbd{color:var(--mute);font:inherit}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(10,16,20,.35);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--panel);border:1.5px solid var(--ink);width:min(760px,100%);max-height:calc(100% - 20px);display:flex;flex-direction:column}
+.dlg>h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.dlg .body{padding:12px 14px;overflow:auto}
+.dlg .foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dlg .foot .l{margin-right:auto}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.fields label{display:grid;gap:3px;color:var(--mute);font-size:11px}
+.fields input,.fields select,.ptab input,.ptab select,textarea{border:1px solid var(--line);background:var(--paper);padding:6px 7px;border-radius:2px;font-size:14px;color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);padding:5px 6px;font-size:11px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid2);padding:5px 6px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptab td{padding:3px 4px}.ptab input{width:100%}
+.chip{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.ok{color:#15803d}.bad{color:var(--warn)}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:3px;z-index:40;max-width:90vw;white-space:normal;transition:opacity .2s}
+#libbtn{display:none}
+textarea{width:100%;min-height:220px;font-size:12px}
+svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media(max-width:760px){main{grid-template-columns:1fr}aside{position:absolute;z-index:10;top:0;bottom:0;left:0;width:min(280px,85vw);transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.15)}aside.open{transform:none}main{position:relative}#libbtn{display:inline-block}#tblock{width:240px;right:8px;bottom:8px}#tblock div:nth-child(n+5){display:none}footer .hint{display:none}#pname{width:130px}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
 </style>
 </head>
 <body>
+<div id="app">
 <header>
-  <h1>Gear Connect</h1>
-  <input id="projName" aria-label="Project name">
-  <span class="sp"></span>
-  <button id="bNew">New</button>
-  <button id="bOpen">Open…</button>
-  <button id="bSave">Save file</button>
-  <button id="bCsv" class="primary">Export cable list</button>
-  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  <div class="mark"><i></i>GEAR CONNECT</div>
+  <button class="b" id="libbtn">Library</button>
+  <button class="b" data-menu="file">File ▾</button>
+  <button class="b" data-menu="export">Export ▾</button>
+  <button class="b" id="listsBtn">Lists</button>
+  <span class="sep"></span>
+  <button class="b" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+  <button class="b" id="redoBtn" title="Redo (Ctrl+Shift+Z)">↷</button>
+  <button class="b" id="delBtn" title="Delete selection">Delete</button>
+  <span class="sep"></span>
+  <button class="b" id="zOut">−</button><span id="zoomv">100%</span><button class="b" id="zIn">+</button>
+  <button class="b" id="fitBtn" title="Fit to sheet (F)">Fit</button>
+  <span class="sep"></span>
+  <button class="b" id="zoneBtn">+ Zone</button>
+  <button class="b" id="noteBtn">+ Note</button>
+  <button class="b" data-menu="tools">Tools ▾</button>
+  <button class="b" id="legendBtn">Legend</button>
+  <input id="pname" aria-label="Project name" value="">
 </header>
 <main>
-  <aside id="lib"></aside>
-  <section id="center">
-    <svg id="canvas">
-      <defs>
-        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="gridDot" cx="1" cy="1" r="1.1"/></pattern>
-      </defs>
-      <g id="world">
-        <rect x="-20000" y="-20000" width="40000" height="40000" fill="url(#grid)"/>
-        <g id="wires"></g>
-        <g id="nodes"></g>
-        <path id="temp" style="display:none"/>
-      </g>
-    </svg>
-    <div class="zoom">
-      <button id="zOut" title="Zoom out">−</button>
-      <button id="zIn" title="Zoom in">+</button>
-      <button id="zFit" title="Fit all">Fit</button>
+  <aside id="aside">
+    <h2>Symbol library</h2>
+    <input id="search" placeholder="Search devices, ports" autocomplete="off">
+    <div id="lib"></div>
+    <div class="libfoot">
+      <button class="b pri" id="newSymBtn">+ New symbol</button>
+      <div style="color:var(--mute);font-size:11px">Drag onto the sheet, or click to drop in the middle.</div>
     </div>
-    <div id="drawer">
-      <div class="bar"><b id="cableTitle">Cable list</b><button id="bToggle">Hide</button></div>
-      <table><thead><tr><th>Cable</th><th>Signal</th><th>From</th><th>To</th><th>Length</th></tr></thead><tbody id="cables"></tbody></table>
+  </aside>
+  <div id="stage">
+    <div id="sheets"></div>
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="legend" hidden></div>
+    <div id="tblock">
+      <span class="min" id="tbMin">title block</span>
+      <div class="full"><label>Project</label><input id="tb_project"></div>
+      <div><label>Drawing</label><input id="tb_drawing" readonly></div>
+      <div><label>Sheet</label><input id="tb_sheetno" readonly></div>
+      <div><label>Drawn by</label><input id="tb_drawn"></div>
+      <div><label>Rev</label><input id="tb_rev"></div>
+      <div><label>Client</label><input id="tb_client"></div>
+      <div><label>Date</label><input id="tb_date"></div>
     </div>
-  </section>
-  <aside id="props"></aside>
+  </div>
 </main>
-
-<dialog id="dlg">
-  <form method="dialog" id="dlgForm">
-    <h3>New custom device</h3>
-    <div class="muted">One line per port group: direction, signal, count.</div>
-    <label>Device name</label>
-    <input id="cName" required placeholder="e.g. Barco E2 (simplified)">
-    <label>Ports</label>
-    <textarea id="cSpec" rows="6" placeholder="in HDMI 4&#10;in SDI 2&#10;out SDI 4&#10;io Ethernet 1"></textarea>
-    <div class="muted" style="font-size:11px;margin-top:6px">Directions: <code>in</code> <code>out</code> <code>io</code> (network). Signals: <code>HDMI</code> <code>SDI</code> <code>DP</code> <code>XLR</code> <code>NL4</code> <code>Ethernet</code> <code>DMX</code></div>
-    <div id="cErr" style="color:var(--danger);font-size:12px;margin-top:6px"></div>
-    <div class="row" style="justify-content:flex-end">
-      <button value="cancel" formnovalidate>Cancel</button>
-      <button id="cSave" class="primary" value="ok">Add to library</button>
-    </div>
-  </form>
-</dialog>
-<div id="toast"></div>
+<footer>
+  <span id="coords">x 0 y 0</span><span id="counts"></span>
+  <span class="hint">Click a port, then another port to cable · drag paper to box-select · Space+drag or middle mouse to pan · wheel to zoom · double-click to edit · ? for shortcuts</span>
+  <span class="r"><span id="saved">Autosave on</span></span>
+</footer>
+</div>
+<div id="toast" style="opacity:0"></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
-const SIG={
-  HDMI:{c:'#e0603a',g:'V',short:'HDMI'},
-  SDI:{c:'#cf9417',g:'V',short:'SDI'},
-  DisplayPort:{c:'#c94b84',g:'V',short:'DP'},
-  XLR:{c:'#2f9e66',g:'A',short:'XLR'},
-  Speaker:{c:'#7a9a1f',g:'A',short:'NL4'},
-  Ethernet:{c:'#3b7dd8',g:'N',short:'Eth'},
-  DMX:{c:'#9a55d4',g:'L',short:'DMX'}
+{
+// ---------- signal types ----------
+const TYPES={
+ hdmi:{n:'HDMI',c:'#1d2327',d:'',p:'V'}, sdi:{n:'SDI',c:'#1f5fd6',d:'',p:'S'}, dp:{n:'DisplayPort',c:'#7a3bd1',d:'',p:'DP'},
+ fiber:{n:'Fiber',c:'#e8790a',d:'',p:'F'}, lan:{n:'Ethernet',c:'#17984a',d:'6 3',p:'N'}, audio:{n:'Analog audio',c:'#0b8ea8',d:'',p:'A'},
+ aes:{n:'AES/EBU',c:'#5a7d1a',d:'2 2',p:'AE'}, dmx:{n:'DMX',c:'#c026a8',d:'8 3 2 3',p:'D'}, usb:{n:'USB',c:'#6b7a86',d:'',p:'U'},
+ serial:{n:'RS-232/485',c:'#9a6a10',d:'1 3',p:'C'}, speaker:{n:'Speaker (NL4)',c:'#7a9a1f',d:'',p:'SP'}, power:{n:'Mains power',c:'#d42f2f',d:'10 4',p:'P'}
 };
-const GROUPS={V:'Video',A:'Audio',N:'Network',L:'Lighting'};
-const ALIAS={hdmi:'HDMI',sdi:'SDI',dp:'DisplayPort',displayport:'DisplayPort',xlr:'XLR',audio:'XLR',nl4:'Speaker',speakon:'Speaker',speaker:'Speaker',ethernet:'Ethernet',eth:'Ethernet',rj45:'Ethernet',ethercon:'Ethernet',network:'Ethernet',dante:'Ethernet',dmx:'DMX'};
+const tColor=t=>t==='hdmi'?'var(--ink)':(TYPES[t]||TYPES.hdmi).c;
+const CATS={sources:['Sources','#1d2327'],processing:['Processing','#7a3bd1'],extenders:['Extenders','#e8790a'],display:['Displays','#1f5fd6'],cameras:['Cameras','#2c7a7b'],network:['Network','#17984a'],audio:['Audio','#0b8ea8'],control:['Control','#9a6a10'],lighting:['Lighting','#c026a8'],power:['Power','#d42f2f'],custom:['Custom','#5d6b73']};
 
-function parsePorts(spec){
-  const ports=[],count={};
-  String(spec).split(/[;\n]/).map(s=>s.trim()).filter(Boolean).forEach(line=>{
-    const m=line.match(/^(in|out|io)\s+([A-Za-z0-9-]+)(?:\s+x?\s*(\d+))?$/i);
-    if(!m) throw new Error('Can\'t read line: "'+line+'"');
-    const d=m[1].toLowerCase(),s=ALIAS[m[2].toLowerCase()];
-    if(!s) throw new Error('Unknown signal: '+m[2]);
-    if(d==='io'&&s!=='Ethernet') throw new Error('"io" is only for Ethernet');
-    if(s==='Ethernet'&&d!=='io') throw new Error('Use "io Ethernet" for network ports');
-    const n=parseInt(m[3]||'1',10);
-    if(!(n>=1&&n<=64)) throw new Error('Count must be 1–64');
-    for(let i=0;i<n;i++){
-      const k=s+d;count[k]=(count[k]||0)+1;
-      const sh=SIG[s].short;
-      ports.push({id:'p'+ports.length,s,d,n:d==='io'?sh+' '+count[k]:sh+(d==='in'?' In ':' Out ')+count[k]});
-    }
-  });
-  if(!ports.length) throw new Error('Add at least one port');
-  return ports;
-}
+// spec: "L|R:NAME[xN]:type" separated by ;   watts as w
+const TPL_SRC=[
+ ['sources','Media server','4-output media server','L:LAN x2:lan;L:MAINS:power;R:DP OUT x4:dp',650],
+ ['sources','Playback PC','Show control PC','L:LAN:lan;L:MAINS:power;R:HDMI OUT x2:hdmi;R:USB:usb',350],
+ ['sources','Laptop input','Presenter laptop','R:HDMI OUT:hdmi;R:AUDIO L/R:audio',65],
+ ['sources','Blu-ray player','Disc player','L:MAINS:power;R:HDMI OUT:hdmi;R:AUDIO OUT:audio',25],
+ ['sources','Graphics workstation','Real-time render node','L:LAN x2:lan;L:SYNC IN:serial;L:MAINS:power;R:DP OUT x4:dp;R:SDI OUT:sdi',900],
+ ['processing','Matrix switcher 8×8','HDMI matrix 8×8','L:HDMI IN x8:hdmi;L:LAN:lan;L:RS-232:serial;L:MAINS:power;R:HDMI OUT x8:hdmi',120],
+ ['processing','Matrix switcher 4×4','HDMI matrix 4×4','L:HDMI IN x4:hdmi;L:LAN:lan;L:MAINS:power;R:HDMI OUT x4:hdmi',60],
+ ['processing','Presentation switcher','Scaler / switcher 6×2','L:HDMI IN x4:hdmi;L:DP IN x2:dp;L:LAN:lan;L:MAINS:power;R:HDMI OUT x2:hdmi;R:AUDIO OUT:audio',55],
+ ['processing','LED processor','LED wall controller','L:HDMI IN x2:hdmi;L:DP IN:dp;L:SDI IN:sdi;L:LAN:lan;L:MAINS:power;R:FIBER OUT x2:fiber;R:DATA OUT x4:lan',140],
+ ['processing','Video switcher','Live production switcher','L:SDI IN x6:sdi;L:HDMI IN x2:hdmi;L:LAN:lan;L:MAINS:power;R:PGM OUT:sdi;R:AUX OUT x2:sdi;R:MULTIVIEW:hdmi',110],
+ ['processing','DP to HDMI converter','Active DP→HDMI','L:DP IN:dp;R:HDMI OUT:hdmi',3],
+ ['processing','SDI to HDMI converter','Mini converter','L:SDI IN:sdi;L:POWER:power;R:HDMI OUT:hdmi;R:SDI LOOP:sdi',6],
+ ['processing','HDMI to SDI converter','Mini converter','L:HDMI IN:hdmi;L:POWER:power;R:SDI OUT:sdi',6],
+ ['processing','HDMI splitter 1×4','DA 1×4','L:HDMI IN:hdmi;L:POWER:power;R:HDMI OUT x4:hdmi',12],
+ ['extenders','HDBaseT transmitter','HDBaseT TX','L:HDMI IN:hdmi;L:RS-232:serial;L:POWER:power;R:HDBT OUT:lan',8],
+ ['extenders','HDBaseT receiver','HDBaseT RX','L:HDBT IN:lan;R:HDMI OUT:hdmi;R:RS-232:serial',8],
+ ['extenders','Fiber transmitter','Fiber TX (SM)','L:HDMI IN:hdmi;L:LAN:lan;L:MAINS:power;R:FIBER OUT:fiber',15],
+ ['extenders','Fiber receiver','Fiber RX (SM)','L:FIBER IN:fiber;L:MAINS:power;R:HDMI OUT:hdmi;R:LAN:lan',15],
+ ['extenders','SDI fiber converter','SDI ↔ fiber pair','L:SDI IN:sdi;L:POWER:power;R:FIBER OUT:fiber',6],
+ ['display','Projector','Laser projector 20k','L:HDMI IN:hdmi;L:HDBT IN:lan;L:LAN:lan;L:RS-232:serial;L:MAINS:power',1600],
+ ['display','Flat panel','Commercial display 75″','L:HDMI IN x2:hdmi;L:LAN:lan;L:RS-232:serial;L:MAINS:power',260],
+ ['display','LED wall','LED wall section','L:FIBER IN:fiber;L:DATA IN x4:lan;L:MAINS x4:power',2400],
+ ['display','Confidence monitor','Floor monitor 32″','L:HDMI IN:hdmi;L:SDI IN:sdi;L:MAINS:power',60],
+ ['display','Multiviewer monitor','Control room monitor','L:HDMI IN:hdmi;L:MAINS:power',90],
+ ['cameras','PTZ camera','PTZ camera 4K','L:LAN:lan;L:RS-422:serial;L:POWER:power;R:SDI OUT:sdi;R:HDMI OUT:hdmi',30],
+ ['cameras','Broadcast camera','Camera head + CCU','L:LAN:lan;L:MAINS:power;R:SDI OUT x2:sdi;R:MIC OUT:audio',180],
+ ['cameras','Document camera','Visualiser','L:POWER:power;R:HDMI OUT:hdmi;R:USB:usb',12],
+ ['network','Switch 8-port','Managed switch 8p','L:PORT 1-4 x4:lan;L:MAINS:power;R:PORT 5-8 x4:lan',25],
+ ['network','Switch 24-port PoE','PoE switch 24p','L:PORT x12:lan;L:SFP x2:fiber;L:MAINS:power;R:PORT x12:lan',380],
+ ['network','Router / firewall','Show network router','L:WAN:lan;L:MAINS:power;R:LAN x4:lan',20],
+ ['network','Wireless AP','Access point','L:PoE IN:lan',15],
+ ['network','Patch panel 12','Cat6 patch panel','L:FRONT x12:lan;R:REAR x12:lan',0],
+ ['network','Fiber patch 6','LC patch panel','L:FRONT x6:fiber;R:REAR x6:fiber',0],
+ ['audio','Digital mixer','Console 32ch','L:STAGEBOX:lan;L:DANTE:lan;L:AES IN:aes;L:MAINS:power;R:MAIN L/R x2:audio;R:AUX OUT x4:audio;R:AES OUT:aes',150],
+ ['audio','Stage box','Stage box 16×8','L:MIC IN x16:audio;L:MAINS:power;R:LINE OUT x8:audio;R:CONSOLE:lan',90],
+ ['audio','Wireless mic receiver','Dual RX','L:ANT A/B x2:audio;L:LAN:lan;L:MAINS:power;R:OUT x2:audio',20],
+ ['audio','DSP','Audio DSP 12×8','L:IN x12:audio;L:DANTE:lan;L:LAN:lan;L:MAINS:power;R:OUT x8:audio',40],
+ ['audio','Amplifier 4-ch','Install amp 4×600W','L:IN x4:audio;L:LAN:lan;L:MAINS:power;R:SPK OUT x4:speaker',800],
+ ['audio','Powered speaker','Active loudspeaker','L:INPUT:audio;L:MAINS:power;R:LINK:audio',500],
+ ['audio','Passive speaker','Passive loudspeaker','L:NL4 IN:speaker;R:NL4 THRU:speaker',0],
+ ['audio','Subwoofer','Active sub 18″','L:INPUT:audio;L:MAINS:power;R:LINK:audio',1200],
+ ['audio','Microphone','Dynamic mic','R:XLR OUT:audio',0],
+ ['audio','DI box','Stereo DI','L:IN L/R x2:audio;R:XLR OUT x2:audio',0],
+ ['control','Control processor','Control system','L:LAN:lan;L:POWER:power;R:RS-232 x4:serial;R:RELAY x4:serial;R:IR x4:serial',15],
+ ['control','Touch panel','10″ touch panel','L:PoE IN:lan',12],
+ ['control','Show controller','Timecode / show control','L:LAN:lan;L:LTC IN:audio;L:MAINS:power;R:LTC OUT:audio;R:DMX OUT:dmx;R:GPIO:serial',30],
+ ['control','Keypad','Button panel','L:LAN:lan',3],
+ ['lighting','Lighting console','Lighting desk','L:LAN x2:lan;L:MAINS:power;R:DMX OUT x4:dmx',250],
+ ['lighting','DMX node','Art-Net/sACN node 4u','L:LAN:lan;L:POWER:power;R:DMX OUT x4:dmx',10],
+ ['lighting','DMX splitter','Opto splitter 1×6','L:DMX IN:dmx;L:MAINS:power;R:DMX OUT x6:dmx',15],
+ ['lighting','Moving head','Moving head spot','L:DMX IN:dmx;L:MAINS:power;R:DMX THRU:dmx;R:MAINS THRU:power',550],
+ ['lighting','LED wash','LED wash','L:DMX IN:dmx;L:MAINS:power;R:DMX THRU:dmx;R:MAINS THRU:power',300],
+ ['lighting','Dimmer rack','Dimmer 12ch','L:DMX IN:dmx;L:MAINS IN:power;R:CH x12:power',0],
+ ['lighting','Haze machine','Hazer','L:DMX IN:dmx;L:MAINS:power',1400],
+ ['power','Power distro 12-way','Distro 32A 3φ','L:MAINS IN 32A:power;R:OUT x12:power',0],
+ ['power','Power distro 6-way','Distro 16A','L:MAINS IN 16A:power;R:OUT x6:power',0],
+ ['power','UPS','UPS 3kVA','L:MAINS IN:power;L:LAN:lan;R:OUT x6:power',0],
+ ['power','Power strip','PDU 8-way','L:MAINS IN:power;R:OUT x8:power',0]
+];
+let uid=1;const nid=p=>p+(Date.now().toString(36).slice(-4))+(uid++).toString(36);
+function parsePorts(spec){const out=[];spec.split(';').filter(Boolean).forEach(s=>{const [side,nm,type]=s.split(':');const m=nm.match(/^(.*?)\s+x(\d+)$/);if(m){for(let i=1;i<=+m[2];i++)out.push({id:'p'+out.length,name:m[1]+' '+i,type,side})}else out.push({id:'p'+out.length,name:nm,type,side})});return out}
+const BUILTIN=TPL_SRC.map((t,i)=>({id:'t'+i,cat:t[0],name:t[1],model:t[2],ports:parsePorts(t[3]),w:t[4]}));
 
-const LIB=[
-  ['Video','Laptop','out HDMI 1; io Ethernet 1'],
-  ['Video','Media Server','out HDMI 4; io Ethernet 2'],
-  ['Video','Camera','out SDI 2; out HDMI 1'],
-  ['Video','Video Switcher','in SDI 8; in HDMI 2; out SDI 4; out HDMI 2; io Ethernet 1'],
-  ['Video','HDMI Splitter 1×4','in HDMI 1; out HDMI 4'],
-  ['Video','HDMI → SDI Converter','in HDMI 1; out SDI 1'],
-  ['Video','SDI → HDMI Converter','in SDI 1; out HDMI 1'],
-  ['Video','LED Processor','in HDMI 2; in SDI 1; out SDI 1; io Ethernet 1'],
-  ['Video','Projector','in HDMI 2; in SDI 1; io Ethernet 1'],
-  ['Video','Display / TV','in HDMI 3; io Ethernet 1'],
-  ['Video','Confidence Monitor','in SDI 1; in HDMI 1'],
-  ['Audio','Wireless Mic Receiver','out XLR 2; io Ethernet 1'],
-  ['Audio','Audio Mixer 8ch','in XLR 8; out XLR 4; io Ethernet 1'],
-  ['Audio','Stage Box 16×8','in XLR 16; out XLR 8; io Ethernet 1'],
-  ['Audio','Amplifier 4ch','in XLR 4; out NL4 4; io Ethernet 1'],
-  ['Audio','Passive Speaker','in NL4 1; out NL4 1'],
-  ['Audio','Active Speaker','in XLR 1; out XLR 1'],
-  ['Network','Network Switch 8-port','io Ethernet 8'],
-  ['Network','Network Switch 16-port','io Ethernet 16'],
-  ['Network','Wi-Fi Router','io Ethernet 4'],
-  ['Lighting','Lighting Console','out DMX 4; io Ethernet 2'],
-  ['Lighting','Art-Net Node 4-port','io Ethernet 1; out DMX 4'],
-  ['Lighting','DMX Splitter 1×6','in DMX 1; out DMX 6'],
-  ['Lighting','Moving Head','in DMX 1; out DMX 1'],
-  ['Lighting','LED Par','in DMX 1; out DMX 1'],
-  ['Lighting','Dimmer Pack','in DMX 1; out DMX 1']
-].map(([cat,name,spec],i)=>({id:'t'+i,cat,name,spec,ports:parsePorts(spec)}));
-
-const $=s=>document.querySelector(s);
-const svg=$('#canvas'),world=$('#world'),wiresG=$('#wires'),nodesG=$('#nodes'),temp=$('#temp');
-const W=200,HEAD=30,PAD=8,ROW=20,KEY='gearconnect.v1';
-let state,sel=null,drag=null,saveT=null;
-
+// ---------- state ----------
+const KEY='gearconnect.v2';
+// Convert a project saved by the first Gear Connect prototype (gearconnect.v1: one canvas, devices + conns).
+const V1TYPE={HDMI:'hdmi',SDI:'sdi',DisplayPort:'dp',XLR:'audio',Speaker:'speaker',Ethernet:'lan',DMX:'dmx'};
+const V1CAT={Video:'sources',Audio:'audio',Network:'network',Lighting:'lighting'};
+function v1Ports(spec){const out=[],count={};String(spec).split(/[;\n]/).map(x=>x.trim()).filter(Boolean).forEach(line=>{const m=line.match(/^(in|out|io)\s+([A-Za-z0-9-]+)(?:\s+x?\s*(\d+))?$/i);if(!m)return;const al={hdmi:'HDMI',sdi:'SDI',dp:'DisplayPort',displayport:'DisplayPort',xlr:'XLR',audio:'XLR',nl4:'Speaker',speakon:'Speaker',speaker:'Speaker',ethernet:'Ethernet',eth:'Ethernet',rj45:'Ethernet',ethercon:'Ethernet',network:'Ethernet',dante:'Ethernet',dmx:'DMX'}[m[2].toLowerCase()];if(!al)return;const d=m[1].toLowerCase();for(let i=0;i<(+m[3]||1);i++){const k=al+d;count[k]=(count[k]||0)+1;out.push({id:'p'+out.length,name:(al==='Ethernet'?'LAN '+count[k]:al.toUpperCase().replace('DISPLAYPORT','DP').replace('SPEAKER','NL4')+(d==='in'?' IN ':' OUT ')+count[k]),type:V1TYPE[al],side:d==='in'?'L':'R'})}});return out}
+function migrateV1(o){const sh=blankSheet(1);sh.name='Sheet 1';
+ (o.devices||[]).forEach(d=>{if(!d||!Array.isArray(d.ports))return;sh.devices.push({id:String(d.id),tpl:'',cat:'custom',name:String(d.name||'DEVICE').toUpperCase(),model:String(d.type||''),w:0,notes:String(d.notes||''),x:Math.round((+d.x||0)*1.1),y:Math.round((+d.y||0)*1.3),ports:d.ports.filter(p=>p&&V1TYPE[p.s]).map(p=>({id:String(p.id),name:String(p.n||p.id).toUpperCase(),type:V1TYPE[p.s],side:p.d==='in'?'L':'R'}))})});
+ const ids=new Set(sh.devices.map(d=>d.id));(o.conns||[]).forEach(c=>{if(c&&c.a&&c.b&&V1TYPE[c.s]&&ids.has(String(c.a.d))&&ids.has(String(c.b.d)))sh.cables.push({id:String(c.id),a:{d:String(c.a.d),p:String(c.a.p)},b:{d:String(c.b.d),p:String(c.b.p)},type:V1TYPE[c.s],no:String(c.no||''),len:String(c.len||'').replace(/\s*m$/i,''),note:String(c.notes||'')})});
+ return{project:{name:String(o.name||'Untitled project'),drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:(o.custom||[]).filter(c=>c&&c.name&&c.spec).map(c=>({id:nid('u'),cat:'custom',name:String(c.name),model:String(c.name),w:0,ports:v1Ports(c.spec)})),cur:0,sheets:[sh]}}
+const blankSheet=n=>({id:nid('s'),name:'Sheet '+n,devices:[],cables:[],zones:[],notes:[]});
+let S, view={k:1,tx:0,ty:0}, sel=new Set(), drag=null, pending=null, space=false, showEnds=true, showNums=true, snap=true;
+let hist=[],fut=[],snapStr='',wiring=null;
+// Signals that can be cabled from either side of a device (no fixed in/out direction).
+const BIDIR=new Set(['lan','fiber','usb','serial']);
+const sheet=()=>S.sheets[S.cur];
+const allTpl=()=>BUILTIN.concat(S.custom||[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const snap=v=>Math.round(v/10)*10;
-function blank(){return {name:'Untitled project',devices:[],conns:[],custom:[],view:{x:60,y:40,k:1},seq:1}}
-const uid=()=>'x'+(state.seq++);
-const dev=id=>state.devices.find(d=>d.id===id);
-const port=(d,p)=>dev(d)?.ports.find(x=>x.id===p);
-const connAt=(d,p)=>state.conns.find(c=>(c.a.d===d&&c.a.p===p)||(c.b.d===d&&c.b.p===p));
 
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
-function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,300)}
+function mkDev(tpl,x,y,name){return{id:nid('d'),tpl:tpl.id,cat:tpl.cat,name:name||uniqName(tpl.name.toUpperCase()),model:tpl.model,w:tpl.w||0,x,y,ports:tpl.ports.map(p=>({...p}))}}
+function uniqName(base){const names=new Set(S.sheets.flatMap(s=>s.devices.map(d=>d.name)));if(!names.has(base))return base;let i=2;while(names.has(base+' '+i))i++;return base+' '+i}
+function findTpl(name){return BUILTIN.find(t=>t.name===name)}
 
-function allTypes(){
-  const custom=state.custom.map(c=>{try{return {...c,cat:'My devices',ports:parsePorts(c.spec)}}catch(e){return null}}).filter(Boolean);
-  return LIB.concat(custom);
-}
-
-/* ---------- geometry ---------- */
-function sides(d){return {L:d.ports.filter(p=>p.d==='in'),R:d.ports.filter(p=>p.d!=='in')}}
-function nodeH(d){const {L,R}=sides(d);return HEAD+PAD*2+Math.max(L.length,R.length,1)*ROW}
-function portPos(d,pid){
-  const {L,R}=sides(d);
-  let i=L.findIndex(p=>p.id===pid);
-  if(i>=0) return {x:d.x,y:d.y+HEAD+PAD+i*ROW+ROW/2,side:-1};
-  i=R.findIndex(p=>p.id===pid);
-  return {x:d.x+W,y:d.y+HEAD+PAD+i*ROW+ROW/2,side:1};
-}
-function wirePath(a,b){
-  const dx=Math.max(50,Math.abs(b.x-a.x)/2);
-  return `M${a.x} ${a.y}C${a.x+a.side*dx} ${a.y},${b.x+b.side*dx} ${b.y},${b.x} ${b.y}`;
-}
-function toWorld(e){const r=svg.getBoundingClientRect(),v=state.view;return {x:(e.clientX-r.left-v.x)/v.k,y:(e.clientY-r.top-v.y)/v.k}}
-
-/* ---------- connection rules ---------- */
-function check(d1,p1,d2,p2){
-  if(d1===d2) return {err:'Can\'t connect a device to itself'};
-  const P1=port(d1,p1),P2=port(d2,p2);
-  if(!P1||!P2) return {err:'Port not found'};
-  if(P1.s!==P2.s) return {err:`${SIG[P1.s].short} can't connect to ${SIG[P2.s].short}`};
-  if(connAt(d1,p1)||connAt(d2,p2)) return {err:'That port already has a cable'};
-  if(P1.d==='io') return {a:{d:d1,p:p1},b:{d:d2,p:p2}};
-  if(P1.d===P2.d) return {err:P1.d==='in'?'Both are inputs':'Both are outputs'};
-  return P1.d==='out'?{a:{d:d1,p:p1},b:{d:d2,p:p2}}:{a:{d:d2,p:p2},b:{d:d1,p:p1}};
-}
-function nextNo(s){
-  const g=SIG[s].g;let max=0;
-  state.conns.forEach(c=>{const m=String(c.no).match(new RegExp('^'+g+'-(\\d+)$'));if(m)max=Math.max(max,+m[1])});
-  return g+'-'+String(max+1).padStart(3,'0');
-}
-function connect(d1,p1,d2,p2,quiet){
-  const r=check(d1,p1,d2,p2);
-  if(r.err){if(!quiet)toast(r.err);return null}
-  const s=port(d1,p1).s;
-  const c={id:uid(),a:r.a,b:r.b,s,no:nextNo(s),len:'',notes:''};
-  state.conns.push(c);
-  return c;
+function sample(){
+ S={project:{name:'Main stage AV system',drawn:'',rev:'A',client:'Sample client',date:new Date().toISOString().slice(0,10)},custom:[],cur:0,sheets:[blankSheet(1)]};
+ const sh=S.sheets[0];const add=(t,x,y,n)=>{const d=mkDev(findTpl(t),x,y,n);sh.devices.push(d);return d};
+ const srv=add('Media server',40,120,'MEDIA SERVER A'),cv=add('DP to HDMI converter',300,100,'DP-HDMI 1'),cv2=add('DP to HDMI converter',300,190,'DP-HDMI 2');
+ const mx=add('Matrix switcher 8×8',520,60,'MATRIX 8×8'),tx=add('Fiber transmitter',840,70,'FOH FIBER TX'),rx=add('Fiber receiver',1080,70,'STAGE FIBER RX');
+ const pj=add('Projector',1320,60,'PJ 1'),lcd=add('Confidence monitor',1080,250,'DSM 1'),sw=add('Switch 8-port',520,430,'SHOW NET'),dis=add('Power distro 12-way',840,400,'DISTRO A'),ctl=add('Control processor',260,420,'CONTROL');
+ const P=(d,n)=>d.ports.find(p=>p.name===n).id;
+ const C=(a,ap,b,bp)=>sh.cables.push({id:nid('c'),a:{d:a.id,p:P(a,ap)},b:{d:b.id,p:P(b,bp)},type:a.ports.find(p=>p.name===ap).type,no:'',len:''});
+ C(srv,'DP OUT 1',cv,'DP IN');C(srv,'DP OUT 2',cv2,'DP IN');C(cv,'HDMI OUT',mx,'HDMI IN 1');C(cv2,'HDMI OUT',mx,'HDMI IN 2');
+ C(mx,'HDMI OUT 1',tx,'HDMI IN');C(tx,'FIBER OUT',rx,'FIBER IN');C(rx,'HDMI OUT',pj,'HDMI IN');C(mx,'HDMI OUT 2',lcd,'HDMI IN');
+ C(sw,'PORT 5-8 1',mx,'LAN');C(sw,'PORT 5-8 2',tx,'LAN');C(rx,'LAN',pj,'LAN');C(sw,'PORT 1-4 1',srv,'LAN 1');C(ctl,'RS-232 1',mx,'RS-232');C(sw,'PORT 1-4 2',ctl,'LAN');
+ C(dis,'OUT 1',mx,'MAINS');C(dis,'OUT 2',tx,'MAINS');C(dis,'OUT 3',sw,'MAINS');C(dis,'OUT 4',srv,'MAINS');C(dis,'OUT 5',rx,'MAINS');
+ sh.zones.push({id:nid('z'),x:810,y:30,w:200,h:150,label:'FOH RACK'},{id:nid('z'),x:1050,y:30,w:480,h:340,label:'STAGE'});
+ sh.notes.push({id:nid('n'),x:40,y:330,w:190,text:'Server outputs 2-4 reserved\nfor LED wall (sheet 2).'});
+ S.sheets.forEach(s=>s.cables.forEach(c=>c.len=c.type==='fiber'?'80':c.type==='power'?'5':'3'));
+ renumber(true);
+ const s2=blankSheet(2);s2.name='LED wall';S.sheets.push(s2);
 }
 
-/* ---------- devices ---------- */
-function makeDevice(t,x,y){
-  const n=state.devices.filter(d=>d.type===t.name).length+1;
-  const d={id:uid(),type:t.name,name:t.name+' '+n,ports:t.ports.map(p=>({...p})),x:snap(x),y:snap(y),notes:''};
-  state.devices.push(d);
-  return d;
-}
-function addFromLib(t){
-  const r=svg.getBoundingClientRect(),v=state.view;
-  let x=snap((r.width/2-v.x)/v.k-W/2),y=snap((r.height/2-v.y)/v.k-60);
-  const h=HEAD+PAD*2+Math.max(t.ports.filter(p=>p.d==='in').length,t.ports.filter(p=>p.d!=='in').length,1)*ROW;
-  const hits=(x,y)=>state.devices.some(o=>x<o.x+W+40&&x+W+40>o.x&&y<o.y+nodeH(o)+20&&y+h+20>o.y);
-  for(let i=0;i<60&&hits(x,y);i++){x+=W+60;if(i%4===3){x-=4*(W+60);y+=120}}
-  const d=makeDevice(t,x,y);
-  const sx=d.x*v.k+v.x,sy=d.y*v.k+v.y;
-  if(sx<0||sy<0||sx+W*v.k>r.width||sy+nodeH(d)*v.k>r.height){v.x=r.width/2-(d.x+W/2)*v.k;v.y=r.height/2-(d.y+nodeH(d)/2)*v.k}
-  select('dev',d.id);save();
-}
-function removeDevice(id){
-  state.conns=state.conns.filter(c=>c.a.d!==id&&c.b.d!==id);
-  state.devices=state.devices.filter(d=>d.id!==id);
-}
+// ---------- geometry ----------
+const RH=16,HD=34;
+function geo(d){const L=d.ports.filter(p=>p.side==='L'),R=d.ports.filter(p=>p.side==='R');const ml=Math.max(0,...L.map(p=>p.name.length)),mr=Math.max(0,...R.map(p=>p.name.length));
+ const W=Math.max(150,Math.round((ml+mr)*5.5+56),Math.round(d.name.length*7.2+30),Math.round(d.model.length*5.6+24));const rows=Math.max(L.length,R.length,1);return{W,H:HD+rows*RH+8,L,R}}
+function portPos(d,pid){const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+HD+i*RH+RH/2+2,dir:-1};i=g.R.findIndex(p=>p.id===pid);return{x:d.x+g.W,y:d.y+HD+i*RH+RH/2+2,dir:1}}
+function route(a,b){const s=18,A={x:a.x+a.dir*s,y:a.y},B={x:b.x+b.dir*s,y:b.y};let pts;
+ if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else{const my=Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
+ else{const mx=a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
+ return pts}
+const dOf=pts=>'M'+pts.map(p=>p.x+' '+p.y).join(' L');
+function midOf(pts){let best=null,bl=-1;for(let i=1;i<pts.length;i++){const l=Math.abs(pts[i].x-pts[i-1].x)+Math.abs(pts[i].y-pts[i-1].y);if(l>bl){bl=l;best=[pts[i-1],pts[i]]}}return{x:(best[0].x+best[1].x)/2,y:(best[0].y+best[1].y)/2}}
 
-/* ---------- render ---------- */
-function applyView(){const v=state.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`)}
+// ---------- render ----------
+const svg=document.getElementById('svg');
+function devById(id,sh=sheet()){return sh.devices.find(d=>d.id===id)}
+function usedMap(sh){const m={};sh.cables.forEach(c=>{m[c.a.d+'/'+c.a.p]=c;m[c.b.d+'/'+c.b.p]=c});return m}
+function portLabel(c,end,sh){const e=c[end],d=devById(e.d,sh);const p=d&&d.ports.find(x=>x.id===e.p);return d&&p?d.name+' · '+p.name:'?'}
+function mismatch(c,sh){const a=devById(c.a.d,sh),b=devById(c.b.d,sh);const pa=a&&a.ports.find(p=>p.id===c.a.p),pb=b&&b.ports.find(p=>p.id===c.b.p);return pa&&pb&&pa.type!==pb.type}
+
+function sheetMarkup(sh,forExport){
+ const used=usedMap(sh);let z='',cab='',dev='',nt='';const W0=!forExport&&wiring;
+ sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id);z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}</g>`});
+ sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p),pts=route(a,b),d=dOf(pts),t=TYPES[c.type]||TYPES.hdmi,s=!forExport&&sel.has('c:'+c.id),bad=mismatch(c,sh);
+  cab+=`<g data-sel="c:${c.id}">${forExport?'':`<path d="${d}" stroke="transparent" stroke-width="10" fill="none" class="hit"/>`}${s?`<path d="${d}" stroke="var(--sel)" stroke-opacity=".25" stroke-width="7" fill="none"/>`:''}<path d="${d}" stroke="${tColor(c.type)}" stroke-width="${s?2:1.4}" stroke-dasharray="${t.d}" fill="none" stroke-linejoin="round"/>`;
+  if(showNums&&c.no){const m=midOf(pts),tw=c.no.length*6+8;cab+=`<rect x="${m.x-tw/2}" y="${m.y-6.5}" width="${tw}" height="13" fill="var(--paper)" stroke="${bad?'var(--warn)':tColor(c.type)}" stroke-width="${bad?1.5:.8}" rx="2"/><text x="${m.x}" y="${m.y+3.2}" font-size="9" text-anchor="middle" font-weight="700" fill="${bad?'var(--warn)':'var(--ink)'}">${esc(c.no)}</text>`}
+  if(showEnds){[[a,'b'],[b,'a']].forEach(([p,o])=>{cab+=`<text x="${p.x+p.dir*8}" y="${p.y-3.5}" font-size="7" fill="var(--mute)" text-anchor="${p.dir===1?'start':'end'}">${esc(portLabel(c,o,sh))}</text>`})}
+  cab+='</g>'});
+ sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1];
+  let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"><rect width="${g.W}" height="${g.H}" fill="var(--panel)" stroke="${s?'var(--sel)':'var(--ink)'}" stroke-width="${s?2:1.2}"/><rect x="1" y="1" width="${g.W-2}" height="${HD-6}" fill="var(--head)"/><rect x="0" y="0" width="4" height="${HD-5}" fill="${cc}"/><line x1="0" x2="${g.W}" y1="${HD-5}" y2="${HD-5}" stroke="var(--ink)" stroke-width=".8"/><text x="${g.W/2}" y="13.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ink)">${esc(d.name)}</text><text x="${g.W/2}" y="24" text-anchor="middle" font-size="7.5" fill="var(--mute)">${esc(d.model)}</text>`;
+  [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x,dir])=>arr.forEach((p,i)=>{const y=HD+i*RH+RH/2+2,on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
+   r+=`<g opacity="${dim?.22:1}"><text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text><rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`}));
+  dev+=r+'</g>'});
+ sh.notes.forEach(o=>{const s=!forExport&&sel.has('n:'+o.id),lines=String(o.text).split('\n'),h=lines.length*14+14;nt+=`<g data-sel="n:${o.id}" style="cursor:move"><path d="M${o.x} ${o.y}h${o.w-12}l12 12v${h-12}h-${o.w}z" fill="var(--note)" stroke="${s?'var(--sel)':'var(--mute)'}" stroke-width="${s?2:.8}"/>${lines.map((l,i)=>`<text x="${o.x+8}" y="${o.y+17+i*14}" font-size="10" fill="var(--ink)">${esc(l)}</text>`).join('')}</g>`});
+ return z+cab+dev+nt}
+
 function render(){
-  applyView();
-  svg.classList.toggle('wiring',drag?.mode==='wire');
-  let h='';
-  for(const c of state.conns){
-    const A=dev(c.a.d),B=dev(c.b.d);if(!A||!B)continue;
-    const pa=portPos(A,c.a.p),pb=portPos(B,c.b.p),d=wirePath(pa,pb);
-    const on=sel?.kind==='wire'&&sel.id===c.id;
-    h+=`<g class="wire${on?' sel':''}" data-wire="${c.id}"><path class="hit" d="${d}"/><path class="vis" d="${d}" stroke="${SIG[c.s].c}"/><text class="wlabel" x="${(pa.x+pb.x)/2}" y="${(pa.y+pb.y)/2-6}" text-anchor="middle">${esc(c.no)}</text></g>`;
-  }
-  wiresG.innerHTML=h;
-  h='';
-  for(const d of state.devices){
-    const {L,R}=sides(d),H=nodeH(d),on=sel?.kind==='dev'&&sel.id===d.id;
-    h+=`<g class="node${on?' sel':''}" data-dev="${d.id}" transform="translate(${d.x} ${d.y})"><title>${esc(d.type)}</title>`;
-    h+=`<rect class="body" width="${W}" height="${H}" rx="8"/><path class="head" d="M0 8a8 8 0 0 1 8-8h${W-16}a8 8 0 0 1 8 8v${HEAD-8}h-${W}z"/>`;
-    h+=`<text class="title" x="10" y="19">${esc(trunc(d.name,27))}</text>`;
-    const portSvg=(p,i,right)=>{
-      const cy=HEAD+PAD+i*ROW+ROW/2,cx=right?W:0,col=SIG[p.s].c,used=!!connAt(d.id,p.id);
-      let cls='port';
-      if(drag?.mode==='wire'){cls+=(drag.d===d.id&&drag.p===p.id)||!check(drag.d,drag.p,d.id,p.id).err?' ok':' no'}
-      const st=`style="fill:${used?col:'var(--node)'};stroke:${col}"`;
-      const shape=p.d==='io'?`<rect class="ring" x="${cx-5}" y="${cy-5}" width="10" height="10" rx="2" ${st}/>`:`<circle class="ring" cx="${cx}" cy="${cy}" r="5.5" ${st}/>`;
-      return `<g class="${cls}" data-dev="${d.id}" data-port="${p.id}">${shape}<circle class="hit" cx="${cx}" cy="${cy}" r="11"/></g>`+
-        `<text class="plabel" x="${right?W-11:11}" y="${cy+4}" text-anchor="${right?'end':'start'}">${esc(p.n)}</text>`;
-    };
-    L.forEach((p,i)=>h+=portSvg(p,i,false));
-    R.forEach((p,i)=>h+=portSvg(p,i,true));
-    h+='</g>';
-  }
-  nodesG.innerHTML=h;
+ const sh=sheet();
+ svg.innerHTML=`<defs><pattern id="g1" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern><pattern id="g2" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#g1)"/><path d="M80 0H0V80" fill="none" stroke="var(--grid2)" stroke-width="1"/></pattern></defs><g id="world" transform="translate(${view.tx} ${view.ty}) scale(${view.k})"><rect x="-20000" y="-20000" width="40000" height="40000" fill="url(#g2)" data-bg="1"/>${sheetMarkup(sh)}<path id="rubber" fill="none" stroke="var(--sel)" stroke-width="1.5" stroke-dasharray="4 3" d=""/><rect id="marq" fill="var(--sel)" fill-opacity=".07" stroke="var(--sel)" stroke-dasharray="3 2" width="0" height="0"/></g>`;
+ document.getElementById('zoomv').textContent=Math.round(view.k*100)+'%';
+ document.getElementById('counts').textContent=`${sh.devices.length} devices · ${sh.cables.length} cables on this sheet · ${S.sheets.reduce((n,s)=>n+s.cables.length,0)} total`;
+ document.getElementById('undoBtn').disabled=!hist.length;document.getElementById('redoBtn').disabled=!fut.length;document.getElementById('delBtn').disabled=!sel.size;
+ renderTabs();renderTB();
 }
+function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.sheets.map((s,i)=>`<span class="tab${i===S.cur?' on':''}" data-tab="${i}" title="Double-click to rename">${esc(s.name)}</span>`).join('')+`<span class="tab" data-tab="add" title="Add sheet">+</span>`}
+function renderTB(){const p=S.project,set=(id,v)=>{const e=document.getElementById(id);if(document.activeElement!==e)e.value=v};set('tb_project',p.name);set('pname',p.name);set('tb_drawn',p.drawn);set('tb_rev',p.rev);set('tb_client',p.client);set('tb_date',p.date);set('tb_drawing',sheet().name);set('tb_sheetno',(S.cur+1)+' / '+S.sheets.length)}
 
-function renderLib(){
-  const q=($('#libSearch')?.value||'').toLowerCase();
-  const types=allTypes().filter(t=>!q||t.name.toLowerCase().includes(q));
-  const cats=['Video','Audio','Network','Lighting','My devices'];
-  let h=`<input id="libSearch" placeholder="Search gear…" value="${esc(q)}">`;
-  for(const c of cats){
-    const list=types.filter(t=>t.cat===c);
-    if(!list.length&&c!=='My devices')continue;
-    h+=`<h2>${c}</h2>`;
-    list.forEach(t=>{h+=`<button class="libItem" data-type="${t.id}"><b>${esc(t.name)}</b><small>${esc(summary(t.ports))}</small></button>`});
-    if(c==='My devices')h+=`<button id="bCustom" class="libItem"><b>+ New custom device</b><small>Define your own ports</small></button>`;
-  }
-  h+=`<h2>Signals</h2><div class="legend">${Object.entries(SIG).map(([k,v])=>`<span><span class="dot" style="background:${v.c}"></span>${v.short}</span>`).join('')}</div>`;
-  $('#lib').innerHTML=h;
-  const s=$('#libSearch');
-  s.oninput=()=>{const pos=s.selectionStart;renderLib();const n=$('#libSearch');n.focus();n.setSelectionRange(pos,pos)};
-}
-function summary(ports){
-  const m={};ports.forEach(p=>{const k=SIG[p.s].short+(p.d==='io'?'':' '+p.d);m[k]=(m[k]||0)+1});
-  return Object.entries(m).map(([k,n])=>n+'× '+k).join(' · ');
-}
+// ---------- history / save ----------
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));document.getElementById('saved').textContent='Autosaved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saved').textContent='Not saved (storage blocked)'}}
+function commit(){hist.push(snapStr);if(hist.length>150)hist.shift();snapStr=JSON.stringify(S);fut=[];save();render()}
+function undo(){if(!hist.length)return;fut.push(snapStr);snapStr=hist.pop();S=JSON.parse(snapStr);sel.clear();save();render()}
+function redo(){if(!fut.length)return;hist.push(snapStr);snapStr=fut.pop();S=JSON.parse(snapStr);sel.clear();save();render()}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2600)}
 
-function endLabel(e){const d=dev(e.d),p=port(e.d,e.p);return d&&p?`${esc(d.name)} · ${esc(p.n)}`:'?'}
+// ---------- cables ----------
+function nextNo(type){const pre=(TYPES[type]||TYPES.hdmi).p,used=new Set(S.sheets.flatMap(s=>s.cables.map(c=>c.no)));let i=1;while(used.has(pre+String(i).padStart(3,'0')))i++;return pre+String(i).padStart(3,'0')}
+function renumber(quiet){const counters={};S.sheets.forEach(sh=>{const pos=c=>{const d=devById(c.a.d,sh);return d?[d.x,d.y]:[0,0]};[...sh.cables].sort((a,b)=>{const pa=pos(a),pb=pos(b);return pa[0]-pb[0]||pa[1]-pb[1]}).forEach(c=>{const pre=(TYPES[c.type]||TYPES.hdmi).p;counters[pre]=(counters[pre]||0)+1;c.no=pre+String(counters[pre]).padStart(3,'0')})});if(!quiet){commit();toast('Cables renumbered by type and position')}}
+// Connection rules: returns an error message, or '' if the two ports may be cabled.
+function check(A,B,used=usedMap(sheet())){if(A.d===B.d&&A.p===B.p)return 'Same port';if(A.d===B.d)return "Can't connect a device to itself";
+ const da=devById(A.d),db=devById(B.d),pa=da&&da.ports.find(p=>p.id===A.p),pb=db&&db.ports.find(p=>p.id===B.p);if(!pa||!pb)return 'Port not found';
+ if(used[A.d+'/'+A.p]||used[B.d+'/'+B.p])return 'That port already has a cable. Delete it first.';
+ if(pa.type!==pb.type)return `${TYPES[pa.type].n} can't connect to ${TYPES[pb.type].n}. Add a converter.`;
+ if(!BIDIR.has(pa.type)&&pa.side===pb.side)return pa.side==='L'?'Both are inputs':'Both are outputs';return ''}
+function connect(A,B){if(A.d===B.d&&A.p===B.p)return;const err=check(A,B);if(err){toast(err);return}
+ const sh=sheet(),da=devById(A.d),db=devById(B.d),pa=da.ports.find(p=>p.id===A.p),pb=db.ports.find(p=>p.id===B.p);
+ let a=A,b=B;if(pa.side==='L'&&pb.side==='R'){a=B;b=A}
+ const type=pa.type;
+ const c={id:nid('c'),a,b,type,no:nextNo(type),len:''};sh.cables.push(c);sel.clear();sel.add('c:'+c.id);
+ commit()}
 
-function renderProps(){
-  const el=$('#props');
-  if(sel?.kind==='dev'){
-    const d=dev(sel.id);if(!d){sel=null;return renderProps()}
-    const rows=d.ports.map(p=>{
-      const c=connAt(d.id,p.id);let o='<span class="muted">—</span>';
-      if(c){const other=(c.a.d===d.id&&c.a.p===p.id)?c.b:c.a;o=endLabel(other)+`<span class="tag">${esc(c.no)}</span>`}
-      return `<tr><td><span class="dot" style="background:${SIG[p.s].c}"></span>${esc(p.n)}</td><td>${o}</td></tr>`;
-    }).join('');
-    el.innerHTML=`<h2>Device</h2><div class="muted">${esc(d.type)}</div>
-      <label>Name</label><input id="fName" value="${esc(d.name)}">
-      <label>Notes</label><textarea id="fNotes" rows="2" placeholder="Location, IP, serial…">${esc(d.notes)}</textarea>
-      <h2>Ports</h2><table>${rows}</table>
-      <div class="row"><button id="bDup">Duplicate</button><button id="bDel" class="danger">Delete device</button></div>`;
-    $('#fName').oninput=e=>{d.name=e.target.value;render();renderCables();saveSoon()};
-    $('#fNotes').oninput=e=>{d.notes=e.target.value;saveSoon()};
-    $('#bDup').onclick=()=>{const n={...d,id:uid(),name:d.name+' copy',ports:d.ports.map(p=>({...p})),x:d.x+30,y:d.y+30};state.devices.push(n);select('dev',n.id);save()};
-    $('#bDel').onclick=()=>{removeDevice(d.id);select(null);save()};
-  }else if(sel?.kind==='wire'){
-    const c=state.conns.find(c=>c.id===sel.id);if(!c){sel=null;return renderProps()}
-    el.innerHTML=`<h2>Cable</h2><div><span class="dot" style="background:${SIG[c.s].c}"></span>${esc(c.s)} · ${GROUPS[SIG[c.s].g]}</div>
-      <label>Cable number</label><input id="fNo" value="${esc(c.no)}">
-      <label>From</label><div>${endLabel(c.a)}</div>
-      <label>To</label><div>${endLabel(c.b)}</div>
-      <label>Length</label><input id="fLen" value="${esc(c.len)}" placeholder="e.g. 10m">
-      <label>Notes</label><textarea id="fCNotes" rows="2">${esc(c.notes)}</textarea>
-      <div class="row"><button id="bDelC" class="danger">Delete cable</button></div>`;
-    $('#fNo').oninput=e=>{c.no=e.target.value;render();renderCables();saveSoon()};
-    $('#fLen').oninput=e=>{c.len=e.target.value;renderCables();saveSoon()};
-    $('#fCNotes').oninput=e=>{c.notes=e.target.value;saveSoon()};
-    $('#bDelC').onclick=()=>{state.conns=state.conns.filter(x=>x!==c);select(null);save()};
-  }else{
-    const by={};state.conns.forEach(c=>{const g=GROUPS[SIG[c.s].g];by[g]=(by[g]||0)+1});
-    el.innerHTML=`<h2>Project</h2>
-      <div>${state.devices.length} devices · ${state.conns.length} cables</div>
-      <div class="muted">${Object.entries(by).map(([g,n])=>n+' '+g.toLowerCase()).join(' · ')||'No cables yet'}</div>
-      <h2>How to use</h2>
-      <div class="muted" style="line-height:1.6">
-      • Click gear in the library to add it.<br>
-      • Drag from one port to another to run a cable. Compatible ports light up; the rest fade.<br>
-      • Inputs are on the left, outputs and network ports on the right.<br>
-      • Drag empty space to pan, scroll to zoom.<br>
-      • Click a cable or device to edit it. <code>Delete</code> removes it.<br>
-      • Work saves automatically in this browser. Use <b>Save file</b> to keep a copy.</div>`;
-  }
-}
+// ---------- coords ----------
+function toWorld(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-view.tx)/view.k,y:(e.clientY-r.top-view.ty)/view.k}}
+function zoomAt(f,cx,cy){const k=Math.min(3,Math.max(.15,view.k*f));view.tx=cx-(cx-view.tx)*k/view.k;view.ty=cy-(cy-view.ty)*k/view.k;view.k=k;render()}
+function bbox(sh){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;sh.devices.forEach(d=>{const g=geo(d);x0=Math.min(x0,d.x-110);y0=Math.min(y0,d.y);x1=Math.max(x1,d.x+g.W+110);y1=Math.max(y1,d.y+g.H)});sh.zones.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+o.h)});sh.notes.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+80)});return x0>x1?null:{x0,y0,x1,y1}}
+function fit(){const b=bbox(sheet()),r=svg.getBoundingClientRect();if(!b){view={k:1,tx:40,ty:50};render();return}const k=Math.min(1.4,Math.max(.15,Math.min((r.width-60)/(b.x1-b.x0),(r.height-150)/(b.y1-b.y0))));view={k,tx:(r.width-(b.x1-b.x0)*k)/2-b.x0*k,ty:44-b.y0*k+Math.max(0,(r.height-130-(b.y1-b.y0)*k)/2)};render()}
+const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 
-function renderCables(){
-  const list=[...state.conns].sort((x,y)=>String(x.no).localeCompare(String(y.no),undefined,{numeric:true}));
-  $('#cableTitle').textContent=`Cable list (${list.length})`;
-  $('#cables').innerHTML=list.map(c=>`<tr data-wire="${c.id}" class="${sel?.kind==='wire'&&sel.id===c.id?'sel':''}"><td><b>${esc(c.no)}</b></td><td><span class="dot" style="background:${SIG[c.s].c}"></span>${SIG[c.s].short}</td><td>${endLabel(c.a)}</td><td>${endLabel(c.b)}</td><td>${esc(c.len)||'<span class="muted">—</span>'}</td></tr>`).join('')||`<tr><td colspan="5" class="muted">No cables yet. Drag between two ports to add one.</td></tr>`;
-}
-
-function select(kind,id){sel=kind?{kind,id}:null;refresh()}
-function refresh(){$('#projName').value=state.name;render();renderProps();renderCables()}
-
-/* ---------- canvas interaction ---------- */
+// ---------- pointer ----------
 svg.addEventListener('pointerdown',e=>{
-  if(e.button>0)return;
-  const pt=toWorld(e);
-  const pEl=e.target.closest('[data-port]');
-  if(pEl){
-    const d=pEl.dataset.dev,p=pEl.dataset.port;
-    if(connAt(d,p)){toast('That port already has a cable. Select the cable to delete it.');}
-    drag={mode:'wire',d,p,start:portPos(dev(d),p)};
-    svg.setPointerCapture(e.pointerId);e.preventDefault();
-    temp.setAttribute('stroke',SIG[port(d,p).s].c);
-    render();return;
-  }
-  const wEl=e.target.closest('[data-wire]');
-  if(wEl){select('wire',wEl.dataset.wire);return}
-  const nEl=e.target.closest('[data-dev]');
-  if(nEl){
-    const D=dev(nEl.dataset.dev);
-    // bring to front
-    state.devices=state.devices.filter(x=>x!==D);state.devices.push(D);
-    drag={mode:'move',D,ox:pt.x-D.x,oy:pt.y-D.y,moved:false};
-    svg.setPointerCapture(e.pointerId);
-    select('dev',D.id);return;
-  }
-  drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:state.view.x,vy:state.view.y,moved:false};
-  svg.setPointerCapture(e.pointerId);svg.classList.add('panning');
-});
-svg.addEventListener('pointermove',e=>{
-  if(!drag)return;
-  if(drag.mode==='move'){
-    const pt=toWorld(e);drag.D.x=snap(pt.x-drag.ox);drag.D.y=snap(pt.y-drag.oy);drag.moved=true;render();
-  }else if(drag.mode==='pan'){
-    const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
-    if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
-    state.view.x=drag.vx+dx;state.view.y=drag.vy+dy;applyView();
-  }else if(drag.mode==='wire'){
-    const pt=toWorld(e),a=drag.start;
-    temp.setAttribute('d',wirePath(a,{x:pt.x,y:pt.y,side:-a.side}));temp.style.display='';
-  }
-});
-function endDrag(e){
-  if(!drag)return;
-  const m=drag;drag=null;svg.classList.remove('panning');temp.style.display='none';
-  if(m.mode==='wire'){
-    const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-port]');
-    if(el&&!(el.dataset.dev===m.d&&el.dataset.port===m.p)){
-      const c=connect(m.d,m.p,el.dataset.dev,el.dataset.port);
-      if(c){select('wire',c.id);save();return}
-    }
-    render();
-  }else if(m.mode==='pan'){
-    if(!m.moved&&sel)select(null);
-    saveSoon();
-  }else if(m.mode==='move'&&m.moved){save()}
-}
-svg.addEventListener('pointerup',endDrag);
-svg.addEventListener('pointercancel',endDrag);
-svg.addEventListener('wheel',e=>{
-  e.preventDefault();
-  zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*0.0015));
-},{passive:false});
-function zoomAt(cx,cy,f){
-  const r=svg.getBoundingClientRect(),v=state.view,sx=cx-r.left,sy=cy-r.top;
-  const k=clamp(v.k*f,0.2,2.5);
-  v.x=sx-(sx-v.x)*k/v.k;v.y=sy-(sy-v.y)*k/v.k;v.k=k;applyView();saveSoon();
-}
-function zoomCenter(f){const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,f)}
-function fit(){
-  const r=svg.getBoundingClientRect();
-  if(!state.devices.length||!r.width){state.view={x:60,y:40,k:1};applyView();return}
-  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
-  state.devices.forEach(d=>{x1=Math.min(x1,d.x);y1=Math.min(y1,d.y);x2=Math.max(x2,d.x+W);y2=Math.max(y2,d.y+nodeH(d))});
-  const pad=50,k=clamp(Math.min((r.width-pad*2)/(x2-x1),(r.height-pad*2)/(y2-y1)),0.2,1.4);
-  state.view={k,x:(r.width-(x2-x1)*k)/2-x1*k,y:(r.height-(y2-y1)*k)/2-y1*k};
-  applyView();saveSoon();
-}
+ closeMenu();const t=e.target,p=toWorld(e),portEl=t.closest('[data-port]'),handle=t.closest('[data-handle]'),obj=t.closest('[data-sel]');
+ svg.setPointerCapture(e.pointerId);
+ if(e.button===1||space||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
+ if(portEl){const [d,pp]=portEl.dataset.port.split('/');if(pending){const f=pending;pending=null;wiring=null;connect(f,{d,p:pp});render();return}drag={k:'wire',from:{d,p:pp},sx:e.clientX,sy:e.clientY};wiring=drag.from;render();return}
+ if(pending){pending=null;wiring=null;render()}
+ if(handle){const z=sheet().zones.find(o=>o.id===handle.dataset.handle);drag={k:'resize',z,p,w:z.w,h:z.h,moved:false};return}
+ if(obj){const key=obj.dataset.sel;if(e.shiftKey){sel.has(key)?sel.delete(key):sel.add(key)}else if(!sel.has(key)){sel.clear();sel.add(key)}
+  const orig={};sheet().devices.forEach(d=>sel.has('d:'+d.id)&&(orig['d'+d.id]=[d.x,d.y]));sheet().zones.forEach(o=>sel.has('z:'+o.id)&&(orig['z'+o.id]=[o.x,o.y]));sheet().notes.forEach(o=>sel.has('n:'+o.id)&&(orig['n'+o.id]=[o.x,o.y]));
+  drag={k:'move',p,orig,moved:false};render();return}
+ if(!e.shiftKey)sel.clear();drag={k:'marq',p,base:new Set(sel)};render()});
+svg.addEventListener('pointermove',e=>{const p=toWorld(e);document.getElementById('coords').textContent=`x ${Math.round(p.x)} y ${Math.round(p.y)}`;if(!drag)return;
+ if(drag.k==='pan'){view.tx=drag.tx+e.clientX-drag.sx;view.ty=drag.ty+e.clientY-drag.sy;document.getElementById('world').setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.k})`);return}
+ if(drag.k==='wire'){const d=devById(drag.from.d),a=portPos(d,drag.from.p);document.getElementById('rubber').setAttribute('d',`M${a.x} ${a.y}L${p.x} ${p.y}`);drag.moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4;return}
+ if(drag.k==='resize'){drag.z.w=Math.max(80,sn(drag.w+p.x-drag.p.x));drag.z.h=Math.max(50,sn(drag.h+p.y-drag.p.y));drag.moved=true;render();return}
+ if(drag.k==='move'){const dx=p.x-drag.p.x,dy=p.y-drag.p.y;if(!drag.moved&&Math.hypot(dx,dy)*view.k<3)return;drag.moved=true;const sh=sheet();
+  sh.devices.forEach(d=>{const o=drag.orig['d'+d.id];if(o){d.x=sn(o[0]+dx);d.y=sn(o[1]+dy)}});sh.zones.forEach(z=>{const o=drag.orig['z'+z.id];if(o){z.x=sn(o[0]+dx);z.y=sn(o[1]+dy)}});sh.notes.forEach(z=>{const o=drag.orig['n'+z.id];if(o){z.x=sn(o[0]+dx);z.y=sn(o[1]+dy)}});render();return}
+ if(drag.k==='marq'){const x0=Math.min(p.x,drag.p.x),y0=Math.min(p.y,drag.p.y),x1=Math.max(p.x,drag.p.x),y1=Math.max(p.y,drag.p.y);const m=document.getElementById('marq');m.setAttribute('x',x0);m.setAttribute('y',y0);m.setAttribute('width',x1-x0);m.setAttribute('height',y1-y0);
+  sel=new Set(drag.base);const sh=sheet();sh.devices.forEach(d=>{const g=geo(d);if(d.x<x1&&d.x+g.W>x0&&d.y<y1&&d.y+g.H>y0)sel.add('d:'+d.id)});sh.notes.forEach(o=>{if(o.x<x1&&o.x+o.w>x0&&o.y<y1&&o.y+30>y0)sel.add('n:'+o.id)});drag.box=[x0,y0,x1,y1]}});
+svg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
+ if(d.k==='wire'){wiring=null;const el=document.elementFromPoint(e.clientX,e.clientY),tp=el&&el.closest&&el.closest('[data-port]');if(tp&&d.moved){const [dd,pp]=tp.dataset.port.split('/');connect(d.from,{d:dd,p:pp})}else if(!d.moved){pending=d.from;wiring=d.from;toast('Now click the port to cable to. Esc cancels.')}render();return}
+ if((d.k==='move'||d.k==='resize')&&d.moved){commit();return}
+ if(d.k==='pan'){render();return}render()});
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();if(e.ctrlKey||!e.shiftKey&&Math.abs(e.deltaY)>=Math.abs(e.deltaX)&&e.deltaMode===0&&!e.ctrlKey&&Number.isInteger(e.deltaY)&&Math.abs(e.deltaY)>=40||e.deltaMode){zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)}else{view.tx-=e.deltaX;view.ty-=e.deltaY;render()}},{passive:false});
+svg.addEventListener('dblclick',e=>{const obj=e.target.closest('[data-sel]');if(!obj)return;const [k,id]=obj.dataset.sel.split(':');const sh=sheet();
+ if(k==='d')editDevice(devById(id));if(k==='c')editCable(sh.cables.find(c=>c.id===id));if(k==='z'){const z=sh.zones.find(o=>o.id===id);textDialog('Zone label',z.label,false,v=>{z.label=v;commit()})}if(k==='n'){const n=sh.notes.find(o=>o.id===id);textDialog('Note',n.text,true,v=>{n.text=v;commit()})}});
 
-document.addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
-  if((e.key==='Delete'||e.key==='Backspace')&&sel){
-    e.preventDefault();
-    if(sel.kind==='dev')removeDevice(sel.id);else state.conns=state.conns.filter(c=>c.id!==sel.id);
-    select(null);save();
-  }else if(e.key==='Escape')select(null);
-});
+// library drag/drop
+const stage=document.getElementById('stage');
+stage.addEventListener('dragover',e=>e.preventDefault());
+stage.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');const t=allTpl().find(x=>x.id===id);if(!t)return;const p=toWorld(e);placeTpl(t,p.x-75,p.y-20)});
+function placeTpl(t,x,y){const d=mkDev(t,sn(x),sn(y));sheet().devices.push(d);sel.clear();sel.add('d:'+d.id);commit();document.getElementById('aside').classList.remove('open')}
+function centerWorld(){const r=svg.getBoundingClientRect();return{x:(r.width/2-view.tx)/view.k,y:(r.height/2-view.ty)/view.k}}
 
-/* ---------- side panels & header ---------- */
-$('#lib').addEventListener('click',e=>{
-  if(e.target.closest('#bCustom')){openCustom();return}
-  const b=e.target.closest('[data-type]');if(!b)return;
-  const t=allTypes().find(t=>t.id===b.dataset.type);if(t)addFromLib(t);
-});
-$('#cables').addEventListener('click',e=>{const tr=e.target.closest('[data-wire]');if(tr)select('wire',tr.dataset.wire)});
-$('#bToggle').onclick=()=>{const d=$('#drawer');d.classList.toggle('closed');$('#bToggle').textContent=d.classList.contains('closed')?'Show':'Hide'};
-$('#projName').oninput=e=>{state.name=e.target.value;saveSoon()};
-$('#zIn').onclick=()=>zoomCenter(1.2);
-$('#zOut').onclick=()=>zoomCenter(1/1.2);
-$('#zFit').onclick=fit;
-$('#bNew').onclick=()=>{if(state.devices.length&&!confirm('Start a new project? Save a file first if you want to keep this one.'))return;state=blank();sel=null;refresh();renderLib();save()};
-$('#bSave').onclick=()=>download(fname()+'.json',JSON.stringify(state,null,2),'application/json');
-$('#bOpen').onclick=()=>$('#fileIn').click();
-$('#fileIn').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{state=normalize(JSON.parse(await f.text()));sel=null;refresh();renderLib();fit();save();toast('Opened '+f.name)}
-  catch(err){toast('Could not open that file')}
-};
-$('#bCsv').onclick=()=>{
-  if(!state.conns.length){toast('No cables to export yet');return}
-  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Cable','Signal','From device','From port','To device','To port','Length','Notes']];
-  [...state.conns].sort((x,y)=>String(x.no).localeCompare(String(y.no),undefined,{numeric:true})).forEach(c=>{
-    rows.push([c.no,c.s,dev(c.a.d)?.name,port(c.a.d,c.a.p)?.n,dev(c.b.d)?.name,port(c.b.d,c.b.p)?.n,c.len,c.notes]);
-  });
-  download(fname()+' - cable list.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv');
-};
-function fname(){return (state.name||'project').replace(/[\\/:*?"<>|]+/g,'-').trim()||'project'}
-function download(name,text,type){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
-}
+// ---------- library ----------
+function renderLib(){const q=document.getElementById('search').value.trim().toLowerCase();const by={};allTpl().forEach(t=>{if(q&&!(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(q))return;(by[t.cat]=by[t.cat]||[]).push(t)});
+ document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details${q||c==='sources'?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${by[c].map(t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.name)}</span><small>${t.ports.length}p</small></div>`).join('')}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
+document.getElementById('search').addEventListener('input',renderLib);
+document.getElementById('lib').addEventListener('dragstart',e=>{const it=e.target.closest('[data-tpl]');if(it)e.dataTransfer.setData('text/plain',it.dataset.tpl)});
+document.getElementById('lib').addEventListener('click',e=>{const it=e.target.closest('[data-tpl]');if(!it)return;const t=allTpl().find(x=>x.id===it.dataset.tpl),c=centerWorld();placeTpl(t,c.x-75+Math.random()*40,c.y-40+Math.random()*40)});
 
-/* ---------- custom devices ---------- */
-function openCustom(){
-  $('#cName').value='';$('#cSpec').value='';$('#cErr').textContent='';
-  const dl=$('#dlg');if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
-  $('#cName').focus();
-}
-$('#cSave').onclick=e=>{
-  const name=$('#cName').value.trim(),spec=$('#cSpec').value;
-  if(!name){e.preventDefault();$('#cErr').textContent='Give the device a name';return}
-  try{parsePorts(spec)}catch(err){e.preventDefault();$('#cErr').textContent=err.message;return}
-  state.custom.push({id:'c'+Date.now(),name,spec});
-  renderLib();save();toast(name+' added to My devices');
-};
+// ---------- dialogs ----------
+function modal(title,body,buttons){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="dlg" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}<button class="b" data-x>✕</button></h3><div class="body">${body}</div><div class="foot"></div></div>`;
+ const f=m.querySelector('.foot');buttons.forEach(b=>{const el=document.createElement('button');el.className='b'+(b.pri?' pri':'')+(b.left?' l':'');el.textContent=b.t;el.onclick=()=>{if(b.f&&b.f(m)===false)return;m.remove()};f.appendChild(el)});
+ m.querySelector('[data-x]').onclick=()=>m.remove();m.addEventListener('pointerdown',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);return m}
+function textDialog(title,val,multi,cb){const m=modal(title,multi?`<textarea id="tdv" style="min-height:120px">${esc(val)}</textarea>`:`<div class="fields"><label>Text<input id="tdv" value="${esc(val)}"></label></div>`,[{t:'Cancel'},{t:'Save',pri:1,f:m=>cb(m.querySelector('#tdv').value)}]);m.querySelector('#tdv').focus()}
+const typeOpts=v=>Object.entries(TYPES).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t.n}</option>`).join('');
+function portRows(ports){return ports.map(p=>`<tr data-pid="${p.id}"><td><input value="${esc(p.name)}" data-f="name"></td><td><select data-f="type">${typeOpts(p.type)}</select></td><td><select data-f="side"><option value="L"${p.side==='L'?' selected':''}>Left (in)</option><option value="R"${p.side==='R'?' selected':''}>Right (out)</option></select></td><td><button class="b" data-rm>✕</button></td></tr>`).join('')}
+function deviceForm(d,isNew){return `<div class="fields"><label>Name<input id="f_name" value="${esc(d.name)}"></label><label>Model / description<input id="f_model" value="${esc(d.model)}"></label><label>Category<select id="f_cat">${Object.entries(CATS).map(([k,c])=>`<option value="${k}"${k===d.cat?' selected':''}>${c[0]}</option>`).join('')}</select></label><label>Power draw (W)<input id="f_w" type="number" min="0" value="${d.w||0}"></label>${isNew?'':`<label>Notes<input id="f_notes" value="${esc(d.notes||'')}" placeholder="Location, IP, serial…"></label>`}</div>
+ <div class="scroll"><table class="ptab"><thead><tr><th>Port</th><th>Signal</th><th>Side</th><th></th></tr></thead><tbody id="prows">${portRows(d.ports)}</tbody></table></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="b" id="addPort">+ Port</button><button class="b" id="addPorts">+ Bulk add…</button><span style="color:var(--mute);align-self:center">${isNew?'Saved symbols appear under Custom.':'Removing a port removes its cable.'}</span></div>`}
+function wireForm(m,d){const tb=m.querySelector('#prows');m.querySelector('#addPort').onclick=()=>{tb.insertAdjacentHTML('beforeend',portRows([{id:nid('p'),name:'PORT '+(tb.children.length+1),type:'hdmi',side:'L'}]))};
+ m.querySelector('#addPorts').onclick=()=>{const name=(m.querySelector('#bulkn')||{}).value;tb.insertAdjacentHTML('beforeend',portRows(Array.from({length:4},(_,i)=>({id:nid('p'),name:'OUT '+(i+1),type:'hdmi',side:'R'}))));toast('Added 4 outputs. Rename or change type as needed.')};
+ tb.addEventListener('click',e=>{if(e.target.closest('[data-rm]'))e.target.closest('tr').remove()})}
+function readForm(m){return{name:m.querySelector('#f_name').value.trim().toUpperCase()||'DEVICE',model:m.querySelector('#f_model').value.trim(),cat:m.querySelector('#f_cat').value,w:+m.querySelector('#f_w').value||0,notes:(m.querySelector('#f_notes')||{}).value||'',ports:[...m.querySelectorAll('#prows tr')].map(tr=>({id:tr.dataset.pid,name:tr.querySelector('[data-f=name]').value.trim().toUpperCase()||'PORT',type:tr.querySelector('[data-f=type]').value,side:tr.querySelector('[data-f=side]').value}))}}
+function editDevice(d){const m=modal('Edit device',deviceForm(d),[
+ {t:'Delete device',left:1,f:()=>{removeKeys(['d:'+d.id])}},
+ {t:'Save as symbol',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:'custom',name:v.model||v.name,model:v.model||v.name,w:v.w,ports:v.ports});renderLib();commit();toast('Saved to Custom library')}},
+ {t:'Cancel'},{t:'Save',pri:1,f:m=>{const v=readForm(m);const ids=new Set(v.ports.map(p=>p.id));Object.assign(d,v);sheet().cables=sheet().cables.filter(c=>!((c.a.d===d.id&&!ids.has(c.a.p))||(c.b.d===d.id&&!ids.has(c.b.p))));commit()}}]);wireForm(m,d)}
+function newSymbol(){const d={name:'NEW DEVICE',model:'Custom device',cat:'custom',w:0,ports:parsePorts('L:INPUT x2:hdmi;L:LAN:lan;L:MAINS:power;R:OUTPUT x2:hdmi')};
+ const m=modal('New symbol',deviceForm(d,true),[{t:'Cancel'},{t:'Save to library',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:v.ports});renderLib();commit();toast('Symbol saved')}},{t:'Save and place',pri:1,f:m=>{const v=readForm(m);const t={id:nid('u'),cat:v.cat,name:v.name,model:v.model||v.name,w:v.w,ports:v.ports};S.custom.push(t);renderLib();const c=centerWorld();placeTpl(t,c.x-75,c.y-40)}}]);wireForm(m,d)}
+function editCable(c){const sh=sheet();const m=modal('Cable '+(c.no||''),`<p style="margin:0 0 10px">${esc(portLabel(c,'a',sh))} → ${esc(portLabel(c,'b',sh))}${mismatch(c,sh)?' <b class="bad">· signal type mismatch</b>':''}</p><div class="fields"><label>Cable number<input id="c_no" value="${esc(c.no)}"></label><label>Signal type<select id="c_t">${typeOpts(c.type)}</select></label><label>Length (m)<input id="c_len" type="number" min="0" step="0.5" value="${esc(c.len)}"></label><label>Note<input id="c_note" value="${esc(c.note||'')}"></label></div>`,
+ [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
 
-/* ---------- load / demo ---------- */
-function normalize(s){
-  if(!s||!Array.isArray(s.devices))throw new Error('bad');
-  const devices=s.devices.filter(d=>d&&d.id&&Array.isArray(d.ports)).map(d=>({
-    id:String(d.id),type:String(d.type||'Device'),name:String(d.name||'Device'),notes:String(d.notes||''),
-    x:+d.x||0,y:+d.y||0,ports:d.ports.filter(p=>p&&SIG[p.s]&&['in','out','io'].includes(p.d)).map(p=>({id:String(p.id),s:p.s,d:p.d,n:String(p.n||p.id)}))
-  }));
-  const ids=new Set(devices.map(d=>d.id));
-  const conns=(s.conns||[]).filter(c=>c&&c.a&&c.b&&SIG[c.s]&&ids.has(c.a.d)&&ids.has(c.b.d)).map(c=>({id:String(c.id),a:{d:String(c.a.d),p:String(c.a.p)},b:{d:String(c.b.d),p:String(c.b.p)},s:c.s,no:String(c.no||''),len:String(c.len||''),notes:String(c.notes||'')}));
-  const v=s.view&&isFinite(s.view.k)&&isFinite(s.view.x)&&isFinite(s.view.y)?{x:+s.view.x,y:+s.view.y,k:clamp(+s.view.k,0.2,2.5)}:{x:60,y:40,k:1};
-  let seq=Math.max(1,parseInt(s.seq,10)||1);
-  [...devices,...conns].forEach(o=>{const m=/^x(\d+)$/.exec(o.id);if(m)seq=Math.max(seq,+m[1]+1)});
-  return {name:String(s.name||'Untitled project'),devices,conns,custom:Array.isArray(s.custom)?s.custom.filter(c=>c&&c.name&&c.spec):[],view:v,seq};
-}
-function seedDemo(){
-  state=blank();state.name='Demo – Conference room';
-  const T=n=>LIB.find(t=>t.name===n);
-  const add=(n,x,y,label)=>{const d=makeDevice(T(n),x,y);if(label)d.name=label;return d};
-  const pid=(d,n)=>d.ports.find(p=>p.n===n).id;
-  const link=(A,a,B,b)=>connect(A.id,pid(A,a),B.id,pid(B,b),true);
-  const lap=add('Laptop',40,40,'Presenter Laptop'),spl=add('HDMI Splitter 1×4',300,40);
-  const pl=add('Projector',560,0,'Projector L'),pr=add('Projector',560,150,'Projector R');
-  const mic=add('Wireless Mic Receiver',40,320),mix=add('Audio Mixer 8ch',300,300,'FOH Mixer');
-  const amp=add('Amplifier 4ch',560,330),sl=add('Passive Speaker',820,320,'Speaker L'),sr=add('Passive Speaker',820,420,'Speaker R');
-  const sw=add('Network Switch 8-port',860,20,'Control Switch');
-  link(lap,'HDMI Out 1',spl,'HDMI In 1');link(spl,'HDMI Out 1',pl,'HDMI In 1');link(spl,'HDMI Out 2',pr,'HDMI In 1');
-  link(mic,'XLR Out 1',mix,'XLR In 1');link(mic,'XLR Out 2',mix,'XLR In 2');
-  link(mix,'XLR Out 1',amp,'XLR In 1');link(mix,'XLR Out 2',amp,'XLR In 2');
-  link(amp,'NL4 Out 1',sl,'NL4 In 1');link(amp,'NL4 Out 2',sr,'NL4 In 1');
-  link(pl,'Eth 1',sw,'Eth 1');link(pr,'Eth 1',sw,'Eth 2');
-}
+function removeKeys(keys){const sh=sheet(),k=new Set(keys);const devs=new Set(sh.devices.filter(d=>k.has('d:'+d.id)).map(d=>d.id));sh.devices=sh.devices.filter(d=>!devs.has(d.id));sh.cables=sh.cables.filter(c=>!k.has('c:'+c.id)&&!devs.has(c.a.d)&&!devs.has(c.b.d));sh.zones=sh.zones.filter(o=>!k.has('z:'+o.id));sh.notes=sh.notes.filter(o=>!k.has('n:'+o.id));sel.clear();commit()}
+function duplicate(){const sh=sheet(),map={},add=[];sh.devices.filter(d=>sel.has('d:'+d.id)).forEach(d=>{const n={...JSON.parse(JSON.stringify(d)),id:nid('d'),x:d.x+32,y:d.y+32,name:uniqName(d.name.replace(/ \d+$/,''))};map[d.id]=n.id;add.push(n)});if(!add.length)return;sh.devices.push(...add);sh.cables.filter(c=>map[c.a.d]&&map[c.b.d]).forEach(c=>sh.cables.push({...c,id:nid('c'),a:{d:map[c.a.d],p:c.a.p},b:{d:map[c.b.d],p:c.b.p},no:nextNo(c.type)}));sel=new Set(add.map(d=>'d:'+d.id));commit()}
 
-(function init(){
-  let loaded=false;
-  try{const raw=localStorage.getItem(KEY);if(raw){state=normalize(JSON.parse(raw));loaded=true}}catch(e){}
-  if(!loaded)seedDemo();
-  renderLib();refresh();
-  if(!loaded)requestAnimationFrame(()=>{fit();save()});
-})();
+// ---------- lists ----------
+function lists(tab='equip'){const rows=[],head={equip:['Qty','Model','Category','Instances','Power each (W)'],cables:['Cable','Type','From','To','Length (m)','Sheet'],power:['Distro / outlet','Feeds','Load (W)'],check:['Severity','Issue','Where']}[tab];
+ const all=S.sheets.flatMap(s=>s.devices.map(d=>({d,s})));
+ if(tab==='equip'){const g={};all.forEach(({d})=>{const k=d.model;(g[k]=g[k]||{m:d.model,c:d.cat,n:[],w:d.w}).n.push(d.name)});Object.values(g).sort((a,b)=>a.c.localeCompare(b.c)).forEach(x=>rows.push([x.n.length,x.m,(CATS[x.c]||CATS.custom)[0],x.n.join(', '),x.w]))}
+ if(tab==='cables'){S.sheets.forEach(s=>s.cables.forEach(c=>rows.push([c.no,TYPES[c.type].n,portLabel(c,'a',s),portLabel(c,'b',s),c.len,s.name]))) ;rows.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true}))}
+ if(tab==='power'){S.sheets.forEach(s=>{const dist={};s.cables.filter(c=>c.type==='power').forEach(c=>{const src=devById(c.a.d,s),dst=devById(c.b.d,s);if(!src||!dst)return;(dist[src.name]=dist[src.name]||[]).push([portLabel(c,'a',s),dst.name,dst.w||0])});Object.entries(dist).forEach(([n,arr])=>{arr.forEach(r=>rows.push(r));const tot=arr.reduce((a,r)=>a+r[2],0);rows.push([n+' total',`${(tot/230).toFixed(1)} A at 230 V`,tot])})})}
+ if(tab==='check'){S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&p.side==='L'&&!/IN \d|MAINS \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
+  const names={};all.forEach(({d,s})=>{(names[d.name]=names[d.name]||[]).push(s.name)});Object.entries(names).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Warning','Duplicate device name '+n,v.join(', ')]));
+  const nos={};S.sheets.forEach(s=>s.cables.forEach(c=>{if(!c.no)rows.push(['Warning','Unnumbered cable '+portLabel(c,'a',s),s.name]);else (nos[c.no]=nos[c.no]||[]).push(s.name)}));Object.entries(nos).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Error','Duplicate cable number '+n,v.join(', ')]));
+  if(!rows.length)rows.push(['OK','No problems found','All sheets'])}
+ const tabs=[['equip','Equipment'],['cables','Cable schedule'],['power','Power'],['check','System check']];
+ const body=`<div class="tabs">${tabs.map(([k,n])=>`<button class="b${k===tab?' on':''}" data-lt="${k}">${n}</button>`).join('')}</div><div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${typeof v==='number'?'n':''}${tab==='check'&&i===0?(v==='OK'?' ok':' bad'):''}">${tab==='cables'&&i===1?`<i class="chip" style="background:${tColor(Object.keys(TYPES).find(k=>TYPES[k].n===v))}"></i>`:''}${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" style="color:var(--mute)">Nothing here yet.</td></tr>`}</tbody></table></div>`;
+ const m=modal('Lists',body,[{t:'Export CSV',left:1,f:()=>{saveFile(fileBase()+'-'+tab+'.csv',[head,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');return false}},{t:'Close',pri:1}]);
+ m.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{m.remove();lists(b.dataset.lt)})}
+
+// ---------- files ----------
+let dl=null;
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
+const fileBase=()=>(S.project.name||'schematic').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'schematic';
+function browserDownload(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+async function saveFile(name,data,mime){if(!window.claude){browserDownload(name,typeof data==='string'?new Blob([mime==='text/csv'?'\ufeff'+data:data],{type:mime}):data);return}if(dl){try{await dl.save({filename:name,data:typeof data==='string'?new Blob([data],{type:mime}):data});toast('Saved '+name);return}catch(e){if(e&&e.code==='declined')return}}
+ if(typeof data==='string'){const m=modal(name,`<p style="margin:0 0 8px;color:var(--mute)">Saving files isn't available here. Copy this text instead.</p><textarea readonly id="cp">${esc(data)}</textarea>`,[{t:'Copy',f:m=>{navigator.clipboard?.writeText(data).then(()=>toast('Copied'),()=>{m.querySelector('#cp').select()});return false}},{t:'Close',pri:1}]);}
+ else{const u=URL.createObjectURL(data);modal(name,`<p style="margin:0 0 8px;color:var(--mute)">Right-click the image to save it.</p><img src="${u}" style="border:1px solid var(--line)">`,[{t:'Close',pri:1}])}}
+function exportSVG(){const sh=sheet(),b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=40,tbw=300,tbh=86,W=Math.round(b.x1-b.x0+pad*2),H=Math.round(b.y1-b.y0+pad*2+tbh+20);
+ const vars=':root{--paper:#fff;--grid:#eef1f3;--grid2:#dbe3e8;--ink:#11181c;--mute:#5d6b73;--panel:#fff;--head:#eef1f3;--sel:#0a62ff;--warn:#d4380d;--zone:#0a62ff;--note:#fff6c9;--line:#cdd6db}text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}';
+ const p=S.project,tx=W-tbw-pad/2,ty=H-tbh-pad/2;const cell=(x,y,w,l,v)=>`<text x="${x+6}" y="${y+12}" font-size="7" fill="#5d6b73">${l}</text><text x="${x+6}" y="${y+24}" font-size="10" font-weight="700" fill="#11181c">${esc(v)}</text><rect x="${x}" y="${y}" width="${w}" height="28" fill="none" stroke="#11181c" stroke-width=".6"/>`;
+ const tb=`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(S.cur+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}</g>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${pad-b.x0} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${tb}</svg>`}
+function exportPNG(){const s=exportSVG(),img=new Image(),W=+s.match(/width="(\d+)"/)[1],H=+s.match(/height="(\d+)"/)[1];img.onload=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);c.toBlob(b=>saveFile(fileBase()+'-'+sheet().name.toLowerCase().replace(/\W+/g,'-')+'.png',b,'image/png'))};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
+document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{let o=JSON.parse(t);if(!o.sheets&&Array.isArray(o.devices))o=migrateV1(o);if(!o.sheets)throw 0;S=o;S.cur=0;S.custom=S.custom||[];sel.clear();commit();renderLib();fit();toast('Opened '+f.name)}catch(err){toast('That file is not a Gear Connect project')}});e.target.value=''});
+
+// ---------- menus ----------
+function newProject(){S={project:{name:'Untitled project',drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:S.custom||[],cur:0,sheets:[blankSheet(1)]};sel.clear();commit();fit()}
+let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
+const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="margin:0">Save a project file first if you want to keep this one. You can also undo.</p>',[{t:'Cancel'},{t:'Start new',pri:1,f:newProject}])],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
+ export:[['Sheet as SVG',()=>saveFile(fileBase()+'.svg',exportSVG(),'image/svg+xml')],['Sheet as PNG',exportPNG],['Cable schedule (.csv)',()=>lists('cables')]],
+ tools:[['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',[()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],'-',['Duplicate selection',duplicate,'Ctrl+D'],['Keyboard shortcuts',shortcuts,'?']]};
+document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const open=menuEl&&menuEl.dataset.m===b.dataset.menu;closeMenu();if(open)return;const r=b.getBoundingClientRect();menuEl=document.createElement('div');menuEl.className='menu';menuEl.dataset.m=b.dataset.menu;menuEl.style.left=Math.min(r.left,innerWidth-210)+'px';menuEl.style.top=(r.bottom+4)+'px';
+ MENUS[b.dataset.menu].forEach(it=>{if(it==='-'){menuEl.appendChild(document.createElement('hr'));return}const x=document.createElement('button');x.innerHTML=`<span>${esc(typeof it[0]==='function'?it[0]():it[0])}</span><kbd>${it[2]||''}</kbd>`;x.onclick=()=>{closeMenu();it[1]()};menuEl.appendChild(x)});document.body.appendChild(menuEl)}));
+document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
+function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[['Click port, then port','Draw a cable'],['Drag from a port','Draw a cable'],['Double-click','Edit device, cable, zone or note'],['Space + drag / middle mouse','Pan'],['Wheel / pinch','Zoom'],['Shift + click','Add to selection'],['Delete / Backspace','Delete selection'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+D','Duplicate (keeps internal cables)'],['Ctrl+A','Select all'],['Arrow keys','Nudge 8 (Shift: 1)'],['F','Fit sheet'],['Esc','Cancel cable / clear selection']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')+'</table></div>',[{t:'Close',pri:1}])}
+
+// ---------- buttons ----------
+const on=(id,f)=>document.getElementById(id).addEventListener('click',f);
+on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);
+on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/2)});on('zOut',()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.2,r.width/2,r.height/2)});
+on('zoneBtn',()=>{const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()});
+on('noteBtn',()=>{const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()});
+on('legendBtn',()=>{const l=document.getElementById('legend');l.hidden=!l.hidden;document.getElementById('legendBtn').classList.toggle('on',!l.hidden)});
+on('libbtn',()=>document.getElementById('aside').classList.toggle('open'));
+on('tbMin',()=>document.getElementById('tblock').classList.toggle('hide'));
+document.getElementById('legend').innerHTML=Object.entries(TYPES).map(([k,t])=>`<svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="2" stroke-dasharray="${t.d}"/></svg><span>${t.n} <span style="color:var(--mute)">${t.p}###</span></span>`).join('');
+document.getElementById('sheets').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;if(t.dataset.tab==='add'){S.sheets.push(blankSheet(S.sheets.length+1));S.cur=S.sheets.length-1;sel.clear();commit();return}S.cur=+t.dataset.tab;sel.clear();pending=null;wiring=null;render();fit()});
+document.getElementById('sheets').addEventListener('dblclick',e=>{const t=e.target.closest('[data-tab]');if(!t||t.dataset.tab==='add')return;const s=S.sheets[+t.dataset.tab];const m=modal('Sheet',`<div class="fields"><label>Sheet name<input id="sn" value="${esc(s.name)}"></label></div>`,[{t:'Delete sheet',left:1,f:()=>{if(S.sheets.length<2){toast('A project needs at least one sheet');return false}S.sheets.splice(+t.dataset.tab,1);S.cur=0;commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{s.name=m.querySelector('#sn').value||s.name;commit()}}])});
+[['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;const mod=e.ctrlKey||e.metaKey;
+ if(e.key===' '){space=true;svg.style.cursor='grab';e.preventDefault();return}
+ if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
+ if(mod&&e.key.toLowerCase()==='d'){e.preventDefault();duplicate();return}
+ if(mod&&e.key.toLowerCase()==='a'){e.preventDefault();const sh=sheet();sel=new Set([...sh.devices.map(d=>'d:'+d.id),...sh.zones.map(d=>'z:'+d.id),...sh.notes.map(d=>'n:'+d.id)]);render();return}
+ if(document.querySelector('.modal')){if(e.key==='Escape')document.querySelector('.modal').remove();return}
+ if(e.key==='Delete'||e.key==='Backspace'){if(sel.size){e.preventDefault();removeKeys([...sel])}return}
+ if(e.key==='Escape'){pending=null;wiring=null;sel.clear();closeMenu();render();return}
+ if(e.key==='f'||e.key==='F'){fit();return}if(e.key==='?'){shortcuts();return}
+ const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(dir&&sel.size){e.preventDefault();const st=e.shiftKey?1:8,sh=sheet();[...sh.devices.map(o=>['d',o]),...sh.zones.map(o=>['z',o]),...sh.notes.map(o=>['n',o])].forEach(([k,o])=>{if(sel.has(k+':'+o.id)){o.x+=dir[0]*st;o.y+=dir[1]*st}});commit()}});
+document.addEventListener('keyup',e=>{if(e.key===' '){space=false;svg.style.cursor=''}});
+
+// ---------- boot ----------
+let loaded=null;try{loaded=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(!loaded){try{const old=JSON.parse(localStorage.getItem('gearconnect.v1')||'null');if(old&&Array.isArray(old.devices))loaded=migrateV1(old)}catch(e){}}
+if(loaded&&loaded.sheets&&loaded.sheets.length){S=loaded;S.custom=S.custom||[];S.cur=Math.min(S.cur||0,S.sheets.length-1)}else sample();
+if(innerWidth<760)document.getElementById('tblock').classList.add('hide');
+snapStr=JSON.stringify(S);renderLib();render();requestAnimationFrame(fit);
+}
 </script>
 </body>
 </html>
