@@ -640,21 +640,25 @@ function importDlg(){const ex=JSON.stringify([{category:'processing',name:'Examp
 // Layered layout: signal flows left to right, devices ordered to cut crossings, and each cable gets its own
 // vertical lane between columns. Power, network and control gear without signal cables goes in rows underneath.
 // shortcut: cables that skip a column can still run behind a device in between; zones are not moved.
-function autoArrange(){const sh=sheet();if(!sh.devices.length)return;const dv=id=>devById(id,sh),flow=t=>!['power','lan','serial','usb'].includes(t),ids=sh.devices.map(d=>d.id);
- const edges=sh.cables.filter(c=>flow(c.type)&&c.a.d!==c.b.d&&dv(c.a.d)&&dv(c.b.d)).map(c=>({a:c.a.d,b:c.b.d})),inFlow=new Set(edges.flatMap(e=>[e.a,e.b])),L={};ids.forEach(i=>L[i]=0);
+function autoArrange(){const sh=sheet();if(!sh.devices.length)return;const dv=id=>devById(id,sh),flow=t=>!['power','lan','serial','usb'].includes(t),ids0=sh.devices.map(d=>d.id);
+ // Symbols inside a zone move as one block with their zone, so Arrange never takes them out of it.
+ const zb={},zm={};sh.zones.forEach(z=>{const c=zoneContents(z,sh),m=c.d.filter(d=>!zb[d.id]);if(!m.length)return;m.forEach(d=>zb[d.id]='z:'+z.id);zm['z:'+z.id]={z,d:m,n:c.n}});
+ const nd=id=>zb[id]||id,ids=[...new Set(ids0.map(nd))],bw=id=>zm[id]?zm[id].z.w:geo(dv(id)).W,bh=id=>zm[id]?zm[id].z.h:geo(dv(id)).H,by=id=>zm[id]?zm[id].z.y:dv(id).y,
+  place=(id,x,y)=>{const m=zm[id];if(!m){const d=dv(id);d.x=x;d.y=y;return}const dx=x-m.z.x,dy=y-m.z.y;m.z.x=x;m.z.y=y;m.d.forEach(d=>{d.x+=dx;d.y+=dy});m.n.forEach(o=>{o.x+=dx;o.y+=dy})};
+ const edges=sh.cables.filter(c=>flow(c.type)&&nd(c.a.d)!==nd(c.b.d)&&dv(c.a.d)&&dv(c.b.d)).map(c=>({a:nd(c.a.d),b:nd(c.b.d)})),inFlow=new Set(edges.flatMap(e=>[e.a,e.b])),L={};ids.forEach(i=>L[i]=0);
  for(let it=0;it<ids.length;it++){let ch=false;edges.forEach(e=>{if(L[e.b]<L[e.a]+1&&L[e.a]+1<ids.length){L[e.b]=L[e.a]+1;ch=true}});if(!ch)break}
- const main=ids.filter(i=>inFlow.has(i)).sort((x,y)=>dv(x).y-dv(y).y),layers=[];main.forEach(i=>(layers[L[i]]=layers[L[i]]||[]).push(i));
+ const main=ids.filter(i=>inFlow.has(i)).sort((x,y)=>by(x)-by(y)),layers=[];main.forEach(i=>(layers[L[i]]=layers[L[i]]||[]).push(i));
  const cols=layers.filter(Boolean);cols.forEach((l,i)=>l.forEach(id=>L[id]=i));
  const np={},upd=()=>cols.forEach(l=>l.forEach((id,i)=>np[id]=l.length>1?i/(l.length-1):.5));upd();
  for(let r=0;r<4;r++)[1,0].forEach(down=>{(down?cols.slice(1):cols.slice(0,-1).reverse()).forEach(l=>{const bary={};l.forEach(id=>{const nb=edges.filter(e=>down?e.b===id:e.a===id).map(e=>np[down?e.a:e.b]);bary[id]=nb.length?nb.reduce((x,y)=>x+y,0)/nb.length:np[id]});l.sort((x,y)=>bary[x]-bary[y]);upd()})});
- const lanes=cols.map(()=>0);sh.cables.forEach(c=>{if(dv(c.a.d)&&dv(c.b.d)&&inFlow.has(c.a.d)&&inFlow.has(c.b.d)&&L[c.a.d]<L[c.b.d])lanes[L[c.a.d]]++});
- const ox=Math.min(...sh.devices.map(d=>d.x)),oy=Math.min(...sh.devices.map(d=>d.y)),G=40,colW=cols.map(l=>Math.max(...l.map(id=>geo(dv(id)).W))),gapW=lanes.map(n=>Math.max(120,72+14*n)),colX=[],colH=cols.map(l=>l.reduce((t,id)=>t+geo(dv(id)).H,0)+G*(l.length-1));
+ const lanes=cols.map(()=>0);sh.cables.forEach(c=>{if(dv(c.a.d)&&dv(c.b.d)&&inFlow.has(nd(c.a.d))&&inFlow.has(nd(c.b.d))&&L[nd(c.a.d)]<L[nd(c.b.d)])lanes[L[nd(c.a.d)]]++});
+ const ox=Math.min(...ids.map(id=>zm[id]?zm[id].z.x:dv(id).x)),oy=Math.min(...ids.map(id=>zm[id]?zm[id].z.y:dv(id).y)),G=40,colW=cols.map(l=>Math.max(...l.map(bw))),gapW=lanes.map(n=>Math.max(120,72+14*n)),colX=[],colH=cols.map(l=>l.reduce((t,id)=>t+bh(id),0)+G*(l.length-1));
  cols.forEach((_,i)=>colX[i]=i?colX[i-1]+colW[i-1]+gapW[i-1]:sn(ox));const maxH=Math.max(0,...colH);
- cols.forEach((l,i)=>{let y=sn(oy+(maxH-colH[i])/2);l.forEach(id=>{const d=dv(id);d.x=colX[i];d.y=y;y=sn(y+geo(d).H+G)})});
- const rest=ids.filter(i=>!inFlow.has(i)).map(dv).sort((x,y)=>x.cat.localeCompare(y.cat)||x.name.localeCompare(y.name)),rowW=Math.max(1400,cols.length?colX[cols.length-1]+colW[cols.length-1]-ox:0);
- let x=sn(ox),y=sn(oy+maxH+(maxH?80:0)),rh=0;rest.forEach(d=>{const g=geo(d);if(x+g.W>ox+rowW&&x>ox){x=sn(ox);y=sn(y+rh+G+16);rh=0}d.x=x;d.y=y;x=sn(x+g.W+G+40);rh=Math.max(rh,g.H)});
+ cols.forEach((l,i)=>{let y=sn(oy+(maxH-colH[i])/2);l.forEach(id=>{place(id,colX[i],y);y=sn(y+bh(id)+G)})});
+ const rest=ids.filter(i=>!inFlow.has(i)).sort((x,y)=>{const k=i=>zm[i]?{cat:'~',name:zm[i].z.label||''}:dv(i);return k(x).cat.localeCompare(k(y).cat)||k(x).name.localeCompare(k(y).name)}),rowW=Math.max(1400,cols.length?colX[cols.length-1]+colW[cols.length-1]-ox:0);
+ let x=sn(ox),y=sn(oy+maxH+(maxH?80:0)),rh=0;rest.forEach(id=>{const W=bw(id),H=bh(id);if(x+W>ox+rowW&&x>ox){x=sn(ox);y=sn(y+rh+G+16);rh=0}place(id,x,y);x=sn(x+W+G+40);rh=Math.max(rh,H)});
  sh.cables.forEach(c=>{delete c.adj;delete c.via;delete c.vend});
- cols.forEach((l,i)=>{const cs=sh.cables.filter(c=>inFlow.has(c.a.d)&&inFlow.has(c.b.d)&&L[c.a.d]===i&&L[c.b.d]>i).map(c=>({c,sy:portPos(dv(c.a.d),c.a.p).y,dy:portPos(dv(c.b.d),c.b.p).y}));
+ cols.forEach((l,i)=>{const cs=sh.cables.filter(c=>inFlow.has(nd(c.a.d))&&inFlow.has(nd(c.b.d))&&L[nd(c.a.d)]===i&&L[nd(c.b.d)]>i).map(c=>({c,sy:portPos(dv(c.a.d),c.a.p).y,dy:portPos(dv(c.b.d),c.b.p).y}));
   cs.sort((p,q)=>p.dy-q.dy||p.sy-q.sy).forEach((o,k)=>{o.c.adj={x:Math.round(colX[i]+colW[i]+24+(k+.5)*(gapW[i]-48)/cs.length)}})});
  commit();fit();toast('Symbols arranged left to right by signal flow. Drag a selected cable\'s square handle to reroute it; Ctrl+Z undoes the arrangement.')}
 
