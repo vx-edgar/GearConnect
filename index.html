@@ -118,6 +118,7 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
   <span class="sep"></span>
   <button class="b" id="zoneBtn">+ Zone</button>
   <button class="b" id="noteBtn">+ Note</button>
+  <button class="b" id="arrBtn" title="Auto-arrange symbols">Arrange</button>
   <button class="b" data-menu="tools">Tools ▾</button>
   <button class="b" id="legendBtn">Legend</button>
   <input id="pname" aria-label="Project name" value="">
@@ -300,13 +301,13 @@ function geo(d){const vp=d.ports.filter(p=>!p.hidden||usedKey(d.id,p.id)),L=vp.f
  const W=Math.max(150,Math.round((ml+mr)*5.5+56),Math.round(d.name.length*7.2+30),Math.round(d.model.length*5.6+24),B.length*16+24),rows=Math.max(L.length,R.length,1),bh=B.length?Math.round(mb*5.2+14):0;
  return{W,H:HD+rows*RH+8+bh,L,R,B}}
 function portPos(d,pid){const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+HD+i*RH+RH/2+2,dir:-1};i=g.R.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x+g.W,y:d.y+HD+i*RH+RH/2+2,dir:1};i=g.B.findIndex(p=>p.id===pid);return{x:d.x+g.W/2+(i-(g.B.length-1)/2)*16,y:d.y+g.H,dir:0}}
-function route(a,b){const s=18;
+function route(a,b,adj={}){const s=18;
  if(a.dir===0||b.dir===0){
-  if(a.dir===0&&b.dir===0){const my=Math.max(a.y,b.y)+s;return[a,{x:a.x,y:my},{x:b.x,y:my},b]}
-  const bot=a.dir===0?a:b,oth=a.dir===0?b:a,O={x:oth.x+oth.dir*s,y:oth.y},by=bot.y+s,pts=[bot,{x:bot.x,y:by},{x:O.x,y:by},O,oth];return a.dir===0?pts:pts.reverse()}
+  if(a.dir===0&&b.dir===0){const my=adj.y??Math.max(a.y,b.y)+s;return[a,{x:a.x,y:my},{x:b.x,y:my},b]}
+  const bot=a.dir===0?a:b,oth=a.dir===0?b:a,O={x:oth.x+oth.dir*s,y:oth.y},by=adj.y??bot.y+s,pts=[bot,{x:bot.x,y:by},{x:O.x,y:by},O,oth];return a.dir===0?pts:pts.reverse()}
  const A={x:a.x+a.dir*s,y:a.y},B={x:b.x+b.dir*s,y:b.y};let pts;
- if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else{const my=Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
- else{const mx=a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
+ if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=adj.x??Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else{const my=adj.y??Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
+ else{const mx=adj.x??(a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x));pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
  return pts}
 const dOf=pts=>'M'+pts.map(p=>p.x+' '+p.y).join(' L');
 function midOf(pts){let best=null,bl=-1;for(let i=1;i<pts.length;i++){const l=Math.abs(pts[i].x-pts[i-1].x)+Math.abs(pts[i].y-pts[i-1].y);if(l>bl){bl=l;best=[pts[i-1],pts[i]]}}return{x:(best[0].x+best[1].x)/2,y:(best[0].y+best[1].y)/2}}
@@ -322,7 +323,7 @@ function zoneContents(z,sh=sheet()){const inz=(x,y)=>x>=z.x&&x<=z.x+z.w&&y>=z.y&
 function sheetMarkup(sh,forExport){
  const used=usedMap(sh),si=S.sheets.indexOf(sh);let z='',cab='',dev='',nt='';const W0=!forExport&&wiring,tr=!forExport&&trace;
  sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id),lk=o.locked!==false;z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<g data-lock="${o.id}" transform="translate(${o.x+o.w-26} ${o.y+5})" style="cursor:pointer"><title>${lk?'Locked: symbols inside move with this zone. Click to unlock.':'Unlocked: the zone moves on its own. Click to lock.'}</title><rect x="-4" y="-4" width="22" height="22" fill="transparent"/><rect x="1" y="6" width="12" height="8" rx="1" fill="var(--zone)"/><path d="M3 6V4a4 4 0 0 1 8 0${lk?'v2':''}" fill="none" stroke="var(--zone)" stroke-width="1.6" transform="${lk?'':'translate(0 -3)'}"/></g><rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}</g>`});
- const cabs=[];sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p);cabs.push({c,a,b,pts:route(a,b)})});
+ const cabs=[];sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p);cabs.push({c,a,b,pts:route(a,b,c.adj)})});
  const SH=[],SV=[];cabs.forEach((k,ci)=>{k.ci=ci;for(let i=1;i<k.pts.length;i++){const p=k.pts[i-1],q=k.pts[i];if(p.y===q.y&&p.x!==q.x)SH.push({ci,y:p.y,lo:Math.min(p.x,q.x),hi:Math.max(p.x,q.x)});else if(p.x===q.x&&p.y!==q.y)SV.push({ci,x:p.x,lo:Math.min(p.y,q.y),hi:Math.max(p.y,q.y)})}});
  const jm=opts().jump,JR=4;
  const pathD=k=>{let d='M'+k.pts[0].x+' '+k.pts[0].y;for(let i=1;i<k.pts.length;i++){const p=k.pts[i-1],q=k.pts[i];
@@ -340,6 +341,8 @@ function sheetMarkup(sh,forExport){
    for(let i=0;i<cuts.length-1;i++){const lo=cuts[i],hi=cuts[i+1],ids=[...new Set(g.filter(v=>v.lo<=lo&&v.hi>=hi).map(v=>v.ci))];
     if(ids.length>=2){const key=ids.join();if(cur&&cur.key===key&&cur.hi===lo)cur.hi=hi;else{flush();cur={lo,hi,ids,key,o:g[0].o,f:g[0].f}}}else flush()}
    flush()})}
+ if(!forExport)cabs.forEach(k=>{if(!sel.has('c:'+k.c.id))return;const i=k.pts.length===6?2:1,p=k.pts[i],q=k.pts[i+1];if(!q)return;const v=p.x===q.x;
+  cab+=`<rect data-reroute="${k.c.id}" data-axis="${v?'x':'y'}" x="${(p.x+q.x)/2-5}" y="${(p.y+q.y)/2-5}" width="10" height="10" fill="var(--sel)" stroke="var(--paper)" style="cursor:${v?'ew-resize':'ns-resize'}"><title>Drag to reroute this cable</title></rect>`});
  sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
   const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
@@ -404,6 +407,7 @@ const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 svg.addEventListener('pointerdown',e=>{
  closeMenu();const t=e.target,p=toWorld(e),portEl=t.closest('[data-port]'),handle=t.closest('[data-handle]'),obj=t.closest('[data-sel]');
  const lockEl=t.closest('[data-lock]');if(lockEl&&e.button===0){const z=sheet().zones.find(o=>o.id===lockEl.dataset.lock);z.locked=z.locked===false;commit();toast(z.locked!==false?'Zone locked: symbols inside move with it':'Zone unlocked: it moves on its own');return}
+ const rrEl=t.closest('[data-reroute]');if(rrEl&&e.button===0){svg.setPointerCapture(e.pointerId);drag={k:'reroute',c:sheet().cables.find(x=>x.id===rrEl.dataset.reroute),axis:rrEl.dataset.axis,moved:false};return}
  if(e.button===1)e.preventDefault();
  svg.setPointerCapture(e.pointerId);
  if(e.button===1||space||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
@@ -418,6 +422,7 @@ svg.addEventListener('pointerdown',e=>{
 svg.addEventListener('pointermove',e=>{const p=toWorld(e);document.getElementById('coords').textContent=`x ${Math.round(p.x)} y ${Math.round(p.y)}`;if(!drag)return;
  if(drag.k==='pan'){view.tx=drag.tx+e.clientX-drag.sx;view.ty=drag.ty+e.clientY-drag.sy;document.getElementById('world').setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.k})`);return}
  if(drag.k==='wire'){const d=devById(drag.from.d),a=portPos(d,drag.from.p);document.getElementById('rubber').setAttribute('d',`M${a.x} ${a.y}L${p.x} ${p.y}`);drag.moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4;return}
+ if(drag.k==='reroute'){(drag.c.adj=drag.c.adj||{})[drag.axis]=sn(p[drag.axis]);drag.moved=true;render();return}
  if(drag.k==='resize'){drag.z.w=Math.max(80,sn(drag.w+p.x-drag.p.x));drag.z.h=Math.max(50,sn(drag.h+p.y-drag.p.y));drag.moved=true;render();return}
  if(drag.k==='move'){const dx=p.x-drag.p.x,dy=p.y-drag.p.y;if(!drag.moved&&Math.hypot(dx,dy)*view.k<3)return;drag.moved=true;const sh=sheet();
   sh.devices.forEach(d=>{const o=drag.orig['d'+d.id];if(o){d.x=sn(o[0]+dx);d.y=sn(o[1]+dy)}});sh.zones.forEach(z=>{const o=drag.orig['z'+z.id];if(o){z.x=sn(o[0]+dx);z.y=sn(o[1]+dy)}});sh.notes.forEach(z=>{const o=drag.orig['n'+z.id];if(o){z.x=sn(o[0]+dx);z.y=sn(o[1]+dy)}});render();return}
@@ -425,7 +430,7 @@ svg.addEventListener('pointermove',e=>{const p=toWorld(e);document.getElementByI
   sel=new Set(drag.base);const sh=sheet();sh.devices.forEach(d=>{const g=geo(d);if(d.x<x1&&d.x+g.W>x0&&d.y<y1&&d.y+g.H>y0)sel.add('d:'+d.id)});sh.notes.forEach(o=>{if(o.x<x1&&o.x+o.w>x0&&o.y<y1&&o.y+30>y0)sel.add('n:'+o.id)});drag.box=[x0,y0,x1,y1]}});
 svg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
  if(d.k==='wire'){wiring=null;const el=document.elementFromPoint(e.clientX,e.clientY),tp=el&&el.closest&&el.closest('[data-port]');if(tp&&d.moved){const [dd,pp]=tp.dataset.port.split('/');connect(d.from,{d:dd,p:pp})}else if(!d.moved){pending=d.from;wiring=d.from;toast('Now click the port to cable to. Esc cancels.')}render();return}
- if((d.k==='move'||d.k==='resize')&&d.moved){commit();return}
+ if((d.k==='move'||d.k==='resize'||d.k==='reroute')&&d.moved){commit();return}
  if(d.k==='pan'){render();return}render()});
 // Pinch (ctrl+wheel) and a notched mouse wheel zoom at the cursor; two-finger touchpad scrolling pans.
 // shortcut: wheel type is guessed from wheelDeltaY (multiples of 120 = notched wheel); a smooth-scroll mouse may pan, hold Ctrl to zoom.
@@ -479,7 +484,7 @@ function editDevice(d){const usedSet=new Set();S.sheets.forEach(sh=>sh.cables.fo
 function newSymbol(){const d={name:'NEW DEVICE',model:'Custom device',cat:'custom',w:0,ports:parsePorts('L:INPUT x2:hdmi;L:LAN:lan;L:MAINS:power;R:OUTPUT x2:hdmi')};
  const m=modal('New symbol',deviceForm(d,true),[{t:'Cancel'},{t:'Save to library',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)});renderLib();commit();toast('Symbol saved')}},{t:'Save and place',pri:1,f:m=>{const v=readForm(m);const t={id:nid('u'),cat:v.cat,name:v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(t);renderLib();const c=centerWorld();placeTpl(t,c.x-75,c.y-40)}}]);wireForm(m,d)}
 function editCable(c){const sh=sheet();const m=modal('Cable '+(c.no||''),`<p style="margin:0 0 10px">${esc(portLabel(c,'a',sh))} → ${esc(portLabel(c,'b',sh))}${mismatch(c,sh)?' <b class="bad">· signal type mismatch</b>':''}</p><div class="fields"><label>Cable number<input id="c_no" value="${esc(c.no)}"></label><label>Signal type<select id="c_t">${typeOpts(c.type)}</select></label><label>Length (m)<input id="c_len" type="number" min="0" step="0.5" value="${esc(c.len)}"></label><label>Note<input id="c_note" value="${esc(c.note||'')}"></label></div>`,
- [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Trace path',f:()=>{sel.clear();sel.add('c:'+c.id);startTrace()}},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
+ [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Trace path',f:()=>{sel.clear();sel.add('c:'+c.id);startTrace()}},{t:'Reset route',f:()=>{delete c.adj;commit()}},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
 
 function removeKeys(keys){const sh=sheet(),k=new Set(keys);const devs=new Set(sh.devices.filter(d=>k.has('d:'+d.id)).map(d=>d.id));sh.devices=sh.devices.filter(d=>!devs.has(d.id));sh.cables=sh.cables.filter(c=>!k.has('c:'+c.id)&&!devs.has(c.a.d)&&!devs.has(c.b.d));sh.zones=sh.zones.filter(o=>!k.has('z:'+o.id));sh.notes=sh.notes.filter(o=>!k.has('n:'+o.id));sel.clear();commit()}
 function duplicate(){const sh=sheet(),map={},add=[];sh.devices.filter(d=>sel.has('d:'+d.id)).forEach(d=>{const n={...JSON.parse(JSON.stringify(d)),id:nid('d'),x:d.x+32,y:d.y+32,name:uniqName(d.name.replace(/ \d+$/,''))};map[d.id]=n.id;add.push(n)});if(!add.length)return;sh.devices.push(...add);sh.cables.filter(c=>map[c.a.d]&&map[c.b.d]).forEach(c=>sh.cables.push({...c,id:nid('c'),a:{d:map[c.a.d],p:c.a.p},b:{d:map[c.b.d],p:c.b.p},no:nextNo(c.type)}));sel=new Set(add.map(d=>'d:'+d.id));commit()}
@@ -563,6 +568,28 @@ function importDlg(){const ex=JSON.stringify([{category:'processing',name:'Examp
   {t:'Import',pri:1,f:m=>{const r=parseProducts(m.querySelector('#ip_t').value);if(r.items.length){S.custom.push(...r.items);renderLib();commit()}toast(`Imported ${r.items.length}${r.errs.length?', skipped '+r.errs.length+' ('+r.errs[0]+')':''}`)}}]);
  m.querySelector('#ip_f').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>m.querySelector('#ip_t').value=t)}}
 
+// ---------- auto arrange ----------
+// Layered layout: signal flows left to right, devices ordered to cut crossings, and each cable gets its own
+// vertical lane between columns. Power, network and control gear without signal cables goes in rows underneath.
+// shortcut: cables that skip a column can still run behind a device in between; zones are not moved.
+function autoArrange(){const sh=sheet();if(!sh.devices.length)return;const dv=id=>devById(id,sh),flow=t=>!['power','lan','serial','usb'].includes(t),ids=sh.devices.map(d=>d.id);
+ const edges=sh.cables.filter(c=>flow(c.type)&&c.a.d!==c.b.d&&dv(c.a.d)&&dv(c.b.d)).map(c=>({a:c.a.d,b:c.b.d})),inFlow=new Set(edges.flatMap(e=>[e.a,e.b])),L={};ids.forEach(i=>L[i]=0);
+ for(let it=0;it<ids.length;it++){let ch=false;edges.forEach(e=>{if(L[e.b]<L[e.a]+1&&L[e.a]+1<ids.length){L[e.b]=L[e.a]+1;ch=true}});if(!ch)break}
+ const main=ids.filter(i=>inFlow.has(i)).sort((x,y)=>dv(x).y-dv(y).y),layers=[];main.forEach(i=>(layers[L[i]]=layers[L[i]]||[]).push(i));
+ const cols=layers.filter(Boolean);cols.forEach((l,i)=>l.forEach(id=>L[id]=i));
+ const np={},upd=()=>cols.forEach(l=>l.forEach((id,i)=>np[id]=l.length>1?i/(l.length-1):.5));upd();
+ for(let r=0;r<4;r++)[1,0].forEach(down=>{(down?cols.slice(1):cols.slice(0,-1).reverse()).forEach(l=>{const bary={};l.forEach(id=>{const nb=edges.filter(e=>down?e.b===id:e.a===id).map(e=>np[down?e.a:e.b]);bary[id]=nb.length?nb.reduce((x,y)=>x+y,0)/nb.length:np[id]});l.sort((x,y)=>bary[x]-bary[y]);upd()})});
+ const lanes=cols.map(()=>0);sh.cables.forEach(c=>{if(dv(c.a.d)&&dv(c.b.d)&&inFlow.has(c.a.d)&&inFlow.has(c.b.d)&&L[c.a.d]<L[c.b.d])lanes[L[c.a.d]]++});
+ const ox=Math.min(...sh.devices.map(d=>d.x)),oy=Math.min(...sh.devices.map(d=>d.y)),G=40,colW=cols.map(l=>Math.max(...l.map(id=>geo(dv(id)).W))),gapW=lanes.map(n=>Math.max(120,72+14*n)),colX=[],colH=cols.map(l=>l.reduce((t,id)=>t+geo(dv(id)).H,0)+G*(l.length-1));
+ cols.forEach((_,i)=>colX[i]=i?colX[i-1]+colW[i-1]+gapW[i-1]:sn(ox));const maxH=Math.max(0,...colH);
+ cols.forEach((l,i)=>{let y=sn(oy+(maxH-colH[i])/2);l.forEach(id=>{const d=dv(id);d.x=colX[i];d.y=y;y=sn(y+geo(d).H+G)})});
+ const rest=ids.filter(i=>!inFlow.has(i)).map(dv).sort((x,y)=>x.cat.localeCompare(y.cat)||x.name.localeCompare(y.name)),rowW=Math.max(1400,cols.length?colX[cols.length-1]+colW[cols.length-1]-ox:0);
+ let x=sn(ox),y=sn(oy+maxH+(maxH?80:0)),rh=0;rest.forEach(d=>{const g=geo(d);if(x+g.W>ox+rowW&&x>ox){x=sn(ox);y=sn(y+rh+G+16);rh=0}d.x=x;d.y=y;x=sn(x+g.W+G+40);rh=Math.max(rh,g.H)});
+ sh.cables.forEach(c=>delete c.adj);
+ cols.forEach((l,i)=>{const cs=sh.cables.filter(c=>inFlow.has(c.a.d)&&inFlow.has(c.b.d)&&L[c.a.d]===i&&L[c.b.d]>i).map(c=>({c,sy:portPos(dv(c.a.d),c.a.p).y,dy:portPos(dv(c.b.d),c.b.p).y}));
+  cs.sort((p,q)=>p.dy-q.dy||p.sy-q.sy).forEach((o,k)=>{o.c.adj={x:Math.round(colX[i]+colW[i]+24+(k+.5)*(gapW[i]-48)/cs.length)}})});
+ commit();fit();toast('Symbols arranged left to right by signal flow. Drag a selected cable\'s square handle to reroute it; Ctrl+Z undoes the arrangement.')}
+
 // ---------- hide / show connectors on the plan ----------
 function setUnused(hide){const sh=sheet(),ids=new Set([...sel].filter(k=>k.startsWith('d:')).map(k=>k.slice(2))),devs=sh.devices.filter(d=>!ids.size||ids.has(d.id));
  devs.forEach(d=>d.ports.forEach(p=>{p.hidden=hide&&!usedKey(d.id,p.id)}));commit();toast((hide?'Unused connectors hidden':'All connectors shown')+' on '+(ids.size?'selected devices':'every device on this sheet')+'. Library symbols are unchanged.')}
@@ -608,7 +635,7 @@ function newProject(){S={project:{name:'Untitled project',drawn:'',rev:'A',clien
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
 const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="margin:0">Save a project file first if you want to keep this one. You can also undo.</p>',[{t:'Cancel'},{t:'Start new',pri:1,f:newProject}])],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
  export:[['PDF…',()=>exportDlg('pdf')],['SVG…',()=>exportDlg('svg')],['PNG…',()=>exportDlg('png')],'-',['Cable schedule (.csv)',()=>lists('cables')]],
- tools:[['Trace signal path',startTrace,'T'],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
+ tools:[['Trace signal path',startTrace,'T'],['Auto-arrange symbols',autoArrange],['Reset cable routes',()=>{sheet().cables.forEach(c=>delete c.adj);commit()}],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
   [()=>(opts().jump==='arc'?'✓ ':'  ')+'Line jumps: arcs',()=>{opts().jump='arc';commit()}],[()=>(opts().jump==='gap'?'✓ ':'  ')+'Line jumps: gaps',()=>{opts().jump='gap';commit()}],[()=>(opts().jump==='none'?'✓ ':'  ')+'Line jumps: off',()=>{opts().jump='none';commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],'-',
   [()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],'-',
   ['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],'-',['LED wall calculator…',ledWall],['Import products…',importDlg],['Duplicate selection',duplicate,'Ctrl+D'],['Keyboard shortcuts',shortcuts,'?']]};
@@ -619,7 +646,7 @@ function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[[
 
 // ---------- buttons ----------
 const on=(id,f)=>document.getElementById(id).addEventListener('click',f);
-on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);on('importBtn',importDlg);
+on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('arrBtn',autoArrange);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);on('importBtn',importDlg);
 on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/2)});on('zOut',()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.2,r.width/2,r.height/2)});
 on('zoneBtn',()=>{const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()});
 on('noteBtn',()=>{const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()});

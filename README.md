@@ -11,6 +11,7 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 - Schematic editor with a ~70-device library in 11 categories, search, and custom symbols. Double-click a device to edit it, then save the change to that device, update its library symbol, or save a new symbol
 - Connectors can sit on the left, right or bottom of a device. Per device you can hide unused connectors without touching the library symbol; cabled connectors always stay visible
 - Click or drag port-to-port to run cables, colored and dashed by signal type. Incompatible ports dim while you wire. Convertible mismatches (DP/HDMI, SDI/HDMI) get an adapter placed on the line automatically
+- Reroute a cable by selecting it and dragging the square handle on its middle segment. Auto-arrange lays devices out left to right by signal flow, cuts crossings and gives each cable its own lane (Arrange button or Tools)
 - Line jumps (arcs, gaps or off) where cables cross, and a label such as `HDMI x3` where cables run on top of each other
 - Auto cable numbering by type, "Renumber all", duplicate-number checks, labels at both ends
 - Signal path trace (`T` on a selected cable): follows the signal through switchers, extenders, patch panels and tie lines, across sheets
