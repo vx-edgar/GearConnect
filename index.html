@@ -427,7 +427,11 @@ svg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
  if(d.k==='wire'){wiring=null;const el=document.elementFromPoint(e.clientX,e.clientY),tp=el&&el.closest&&el.closest('[data-port]');if(tp&&d.moved){const [dd,pp]=tp.dataset.port.split('/');connect(d.from,{d:dd,p:pp})}else if(!d.moved){pending=d.from;wiring=d.from;toast('Now click the port to cable to. Esc cancels.')}render();return}
  if((d.k==='move'||d.k==='resize')&&d.moved){commit();return}
  if(d.k==='pan'){render();return}render()});
-svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomAt(Math.exp(-dy*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+// Pinch (ctrl+wheel) and a notched mouse wheel zoom at the cursor; two-finger touchpad scrolling pans.
+// shortcut: wheel type is guessed from wheelDeltaY (multiples of 120 = notched wheel); a smooth-scroll mouse may pan, hold Ctrl to zoom.
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),mouse=e.deltaMode!==0||(e.deltaX===0&&e.wheelDeltaY%120===0);
+ if(e.ctrlKey||mouse){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomAt(Math.exp(-dy*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top)}
+ else{view.tx-=e.deltaX;view.ty-=e.deltaY;render()}},{passive:false});
 svg.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});svg.addEventListener('auxclick',e=>e.preventDefault());
 let lastTap={},lastTab={};
 function editKey(key){const [k,id]=key.split(':'),sh=sheet();
@@ -611,7 +615,7 @@ const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="ma
 document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const open=menuEl&&menuEl.dataset.m===b.dataset.menu;closeMenu();if(open)return;const r=b.getBoundingClientRect();menuEl=document.createElement('div');menuEl.className='menu';menuEl.dataset.m=b.dataset.menu;menuEl.style.left=Math.min(r.left,innerWidth-210)+'px';menuEl.style.top=(r.bottom+4)+'px';
  MENUS[b.dataset.menu].forEach(it=>{if(it==='-'){menuEl.appendChild(document.createElement('hr'));return}const x=document.createElement('button');x.innerHTML=`<span>${esc(typeof it[0]==='function'?it[0]():it[0])}</span><kbd>${it[2]||''}</kbd>`;x.onclick=()=>{closeMenu();it[1]()};menuEl.appendChild(x)});document.body.appendChild(menuEl)}));
 document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
-function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[['Click port, then port','Draw a cable'],['Drag from a port','Draw a cable'],['Double-click','Edit device, cable, zone or note'],['Space + drag / middle mouse','Pan'],['Wheel / pinch','Zoom'],['Shift + click','Add to selection'],['Delete / Backspace','Delete selection'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+D','Duplicate (keeps internal cables)'],['Ctrl+A','Select all'],['Arrow keys','Nudge 8 (Shift: 1)'],['F or Shift+Z','Zoom to extents'],['Ctrl+0','Zoom to 100%'],['T','Trace the selected cable'],['Middle mouse drag','Pan'],['Mouse wheel','Zoom at the cursor'],['Esc','Cancel cable / clear selection']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')+'</table></div>',[{t:'Close',pri:1}])}
+function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[['Click port, then port','Draw a cable'],['Drag from a port','Draw a cable'],['Double-click','Edit device, cable, zone or note'],['Space + drag / middle mouse','Pan'],['Wheel / pinch','Zoom'],['Shift + click','Add to selection'],['Delete / Backspace','Delete selection'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo'],['Ctrl+D','Duplicate (keeps internal cables)'],['Ctrl+A','Select all'],['Arrow keys','Nudge 8 (Shift: 1)'],['F or Shift+Z','Zoom to extents'],['Ctrl+0','Zoom to 100%'],['T','Trace the selected cable'],['Middle mouse drag','Pan'],['Mouse wheel or pinch','Zoom at the cursor'],['Two-finger touchpad scroll','Pan'],['Esc','Cancel cable / clear selection']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')+'</table></div>',[{t:'Close',pri:1}])}
 
 // ---------- buttons ----------
 const on=(id,f)=>document.getElementById(id).addEventListener('click',f);

@@ -24,7 +24,7 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 
 ### Keys and mouse
 
-`Shift+Z` or `F` zoom to extents, `Ctrl+0` 100%, wheel zooms at the cursor, middle mouse or `Space` + drag pans, `T` traces, `?` lists the rest.
+`Shift+Z` or `F` zoom to extents, `Ctrl+0` 100%, wheel or pinch zooms at the cursor, two-finger touchpad scroll or middle mouse or `Space` + drag pans, `T` traces, `?` lists the rest.
 
 ## Ideas for next
 
