@@ -321,14 +321,38 @@ function routeOf(c,a,b){if(!c.via)return{pts:route(a,b,c.adj),meta:null};
 // Turn the automatic route into editable waypoints without changing its shape.
 function ensureVia(c,a,b){if(c.via)return;const pts=route(a,b,c.adj),st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+18},flag=(u,w)=>w.y===u.y||w.x!==u.x;
  let prev=st(a);c.via=pts.slice(2,-2).map(w=>{const o={x:w.x,y:w.y,h:flag(prev,w)};prev=w;return o});c.vend=flag(prev,st(b))}
-// Remove needless bends from a hand-routed cable: drop repeated/collinear points and collapse short jogs (<=20px), endpoints stay put.
-function simplifyRoute(c){if(!c.via)return;const da=devById(c.a.d),db=devById(c.b.d),a=portPos(da,c.a.p),b=portPos(db,c.b.p);
- let Q=routeOf(c,a,b).pts.slice(1,-1),ch=true;
- const clean=()=>{Q=Q.filter((p,i)=>{const q=Q[i-1],n=Q[i+1];if(q&&q.x===p.x&&q.y===p.y)return false;return !(q&&n&&((q.x===p.x&&p.x===n.x)||(q.y===p.y&&p.y===n.y)))})};
- clean();
+// Cable geometry helpers. qOf gives a cable's cleaned orthogonal path from the stub end A to stub end B (port stubs stay fixed);
+// setQ stores such a path back as waypoints. simplifyRoute also collapses short jogs (<=20px).
+function endsOf(c){return[portPos(devById(c.a.d),c.a.p),portPos(devById(c.b.d),c.b.p)]}
+function cleanQ(Q){return Q.filter((p,i)=>{const q=Q[i-1],n=Q[i+1];if(q&&q.x===p.x&&q.y===p.y)return false;return !(q&&n&&((q.x===p.x&&p.x===n.x)||(q.y===p.y&&p.y===n.y)))})}
+function qOf(c){const[a,b]=endsOf(c),t=c.via?c:{adj:c.adj};ensureVia(t,a,b);return cleanQ(routeOf(t,a,b).pts.slice(1,-1))}
+function setQ(c,Q){Q=cleanQ(Q);const flag=(u,w)=>w.y===u.y||w.x!==u.x;let prev=Q[0];c.via=Q.slice(1,-1).map(w=>{const o={x:w.x,y:w.y,h:flag(prev,w)};prev=w;return o});c.vend=flag(prev,Q[Q.length-1])}
+function simplifyRoute(c){if(!c.via)return;let Q=qOf(c),ch=true;
  while(ch){ch=false;for(let i=0;i+3<Q.length-1;i++){const[p0,p1,p2,p3]=Q.slice(i,i+4),hz=p0.y===p1.y;
-  if(Math.abs(hz?p2.y-p1.y:p2.x-p1.x)<=20&&(hz?p2.y===p3.y:p2.x===p3.x)){Q.splice(i+1,2,hz?{x:p3.x,y:p0.y}:{x:p0.x,y:p3.y});clean();ch=true;break}}}
- const flag=(u,w)=>w.y===u.y||w.x!==u.x;let prev=Q[0];c.via=Q.slice(1,-1).map(w=>{const o={x:w.x,y:w.y,h:flag(prev,w)};prev=w;return o});c.vend=flag(prev,Q[Q.length-1])}
+  if(Math.abs(hz?p2.y-p1.y:p2.x-p1.x)<=20&&(hz?p2.y===p3.y:p2.x===p3.x)){Q.splice(i+1,2,hz?{x:p3.x,y:p0.y}:{x:p0.x,y:p3.y});Q=cleanQ(Q);ch=true;break}}}
+ setQ(c,Q)}
+// Redistribute: cables that run on top of each other along the same line are spread into evenly spaced parallel lanes (GAP px apart).
+// Port stubs can't move, so a segment touching one stays put and the others fan out beside it.
+function overlapSet(c,cs){const segs=k=>{const Q=qOf(k),o=[];for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;o.push({v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x)})}return o},mine=segs(c);
+ return cs.filter(k=>k===c||segs(k).some(s=>mine.some(m=>m.v===s.v&&m.pos===s.pos&&Math.min(m.hi,s.hi)-Math.max(m.lo,s.lo)>0)))}
+function redistribute(cs,GAP=12){const Qs=cs.map(qOf),segs=[];
+ Qs.forEach((Q,ci)=>{for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;segs.push({ci,i,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:i>=1&&i+2<Q.length,key:v?(Q[i-1]?Q[i-1].x:p.x)+(Q[i+2]?Q[i+2].x:q.x):(Q[i-1]?Q[i-1].y:p.y)+(Q[i+2]?Q[i+2].y:q.y)})}});
+ const par=segs.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
+ segs.forEach((s,i)=>segs.forEach((t,j)=>{if(j>i&&s.ci!==t.ci&&s.v===t.v&&s.pos===t.pos&&Math.min(s.hi,t.hi)-Math.max(s.lo,t.lo)>0)par[find(i)]=find(j)}));
+ const groups={};segs.forEach((s,i)=>(groups[find(i)]=groups[find(i)]||[]).push(s));let moved=0;const touched=new Set();
+ Object.values(groups).filter(g=>new Set(g.map(s=>s.ci)).size>1).forEach(g=>{const fixed=g.filter(s=>!s.mov),mv=g.filter(s=>s.mov).sort((x,y)=>x.key-y.key);if(!mv.length)return;
+  const n=mv.length+(fixed.length?1:0),first=-(n-1)/2;let slot=0;
+  mv.forEach(s=>{if(fixed.length&&slot===Math.floor(n/2))slot++;const off=Math.round((first+slot)*GAP);slot++;
+   const Q=Qs[s.ci];if(s.v){Q[s.i].x+=off;Q[s.i+1].x+=off}else{Q[s.i].y+=off;Q[s.i+1].y+=off}moved++;touched.add(s.ci)})});
+ cs.forEach((c,k)=>touched.has(k)&&setQ(c,Qs[k]));return moved}
+function redistributeCmd(set){const cs=set.length>1?set:overlapSet(set[0],sheet().cables);let n=0,k;for(let i=0;i<4&&(k=redistribute(cs));i++)n+=k;commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'No overlapping lines found to spread')}
+function cableMenu(x,y,cs){closeMenu();const one=cs.length===1,c=cs[0],items=[
+ [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
+ ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
+ ['Reset route',()=>{cs.forEach(k=>{delete k.adj;delete k.via;delete k.vend});commit()}],
+ ...(one?['-',['Edit cable…',()=>editCable(c)],['Trace path',()=>{sel.clear();sel.add('c:'+c.id);startTrace()}]]:[])];
+ menuEl=document.createElement('div');menuEl.className='menu';menuEl.style.left=Math.min(x,innerWidth-230)+'px';menuEl.style.top=Math.min(y,innerHeight-190)+'px';
+ items.forEach(it=>{if(it==='-'){menuEl.appendChild(document.createElement('hr'));return}const b=document.createElement('button');b.innerHTML=`<span>${esc(it[0])}</span>`;b.onclick=()=>{closeMenu();it[1]()};menuEl.appendChild(b)});document.body.appendChild(menuEl)}
 const dOf=pts=>'M'+pts.map(p=>p.x+' '+p.y).join(' L');
 function midOf(pts){let best=null,bl=-1;for(let i=1;i<pts.length;i++){const l=Math.abs(pts[i].x-pts[i-1].x)+Math.abs(pts[i].y-pts[i-1].y);if(l>bl){bl=l;best=[pts[i-1],pts[i]]}}return{x:(best[0].x+best[1].x)/2,y:(best[0].y+best[1].y)/2}}
 
@@ -445,7 +469,7 @@ svg.addEventListener('pointerdown',e=>{
  if(portEl){const [d,pp]=portEl.dataset.port.split('/');if(pending){const f=pending;pending=null;wiring=null;connect(f,{d,p:pp});render();return}drag={k:'wire',from:{d,p:pp},sx:e.clientX,sy:e.clientY};wiring=drag.from;render();return}
  if(pending){pending=null;wiring=null;render()}
  if(handle){const z=sheet().zones.find(o=>o.id===handle.dataset.handle);drag={k:'resize',z,p,w:z.w,h:z.h,moved:false};return}
- if(obj){const key=obj.dataset.sel,now=Date.now();if(!e.shiftKey&&lastTap.key===key&&now-lastTap.t<400&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<6){lastTap={};drag=null;editKey(key);return}lastTap={key,t:now,x:e.clientX,y:e.clientY};if(e.shiftKey){sel.has(key)?sel.delete(key):sel.add(key)}else if(!sel.has(key)){sel.clear();sel.add(key)}
+ if(obj){const key=obj.dataset.sel,now=Date.now();if(e.button===0&&!e.shiftKey&&lastTap.key===key&&now-lastTap.t<400&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<6){lastTap={};drag=null;editKey(key);return}lastTap={key,t:now,x:e.clientX,y:e.clientY};if(e.shiftKey){sel.has(key)?sel.delete(key):sel.add(key)}else if(!sel.has(key)){sel.clear();sel.add(key)}
   const orig={};sheet().devices.forEach(d=>sel.has('d:'+d.id)&&(orig['d'+d.id]=[d.x,d.y]));sheet().zones.forEach(o=>sel.has('z:'+o.id)&&(orig['z'+o.id]=[o.x,o.y]));sheet().notes.forEach(o=>sel.has('n:'+o.id)&&(orig['n'+o.id]=[o.x,o.y]));
   sheet().zones.filter(z=>sel.has('z:'+z.id)&&z.locked!==false).forEach(z=>{const c=zoneContents(z);c.d.forEach(d=>orig['d'+d.id]=orig['d'+d.id]||[d.x,d.y]);c.n.forEach(o=>orig['n'+o.id]=orig['n'+o.id]||[o.x,o.y])});
   drag={k:'move',p,orig,moved:false};render();return}
@@ -473,6 +497,7 @@ svg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
 svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),mouse=e.deltaMode!==0||(e.deltaX===0&&e.wheelDeltaY%120===0);
  if(e.ctrlKey||mouse){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomAt(Math.exp(-dy*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top)}
  else{view.tx-=e.deltaX;view.ty-=e.deltaY;render()}},{passive:false});
+svg.addEventListener('contextmenu',e=>{const o=(document.elementFromPoint(e.clientX,e.clientY)||e.target).closest('[data-sel^="c:"]');if(!o)return;e.preventDefault();const k=o.dataset.sel,cs=sheet().cables.filter(c=>sel.has('c:'+c.id));cableMenu(e.clientX,e.clientY,sel.has(k)&&cs.length?cs:sheet().cables.filter(c=>'c:'+c.id===k))});
 svg.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});svg.addEventListener('auxclick',e=>e.preventDefault());
 let lastTap={},lastTab={};
 function editKey(key){const [k,id]=key.split(':'),sh=sheet();
@@ -671,7 +696,7 @@ function newProject(){S={project:{name:'Untitled project',drawn:'',rev:'A',clien
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
 const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="margin:0">Save a project file first if you want to keep this one. You can also undo.</p>',[{t:'Cancel'},{t:'Start new',pri:1,f:newProject}])],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
  export:[['PDF…',()=>exportDlg('pdf')],['SVG…',()=>exportDlg('svg')],['PNG…',()=>exportDlg('png')],'-',['Cable schedule (.csv)',()=>lists('cables')]],
- tools:[['Trace signal path',startTrace,'T'],['Auto-arrange symbols',autoArrange],['Simplify selected routes',()=>{[...sel].filter(k=>k[0]==='c').forEach(k=>{const c=sheet().cables.find(x=>'c:'+x.id===k);c&&simplifyRoute(c)});commit()}],['Reset cable routes',()=>{sheet().cables.forEach(c=>{delete c.adj;delete c.via;delete c.vend});commit()}],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
+ tools:[['Trace signal path',startTrace,'T'],['Auto-arrange symbols',autoArrange],['Simplify selected routes',()=>{[...sel].filter(k=>k[0]==='c').forEach(k=>{const c=sheet().cables.find(x=>'c:'+x.id===k);c&&simplifyRoute(c)});commit()}],['Redistribute overlapping lines',()=>{const cs=sheet().cables.filter(c=>sel.has('c:'+c.id));redistributeCmd(cs.length?cs:sheet().cables)}],['Reset cable routes',()=>{sheet().cables.forEach(c=>{delete c.adj;delete c.via;delete c.vend});commit()}],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
   [()=>(opts().jump==='arc'?'✓ ':'  ')+'Line jumps: arcs',()=>{opts().jump='arc';commit()}],[()=>(opts().jump==='gap'?'✓ ':'  ')+'Line jumps: gaps',()=>{opts().jump='gap';commit()}],[()=>(opts().jump==='none'?'✓ ':'  ')+'Line jumps: off',()=>{opts().jump='none';commit()}],[()=>(opts().round!==false?'✓ ':'  ')+'Rounded corners',()=>{opts().round=opts().round===false;commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],'-',
   [()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],'-',
   ['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],'-',['LED wall calculator…',ledWall],['Import products…',importDlg],['Duplicate selection',duplicate,'Ctrl+D'],['Keyboard shortcuts',shortcuts,'?']]};

@@ -5,7 +5,7 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Device templates are `TPL_SRC` rows: `[category, name, model, 'L:PORT x4:type;R:OUT:type', watts]`; `L` is the input side, `R` the output side. `parsePorts` expands them.
 - Port sides are `L`/`R` (in/out) and `BI`/`BO` (bottom in/out); `dirOf()` gives the direction. `port.hidden` hides a connector on one device only.
 - Cable drawing, line jumps and overlap labels are in `sheetMarkup()`; adapters in `ADAPT` / `insertAdapter()`; path trace in `buildGraph()` / `startTrace()`; PDF export in `buildPDF()`.
-- `cable.via` (waypoints `{x,y,h}`, plus `vend`) holds a hand-routed cable, built by `routeOf()` and cleaned by `simplifyRoute()`; `cable.adj` ({x} or {y}) overrides the automatic middle channel in `route()` and is what `autoArrange()` sets per cable.
+- `cable.via` (waypoints `{x,y,h}`, plus `vend`) holds a hand-routed cable, built by `routeOf()` and cleaned by `simplifyRoute()` (`qOf`/`setQ` read and write a cable as an orthogonal path; `redistribute()` spreads overlapping lanes; `cableMenu()` is the right-click menu); `cable.adj` ({x} or {y}) overrides the automatic middle channel in `route()` and is what `autoArrange()` sets per cable.
 - The power input port is named `PWR` (older projects said `MAINS`; `fixMains()` renames on load).
 - Signal types, colors and cable-number prefixes live in `TYPES`; `BIDIR` lists signals that may cable from either side.
 - Connection rules are in `check()`; cable numbering in `nextNo()` / `renumber()`.
