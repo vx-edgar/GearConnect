@@ -336,16 +336,22 @@ function simplifyRoute(c){if(!c.via)return;let Q=qOf(c),ch=true;
 function overlapSet(c,cs){const segs=k=>{const Q=qOf(k),o=[];for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;o.push({v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x)})}return o},mine=segs(c);
  return cs.filter(k=>k===c||segs(k).some(s=>mine.some(m=>m.v===s.v&&m.pos===s.pos&&Math.min(m.hi,s.hi)-Math.max(m.lo,s.lo)>0)))}
 function redistribute(cs,GAP=12){const Qs=cs.map(qOf),segs=[];
- Qs.forEach((Q,ci)=>{for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;segs.push({ci,i,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:i>=1&&i+2<Q.length,key:v?(Q[i-1]?Q[i-1].x:p.x)+(Q[i+2]?Q[i+2].x:q.x):(Q[i-1]?Q[i-1].y:p.y)+(Q[i+2]?Q[i+2].y:q.y)})}});
+ Qs.forEach((Q,ci)=>{for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;segs.push({ci,i,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:Q.length>2,key:v?(Q[i-1]?Q[i-1].x:p.x)+(Q[i+2]?Q[i+2].x:q.x):(Q[i-1]?Q[i-1].y:p.y)+(Q[i+2]?Q[i+2].y:q.y)})}});
  const par=segs.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
  segs.forEach((s,i)=>segs.forEach((t,j)=>{if(j>i&&s.ci!==t.ci&&s.v===t.v&&s.pos===t.pos&&Math.min(s.hi,t.hi)-Math.max(s.lo,t.lo)>0)par[find(i)]=find(j)}));
- const groups={};segs.forEach((s,i)=>(groups[find(i)]=groups[find(i)]||[]).push(s));let moved=0;const touched=new Set();
+ const groups={};segs.forEach((s,i)=>(groups[find(i)]=groups[find(i)]||[]).push(s));let moved=0;const touched=new Set(),ins=Qs.map(()=>({}));
  Object.values(groups).filter(g=>new Set(g.map(s=>s.ci)).size>1).forEach(g=>{const fixed=g.filter(s=>!s.mov),mv=g.filter(s=>s.mov).sort((x,y)=>x.key-y.key);if(!mv.length)return;
   const n=mv.length+(fixed.length?1:0),first=-(n-1)/2;let slot=0;
   mv.forEach(s=>{if(fixed.length&&slot===Math.floor(n/2))slot++;const off=Math.round((first+slot)*GAP);slot++;
-   const Q=Qs[s.ci];if(s.v){Q[s.i].x+=off;Q[s.i+1].x+=off}else{Q[s.i].y+=off;Q[s.i+1].y+=off}moved++;touched.add(s.ci)})});
+   const Q=Qs[s.ci],last=Q.length-1;if(off){const f=s.i===0,e=s.i+1===last,A=Q[0],B=Q[last];
+    const c=s.v?'x':'y',at=P=>({x:P.x+(s.v?off:0),y:P.y+(s.v?0:off)});if(!f)Q[s.i][c]+=off;if(!e)Q[s.i+1][c]+=off;
+    // a segment that touches a port stub can't slide itself, so it steps sideways right at the stub end
+    if(e)ins[s.ci].e=at(B);if(f)ins[s.ci].f=at(A)}moved+=off?1:0;touched.add(s.ci)})});
+ touched.forEach(k=>{const Q=Qs[k],o=ins[k];if(o.e)Q.splice(Q.length-1,0,o.e);if(o.f)Q.splice(1,0,o.f)});
  cs.forEach((c,k)=>touched.has(k)&&setQ(c,Qs[k]));return moved}
-function redistributeCmd(set){const cs=set.length>1?set:overlapSet(set[0],sheet().cables);let n=0,k;for(let i=0;i<4&&(k=redistribute(cs));i++)n+=k;commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'No overlapping lines found to spread')}
+function redistributeCmd(set){const all=sheet().cables;let cs=set.length>1?set:overlapSet(set[0],all),n=0;
+ // a spread line can land on a neighbour that wasn't part of the set, so pull in whatever it now touches and go again
+ for(let i=0;i<6;i++){const k=redistribute(cs),ext=new Set(cs);n+=k;cs.forEach(c=>overlapSet(c,all).forEach(o=>ext.add(o)));if(!k&&ext.size===cs.length)break;cs=[...ext]}commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'Nothing to spread: these lines don\'t overlap, or they overlap only beside a shared connector')}
 function cableMenu(x,y,cs){closeMenu();const one=cs.length===1,c=cs[0],items=[
  [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
  ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
