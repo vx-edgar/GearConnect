@@ -173,64 +173,64 @@ const CATS={sources:['Sources','#1d2327'],processing:['Processing','#7a3bd1'],ex
 
 // spec: "L|R:NAME[xN]:type" separated by ;   watts as w
 const TPL_SRC=[
- ['sources','Media server','4-output media server','L:LAN x2:lan;L:MAINS:power;R:DP OUT x4:dp',650],
- ['sources','Playback PC','Show control PC','L:LAN:lan;L:MAINS:power;R:HDMI OUT x2:hdmi;R:USB:usb',350],
+ ['sources','Media server','4-output media server','L:LAN x2:lan;L:PWR:power;R:DP OUT x4:dp',650],
+ ['sources','Playback PC','Show control PC','L:LAN:lan;L:PWR:power;R:HDMI OUT x2:hdmi;R:USB:usb',350],
  ['sources','Laptop input','Presenter laptop','R:HDMI OUT:hdmi;R:AUDIO L/R:audio',65],
- ['sources','Blu-ray player','Disc player','L:MAINS:power;R:HDMI OUT:hdmi;R:AUDIO OUT:audio',25],
- ['sources','Graphics workstation','Real-time render node','L:LAN x2:lan;L:SYNC IN:serial;L:MAINS:power;R:DP OUT x4:dp;R:SDI OUT:sdi',900],
- ['processing','Matrix switcher 8×8','HDMI matrix 8×8','L:HDMI IN x8:hdmi;L:LAN:lan;L:RS-232:serial;L:MAINS:power;R:HDMI OUT x8:hdmi',120],
- ['processing','Matrix switcher 4×4','HDMI matrix 4×4','L:HDMI IN x4:hdmi;L:LAN:lan;L:MAINS:power;R:HDMI OUT x4:hdmi',60],
- ['processing','Presentation switcher','Scaler / switcher 6×2','L:HDMI IN x4:hdmi;L:DP IN x2:dp;L:LAN:lan;L:MAINS:power;R:HDMI OUT x2:hdmi;R:AUDIO OUT:audio',55],
- ['processing','LED processor','LED wall controller','L:HDMI IN x2:hdmi;L:DP IN:dp;L:SDI IN:sdi;L:LAN:lan;L:MAINS:power;R:FIBER OUT x2:fiber;R:DATA OUT x4:lan',140],
- ['processing','Video switcher','Live production switcher','L:SDI IN x6:sdi;L:HDMI IN x2:hdmi;L:LAN:lan;L:MAINS:power;R:PGM OUT:sdi;R:AUX OUT x2:sdi;R:MULTIVIEW:hdmi',110],
+ ['sources','Blu-ray player','Disc player','L:PWR:power;R:HDMI OUT:hdmi;R:AUDIO OUT:audio',25],
+ ['sources','Graphics workstation','Real-time render node','L:LAN x2:lan;L:SYNC IN:serial;L:PWR:power;R:DP OUT x4:dp;R:SDI OUT:sdi',900],
+ ['processing','Matrix switcher 8×8','HDMI matrix 8×8','L:HDMI IN x8:hdmi;L:LAN:lan;L:RS-232:serial;L:PWR:power;R:HDMI OUT x8:hdmi',120],
+ ['processing','Matrix switcher 4×4','HDMI matrix 4×4','L:HDMI IN x4:hdmi;L:LAN:lan;L:PWR:power;R:HDMI OUT x4:hdmi',60],
+ ['processing','Presentation switcher','Scaler / switcher 6×2','L:HDMI IN x4:hdmi;L:DP IN x2:dp;L:LAN:lan;L:PWR:power;R:HDMI OUT x2:hdmi;R:AUDIO OUT:audio',55],
+ ['processing','LED processor','LED wall controller','L:HDMI IN x2:hdmi;L:DP IN:dp;L:SDI IN:sdi;L:LAN:lan;L:PWR:power;R:FIBER OUT x2:fiber;R:DATA OUT x4:lan',140],
+ ['processing','Video switcher','Live production switcher','L:SDI IN x6:sdi;L:HDMI IN x2:hdmi;L:LAN:lan;L:PWR:power;R:PGM OUT:sdi;R:AUX OUT x2:sdi;R:MULTIVIEW:hdmi',110],
  ['processing','DP to HDMI converter','Active DP→HDMI','L:DP IN:dp;R:HDMI OUT:hdmi',3],
  ['processing','SDI to HDMI converter','Mini converter','L:SDI IN:sdi;L:POWER:power;R:HDMI OUT:hdmi;R:SDI LOOP:sdi',6],
  ['processing','HDMI to SDI converter','Mini converter','L:HDMI IN:hdmi;L:POWER:power;R:SDI OUT:sdi',6],
  ['processing','HDMI splitter 1×4','DA 1×4','L:HDMI IN:hdmi;L:POWER:power;R:HDMI OUT x4:hdmi',12],
  ['extenders','HDBaseT transmitter','HDBaseT TX','L:HDMI IN:hdmi;L:RS-232:serial;L:POWER:power;R:HDBT OUT:lan',8],
  ['extenders','HDBaseT receiver','HDBaseT RX','L:HDBT IN:lan;R:HDMI OUT:hdmi;R:RS-232:serial',8],
- ['extenders','Fiber transmitter','Fiber TX (SM)','L:HDMI IN:hdmi;L:LAN:lan;L:MAINS:power;R:FIBER OUT:fiber',15],
- ['extenders','Fiber receiver','Fiber RX (SM)','L:FIBER IN:fiber;L:MAINS:power;R:HDMI OUT:hdmi;R:LAN:lan',15],
+ ['extenders','Fiber transmitter','Fiber TX (SM)','L:HDMI IN:hdmi;L:LAN:lan;L:PWR:power;R:FIBER OUT:fiber',15],
+ ['extenders','Fiber receiver','Fiber RX (SM)','L:FIBER IN:fiber;L:PWR:power;R:HDMI OUT:hdmi;R:LAN:lan',15],
  ['extenders','SDI fiber converter','SDI ↔ fiber pair','L:SDI IN:sdi;L:POWER:power;R:FIBER OUT:fiber',6],
- ['display','Projector','Laser projector 20k','L:HDMI IN:hdmi;L:HDBT IN:lan;L:LAN:lan;L:RS-232:serial;L:MAINS:power',1600],
- ['display','Flat panel','Commercial display 75″','L:HDMI IN x2:hdmi;L:LAN:lan;L:RS-232:serial;L:MAINS:power',260],
- ['display','LED wall','LED wall section','L:FIBER IN:fiber;L:DATA IN x4:lan;L:MAINS x4:power',2400],
- ['display','Confidence monitor','Floor monitor 32″','L:HDMI IN:hdmi;L:SDI IN:sdi;L:MAINS:power',60],
- ['display','Multiviewer monitor','Control room monitor','L:HDMI IN:hdmi;L:MAINS:power',90],
+ ['display','Projector','Laser projector 20k','L:HDMI IN:hdmi;L:HDBT IN:lan;L:LAN:lan;L:RS-232:serial;L:PWR:power',1600],
+ ['display','Flat panel','Commercial display 75″','L:HDMI IN x2:hdmi;L:LAN:lan;L:RS-232:serial;L:PWR:power',260],
+ ['display','LED wall','LED wall section','L:FIBER IN:fiber;L:DATA IN x4:lan;L:PWR x4:power',2400],
+ ['display','Confidence monitor','Floor monitor 32″','L:HDMI IN:hdmi;L:SDI IN:sdi;L:PWR:power',60],
+ ['display','Multiviewer monitor','Control room monitor','L:HDMI IN:hdmi;L:PWR:power',90],
  ['cameras','PTZ camera','PTZ camera 4K','L:LAN:lan;L:RS-422:serial;L:POWER:power;R:SDI OUT:sdi;R:HDMI OUT:hdmi',30],
- ['cameras','Broadcast camera','Camera head + CCU','L:LAN:lan;L:MAINS:power;R:SDI OUT x2:sdi;R:MIC OUT:audio',180],
+ ['cameras','Broadcast camera','Camera head + CCU','L:LAN:lan;L:PWR:power;R:SDI OUT x2:sdi;R:MIC OUT:audio',180],
  ['cameras','Document camera','Visualiser','L:POWER:power;R:HDMI OUT:hdmi;R:USB:usb',12],
- ['network','Switch 8-port','Managed switch 8p','L:PORT 1-4 x4:lan;L:MAINS:power;R:PORT 5-8 x4:lan',25],
- ['network','Switch 24-port PoE','PoE switch 24p','L:PORT x12:lan;L:SFP x2:fiber;L:MAINS:power;R:PORT x12:lan',380],
- ['network','Router / firewall','Show network router','L:WAN:lan;L:MAINS:power;R:LAN x4:lan',20],
+ ['network','Switch 8-port','Managed switch 8p','L:PORT 1-4 x4:lan;L:PWR:power;R:PORT 5-8 x4:lan',25],
+ ['network','Switch 24-port PoE','PoE switch 24p','L:PORT x12:lan;L:SFP x2:fiber;L:PWR:power;R:PORT x12:lan',380],
+ ['network','Router / firewall','Show network router','L:WAN:lan;L:PWR:power;R:LAN x4:lan',20],
  ['network','Wireless AP','Access point','L:PoE IN:lan',15],
  ['network','Patch panel 12','Cat6 patch panel','L:FRONT x12:lan;R:REAR x12:lan',0],
  ['network','Fiber patch 6','LC patch panel','L:FRONT x6:fiber;R:REAR x6:fiber',0],
- ['audio','Digital mixer','Console 32ch','L:STAGEBOX:lan;L:DANTE:lan;L:AES IN:aes;L:MAINS:power;R:MAIN L/R x2:audio;R:AUX OUT x4:audio;R:AES OUT:aes',150],
- ['audio','Stage box','Stage box 16×8','L:MIC IN x16:audio;L:MAINS:power;R:LINE OUT x8:audio;R:CONSOLE:lan',90],
- ['audio','Wireless mic receiver','Dual RX','L:ANT A/B x2:audio;L:LAN:lan;L:MAINS:power;R:OUT x2:audio',20],
- ['audio','DSP','Audio DSP 12×8','L:IN x12:audio;L:DANTE:lan;L:LAN:lan;L:MAINS:power;R:OUT x8:audio',40],
- ['audio','Amplifier 4-ch','Install amp 4×600W','L:IN x4:audio;L:LAN:lan;L:MAINS:power;R:SPK OUT x4:speaker',800],
- ['audio','Powered speaker','Active loudspeaker','L:INPUT:audio;L:MAINS:power;R:LINK:audio',500],
+ ['audio','Digital mixer','Console 32ch','L:STAGEBOX:lan;L:DANTE:lan;L:AES IN:aes;L:PWR:power;R:MAIN L/R x2:audio;R:AUX OUT x4:audio;R:AES OUT:aes',150],
+ ['audio','Stage box','Stage box 16×8','L:MIC IN x16:audio;L:PWR:power;R:LINE OUT x8:audio;R:CONSOLE:lan',90],
+ ['audio','Wireless mic receiver','Dual RX','L:ANT A/B x2:audio;L:LAN:lan;L:PWR:power;R:OUT x2:audio',20],
+ ['audio','DSP','Audio DSP 12×8','L:IN x12:audio;L:DANTE:lan;L:LAN:lan;L:PWR:power;R:OUT x8:audio',40],
+ ['audio','Amplifier 4-ch','Install amp 4×600W','L:IN x4:audio;L:LAN:lan;L:PWR:power;R:SPK OUT x4:speaker',800],
+ ['audio','Powered speaker','Active loudspeaker','L:INPUT:audio;L:PWR:power;R:LINK:audio',500],
  ['audio','Passive speaker','Passive loudspeaker','L:NL4 IN:speaker;R:NL4 THRU:speaker',0],
- ['audio','Subwoofer','Active sub 18″','L:INPUT:audio;L:MAINS:power;R:LINK:audio',1200],
+ ['audio','Subwoofer','Active sub 18″','L:INPUT:audio;L:PWR:power;R:LINK:audio',1200],
  ['audio','Microphone','Dynamic mic','R:XLR OUT:audio',0],
  ['audio','DI box','Stereo DI','L:IN L/R x2:audio;R:XLR OUT x2:audio',0],
  ['control','Control processor','Control system','L:LAN:lan;L:POWER:power;R:RS-232 x4:serial;R:RELAY x4:serial;R:IR x4:serial',15],
  ['control','Touch panel','10″ touch panel','L:PoE IN:lan',12],
- ['control','Show controller','Timecode / show control','L:LAN:lan;L:LTC IN:audio;L:MAINS:power;R:LTC OUT:audio;R:DMX OUT:dmx;R:GPIO:serial',30],
+ ['control','Show controller','Timecode / show control','L:LAN:lan;L:LTC IN:audio;L:PWR:power;R:LTC OUT:audio;R:DMX OUT:dmx;R:GPIO:serial',30],
  ['control','Keypad','Button panel','L:LAN:lan',3],
- ['lighting','Lighting console','Lighting desk','L:LAN x2:lan;L:MAINS:power;R:DMX OUT x4:dmx',250],
+ ['lighting','Lighting console','Lighting desk','L:LAN x2:lan;L:PWR:power;R:DMX OUT x4:dmx',250],
  ['lighting','DMX node','Art-Net/sACN node 4u','L:LAN:lan;L:POWER:power;R:DMX OUT x4:dmx',10],
- ['lighting','DMX splitter','Opto splitter 1×6','L:DMX IN:dmx;L:MAINS:power;R:DMX OUT x6:dmx',15],
- ['lighting','Moving head','Moving head spot','L:DMX IN:dmx;L:MAINS:power;R:DMX THRU:dmx;R:MAINS THRU:power',550],
- ['lighting','LED wash','LED wash','L:DMX IN:dmx;L:MAINS:power;R:DMX THRU:dmx;R:MAINS THRU:power',300],
- ['lighting','Dimmer rack','Dimmer 12ch','L:DMX IN:dmx;L:MAINS IN:power;R:CH x12:power',0],
- ['lighting','Haze machine','Hazer','L:DMX IN:dmx;L:MAINS:power',1400],
- ['power','Power distro 12-way','Distro 32A 3φ','L:MAINS IN 32A:power;R:OUT x12:power',0],
- ['power','Power distro 6-way','Distro 16A','L:MAINS IN 16A:power;R:OUT x6:power',0],
- ['power','UPS','UPS 3kVA','L:MAINS IN:power;L:LAN:lan;R:OUT x6:power',0],
- ['power','Power strip','PDU 8-way','L:MAINS IN:power;R:OUT x8:power',0],
+ ['lighting','DMX splitter','Opto splitter 1×6','L:DMX IN:dmx;L:PWR:power;R:DMX OUT x6:dmx',15],
+ ['lighting','Moving head','Moving head spot','L:DMX IN:dmx;L:PWR:power;R:DMX THRU:dmx;R:PWR THRU:power',550],
+ ['lighting','LED wash','LED wash','L:DMX IN:dmx;L:PWR:power;R:DMX THRU:dmx;R:PWR THRU:power',300],
+ ['lighting','Dimmer rack','Dimmer 12ch','L:DMX IN:dmx;L:PWR IN:power;R:CH x12:power',0],
+ ['lighting','Haze machine','Hazer','L:DMX IN:dmx;L:PWR:power',1400],
+ ['power','Power distro 12-way','Distro 32A 3φ','L:PWR IN 32A:power;R:OUT x12:power',0],
+ ['power','Power distro 6-way','Distro 16A','L:PWR IN 16A:power;R:OUT x6:power',0],
+ ['power','UPS','UPS 3kVA','L:PWR IN:power;L:LAN:lan;R:OUT x6:power',0],
+ ['power','Power strip','PDU 8-way','L:PWR IN:power;R:OUT x8:power',0],
  ['processing','HDMI to DP converter','Active HDMI→DP','L:HDMI IN:hdmi;R:DP OUT:dp',3],
  ['audio','Audio patch bay 16','Patch bay 16','L:FRONT x16:audio;R:REAR x16:audio',0],
  ['ties','Tie line · HDMI','Sheet-to-sheet tie (HDMI)','L:TIE IN:hdmi;R:TIE OUT:hdmi',0],
@@ -245,6 +245,8 @@ function parsePorts(spec){const out=[];spec.split(';').filter(Boolean).forEach(s
 const BUILTIN=TPL_SRC.map((t,i)=>({id:'t'+i,cat:t[0],name:t[1],model:t[2],ports:parsePorts(t[3]),w:t[4]}));
 
 // ---------- state ----------
+// Older projects named the power input MAINS; it is PWR now.
+function fixMains(o){const f=p=>{if(/^MAINS\b/.test(p.name))p.name=p.name.replace(/^MAINS\b/,'PWR')};(o.sheets||[]).forEach(sh=>sh.devices.forEach(d=>d.ports.forEach(f)));(o.custom||[]).forEach(t=>t.ports.forEach(f));return o}
 const KEY='gearconnect.v2';
 // Convert a project saved by the first Gear Connect prototype (gearconnect.v1: one canvas, devices + conns).
 const V1TYPE={HDMI:'hdmi',SDI:'sdi',DisplayPort:'dp',XLR:'audio',Speaker:'speaker',Ethernet:'lan',DMX:'dmx'};
@@ -286,7 +288,7 @@ function sample(){
  C(srv,'DP OUT 1',cv,'DP IN');C(srv,'DP OUT 2',cv2,'DP IN');C(cv,'HDMI OUT',mx,'HDMI IN 1');C(cv2,'HDMI OUT',mx,'HDMI IN 2');
  C(mx,'HDMI OUT 1',tx,'HDMI IN');C(tx,'FIBER OUT',rx,'FIBER IN');C(rx,'HDMI OUT',pj,'HDMI IN');C(mx,'HDMI OUT 2',lcd,'HDMI IN');
  C(sw,'PORT 5-8 1',mx,'LAN');C(sw,'PORT 5-8 2',tx,'LAN');C(rx,'LAN',pj,'LAN');C(sw,'PORT 1-4 1',srv,'LAN 1');C(ctl,'RS-232 1',mx,'RS-232');C(sw,'PORT 1-4 2',ctl,'LAN');
- C(dis,'OUT 1',mx,'MAINS');C(dis,'OUT 2',tx,'MAINS');C(dis,'OUT 3',sw,'MAINS');C(dis,'OUT 4',srv,'MAINS');C(dis,'OUT 5',rx,'MAINS');
+ C(dis,'OUT 1',mx,'PWR');C(dis,'OUT 2',tx,'PWR');C(dis,'OUT 3',sw,'PWR');C(dis,'OUT 4',srv,'PWR');C(dis,'OUT 5',rx,'PWR');
  sh.zones.push({id:nid('z'),x:810,y:30,w:200,h:150,label:'FOH RACK'},{id:nid('z'),x:1050,y:30,w:480,h:340,label:'STAGE'});
  sh.notes.push({id:nid('n'),x:40,y:330,w:190,text:'Server outputs 2-4 reserved\nfor LED wall (sheet 2).'});
  S.sheets.forEach(s=>s.cables.forEach(c=>c.len=c.type==='fiber'?'80':c.type==='power'?'5':'3'));
@@ -309,6 +311,16 @@ function route(a,b,adj={}){const s=18;
  if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=adj.x??Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else{const my=adj.y??Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
  else{const mx=adj.x??(a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x));pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
  return pts}
+// Manual routing: c.via is a list of waypoints {x,y,h}; each is joined to the previous point by an elbow whose first leg is
+// horizontal when h is true. c.vend is the same flag for the final elbow into the target port.
+function routeOf(c,a,b){if(!c.via)return{pts:route(a,b,c.adj),meta:null};
+ const st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+18},A=st(a),B=st(b),pts=[a,A],meta=[null];let cur=A;
+ [...c.via,{x:B.x,y:B.y,h:c.vend}].forEach((w,k)=>{const push=(p,leg)=>{const q=pts[pts.length-1];if(q.x===p.x&&q.y===p.y)return;pts.push(p);meta.push({k,leg})};
+  push(w.h?{x:w.x,y:cur.y}:{x:cur.x,y:w.y},1);push({x:w.x,y:w.y},2);cur={x:w.x,y:w.y}});
+ pts.push(b);meta.push(null);return{pts,meta}}
+// Turn the automatic route into editable waypoints without changing its shape.
+function ensureVia(c,a,b){if(c.via)return;const pts=route(a,b,c.adj),st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+18},flag=(u,w)=>w.y===u.y||w.x!==u.x;
+ let prev=st(a);c.via=pts.slice(2,-2).map(w=>{const o={x:w.x,y:w.y,h:flag(prev,w)};prev=w;return o});c.vend=flag(prev,st(b))}
 const dOf=pts=>'M'+pts.map(p=>p.x+' '+p.y).join(' L');
 function midOf(pts){let best=null,bl=-1;for(let i=1;i<pts.length;i++){const l=Math.abs(pts[i].x-pts[i-1].x)+Math.abs(pts[i].y-pts[i-1].y);if(l>bl){bl=l;best=[pts[i-1],pts[i]]}}return{x:(best[0].x+best[1].x)/2,y:(best[0].y+best[1].y)/2}}
 
@@ -323,7 +335,7 @@ function zoneContents(z,sh=sheet()){const inz=(x,y)=>x>=z.x&&x<=z.x+z.w&&y>=z.y&
 function sheetMarkup(sh,forExport){
  const used=usedMap(sh),si=S.sheets.indexOf(sh);let z='',cab='',dev='',nt='';const W0=!forExport&&wiring,tr=!forExport&&trace;
  sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id),lk=o.locked!==false;z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<g data-lock="${o.id}" transform="translate(${o.x+o.w-26} ${o.y+5})" style="cursor:pointer"><title>${lk?'Locked: symbols inside move with this zone. Click to unlock.':'Unlocked: the zone moves on its own. Click to lock.'}</title><rect x="-4" y="-4" width="22" height="22" fill="transparent"/><rect x="1" y="6" width="12" height="8" rx="1" fill="var(--zone)"/><path d="M3 6V4a4 4 0 0 1 8 0${lk?'v2':''}" fill="none" stroke="var(--zone)" stroke-width="1.6" transform="${lk?'':'translate(0 -3)'}"/></g><rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}</g>`});
- const cabs=[];sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p);cabs.push({c,a,b,pts:route(a,b,c.adj)})});
+ const cabs=[];sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p);cabs.push({c,a,b,...routeOf(c,a,b)})});
  const SH=[],SV=[];cabs.forEach((k,ci)=>{k.ci=ci;for(let i=1;i<k.pts.length;i++){const p=k.pts[i-1],q=k.pts[i];if(p.y===q.y&&p.x!==q.x)SH.push({ci,y:p.y,lo:Math.min(p.x,q.x),hi:Math.max(p.x,q.x)});else if(p.x===q.x&&p.y!==q.y)SV.push({ci,x:p.x,lo:Math.min(p.y,q.y),hi:Math.max(p.y,q.y)})}});
  const jm=opts().jump,JR=4;
  const rnd=opts().round!==false,RC=8;
@@ -346,8 +358,10 @@ function sheetMarkup(sh,forExport){
    for(let i=0;i<cuts.length-1;i++){const lo=cuts[i],hi=cuts[i+1],ids=[...new Set(g.filter(v=>v.lo<=lo&&v.hi>=hi).map(v=>v.ci))];
     if(ids.length>=2){const key=ids.join();if(cur&&cur.key===key&&cur.hi===lo)cur.hi=hi;else{flush();cur={lo,hi,ids,key,o:g[0].o,f:g[0].f}}}else flush()}
    flush()})}
- if(!forExport)cabs.forEach(k=>{if(!sel.has('c:'+k.c.id))return;const i=k.pts.length===6?2:1,p=k.pts[i],q=k.pts[i+1];if(!q)return;const v=p.x===q.x;
-  cab+=`<rect data-reroute="${k.c.id}" data-axis="${v?'x':'y'}" x="${(p.x+q.x)/2-5}" y="${(p.y+q.y)/2-5}" width="10" height="10" fill="var(--sel)" stroke="var(--paper)" style="cursor:${v?'ew-resize':'ns-resize'}"><title>Drag to reroute this cable</title></rect>`});
+ if(!forExport)cabs.forEach(k=>{if(!sel.has('c:'+k.c.id))return;const n=k.pts.length;
+  k.pts.forEach((p,j)=>{if(j===0||j>=n-2)return;const q=k.pts[j+1];if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<14)return;const x=(p.x+q.x)/2,y=(p.y+q.y)/2;
+   cab+=`<rect data-mid="${k.c.id}" data-x="${x}" data-y="${y}" x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--paper)" stroke="var(--sel)" stroke-width="1.5" style="cursor:crosshair"><title>Drag to add a bend</title></rect>`});
+  (k.c.via||[]).forEach((w,i)=>{cab+=`<circle data-wp="${k.c.id}:${i}" cx="${w.x}" cy="${w.y}" r="5" fill="var(--sel)" stroke="var(--paper)" stroke-width="1.5" style="cursor:move"><title>Drag to move, double-click to remove</title></circle>`})});
  sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
   const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
@@ -412,7 +426,11 @@ const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 svg.addEventListener('pointerdown',e=>{
  closeMenu();const t=e.target,p=toWorld(e),portEl=t.closest('[data-port]'),handle=t.closest('[data-handle]'),obj=t.closest('[data-sel]');
  const lockEl=t.closest('[data-lock]');if(lockEl&&e.button===0){const z=sheet().zones.find(o=>o.id===lockEl.dataset.lock);z.locked=z.locked===false;commit();toast(z.locked!==false?'Zone locked: symbols inside move with it':'Zone unlocked: it moves on its own');return}
- const rrEl=t.closest('[data-reroute]');if(rrEl&&e.button===0){svg.setPointerCapture(e.pointerId);drag={k:'reroute',c:sheet().cables.find(x=>x.id===rrEl.dataset.reroute),axis:rrEl.dataset.axis,moved:false};return}
+ const midEl=t.closest('[data-mid]'),wpEl=t.closest('[data-wp]');
+ if(midEl&&e.button===0){svg.setPointerCapture(e.pointerId);drag={k:'mid',c:sheet().cables.find(x=>x.id===midEl.dataset.mid),x:+midEl.dataset.x,y:+midEl.dataset.y,sx:e.clientX,sy:e.clientY};return}
+ if(wpEl&&e.button===0){const [cid,wi]=wpEl.dataset.wp.split(':'),c=sheet().cables.find(x=>x.id===cid),now=Date.now(),key='wp:'+wpEl.dataset.wp;
+  if(lastTap.key===key&&now-lastTap.t<400){lastTap={};c.via.splice(+wi,1);commit();return}
+  lastTap={key,t:now};svg.setPointerCapture(e.pointerId);drag={k:'wp',c,i:+wi,moved:false};return}
  if(e.button===1)e.preventDefault();
  svg.setPointerCapture(e.pointerId);
  if(e.button===1||space||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
@@ -427,7 +445,12 @@ svg.addEventListener('pointerdown',e=>{
 svg.addEventListener('pointermove',e=>{const p=toWorld(e);document.getElementById('coords').textContent=`x ${Math.round(p.x)} y ${Math.round(p.y)}`;if(!drag)return;
  if(drag.k==='pan'){view.tx=drag.tx+e.clientX-drag.sx;view.ty=drag.ty+e.clientY-drag.sy;document.getElementById('world').setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.k})`);return}
  if(drag.k==='wire'){const d=devById(drag.from.d),a=portPos(d,drag.from.p);document.getElementById('rubber').setAttribute('d',`M${a.x} ${a.y}L${p.x} ${p.y}`);drag.moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4;return}
- if(drag.k==='reroute'){(drag.c.adj=drag.c.adj||{})[drag.axis]=sn(p[drag.axis]);drag.moved=true;render();return}
+ if(drag.k==='mid'){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;const c=drag.c,da=devById(c.a.d),db=devById(c.b.d),a=portPos(da,c.a.p),b=portPos(db,c.b.p);ensureVia(c,a,b);
+  const r=routeOf(c,a,b);let j=-1,best=1e9;r.pts.forEach((u,q)=>{const v=r.pts[q+1];if(!v||!r.meta[q])return;const dd=Math.abs((u.x+v.x)/2-drag.x)+Math.abs((u.y+v.y)/2-drag.y);if(dd<best){best=dd;j=q}});
+  if(j<0){drag=null;return}const m=r.meta[j],h=m.k<c.via.length?c.via[m.k].h:c.vend,nw={x:drag.x,y:drag.y,h};c.via.splice(m.k,0,nw);
+  if(m.leg===2){if(m.k+1<c.via.length)c.via[m.k+1].h=!h;else c.vend=!h}
+  drag={k:'wp',c,i:m.k,moved:true};render();return}
+ if(drag.k==='wp'){const w=drag.c.via[drag.i];w.x=sn(p.x);w.y=sn(p.y);drag.moved=true;render();return}
  if(drag.k==='resize'){drag.z.w=Math.max(80,sn(drag.w+p.x-drag.p.x));drag.z.h=Math.max(50,sn(drag.h+p.y-drag.p.y));drag.moved=true;render();return}
  if(drag.k==='move'){const dx=p.x-drag.p.x,dy=p.y-drag.p.y;if(!drag.moved&&Math.hypot(dx,dy)*view.k<3)return;drag.moved=true;const sh=sheet();
   sh.devices.forEach(d=>{const o=drag.orig['d'+d.id];if(o){d.x=sn(o[0]+dx);d.y=sn(o[1]+dy)}});sh.zones.forEach(z=>{const o=drag.orig['z'+z.id];if(o){z.x=sn(o[0]+dx);z.y=sn(o[1]+dy)}});sh.notes.forEach(z=>{const o=drag.orig['n'+z.id];if(o){z.x=sn(o[0]+dx);z.y=sn(o[1]+dy)}});render();return}
@@ -435,7 +458,7 @@ svg.addEventListener('pointermove',e=>{const p=toWorld(e);document.getElementByI
   sel=new Set(drag.base);const sh=sheet();sh.devices.forEach(d=>{const g=geo(d);if(d.x<x1&&d.x+g.W>x0&&d.y<y1&&d.y+g.H>y0)sel.add('d:'+d.id)});sh.notes.forEach(o=>{if(o.x<x1&&o.x+o.w>x0&&o.y<y1&&o.y+30>y0)sel.add('n:'+o.id)});drag.box=[x0,y0,x1,y1]}});
 svg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
  if(d.k==='wire'){wiring=null;const el=document.elementFromPoint(e.clientX,e.clientY),tp=el&&el.closest&&el.closest('[data-port]');if(tp&&d.moved){const [dd,pp]=tp.dataset.port.split('/');connect(d.from,{d:dd,p:pp})}else if(!d.moved){pending=d.from;wiring=d.from;toast('Now click the port to cable to. Esc cancels.')}render();return}
- if((d.k==='move'||d.k==='resize'||d.k==='reroute')&&d.moved){commit();return}
+ if((d.k==='move'||d.k==='resize'||d.k==='wp')&&d.moved){commit();return}
  if(d.k==='pan'){render();return}render()});
 // Pinch (ctrl+wheel) and a notched mouse wheel zoom at the cursor; two-finger touchpad scrolling pans.
 // shortcut: wheel type is guessed from wheelDeltaY (multiples of 120 = notched wheel); a smooth-scroll mouse may pan, hold Ctrl to zoom.
@@ -486,10 +509,10 @@ function editDevice(d){const usedSet=new Set();S.sheets.forEach(sh=>sh.cables.fo
  {t:'Save as new symbol',f:m=>{const v=readForm(m),t={id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(t);applyDevice(d,v);d.tpl=t.id;renderLib();commit();toast('Saved as a new symbol in the library')}},
  {t:'Update library symbol',f:m=>{const v=readForm(m),t=S.custom.find(x=>x.id===d.tpl);if(t){Object.assign(t,{cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)});applyDevice(d,v);renderLib();commit();toast('Library symbol updated. New placements use it.')}else{const n={id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(n);applyDevice(d,v);d.tpl=n.id;renderLib();commit();toast('Built-in symbols stay as they are, so a custom copy was saved')}}},
  {t:'Cancel'},{t:'Save',pri:1,f:m=>{applyDevice(d,readForm(m));commit()}}]);wireForm(m,d)}
-function newSymbol(){const d={name:'NEW DEVICE',model:'Custom device',cat:'custom',w:0,ports:parsePorts('L:INPUT x2:hdmi;L:LAN:lan;L:MAINS:power;R:OUTPUT x2:hdmi')};
+function newSymbol(){const d={name:'NEW DEVICE',model:'Custom device',cat:'custom',w:0,ports:parsePorts('L:INPUT x2:hdmi;L:LAN:lan;L:PWR:power;R:OUTPUT x2:hdmi')};
  const m=modal('New symbol',deviceForm(d,true),[{t:'Cancel'},{t:'Save to library',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)});renderLib();commit();toast('Symbol saved')}},{t:'Save and place',pri:1,f:m=>{const v=readForm(m);const t={id:nid('u'),cat:v.cat,name:v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(t);renderLib();const c=centerWorld();placeTpl(t,c.x-75,c.y-40)}}]);wireForm(m,d)}
 function editCable(c){const sh=sheet();const m=modal('Cable '+(c.no||''),`<p style="margin:0 0 10px">${esc(portLabel(c,'a',sh))} → ${esc(portLabel(c,'b',sh))}${mismatch(c,sh)?' <b class="bad">· signal type mismatch</b>':''}</p><div class="fields"><label>Cable number<input id="c_no" value="${esc(c.no)}"></label><label>Signal type<select id="c_t">${typeOpts(c.type)}</select></label><label>Length (m)<input id="c_len" type="number" min="0" step="0.5" value="${esc(c.len)}"></label><label>Note<input id="c_note" value="${esc(c.note||'')}"></label></div>`,
- [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Trace path',f:()=>{sel.clear();sel.add('c:'+c.id);startTrace()}},{t:'Reset route',f:()=>{delete c.adj;commit()}},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
+ [{t:'Delete cable',left:1,f:()=>removeKeys(['c:'+c.id])},{t:'Trace path',f:()=>{sel.clear();sel.add('c:'+c.id);startTrace()}},{t:'Reset route',f:()=>{delete c.adj;delete c.via;delete c.vend;commit()}},{t:'Reverse direction',f:()=>{[c.a,c.b]=[c.b,c.a];commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{const no=m.querySelector('#c_no').value.trim();if(no&&S.sheets.some(s=>s.cables.some(x=>x!==c&&x.no===no))){toast('Cable number '+no+' is already used');return false}c.no=no;c.type=m.querySelector('#c_t').value;c.len=m.querySelector('#c_len').value;c.note=m.querySelector('#c_note').value;commit()}}])}
 
 function removeKeys(keys){const sh=sheet(),k=new Set(keys);const devs=new Set(sh.devices.filter(d=>k.has('d:'+d.id)).map(d=>d.id));sh.devices=sh.devices.filter(d=>!devs.has(d.id));sh.cables=sh.cables.filter(c=>!k.has('c:'+c.id)&&!devs.has(c.a.d)&&!devs.has(c.b.d));sh.zones=sh.zones.filter(o=>!k.has('z:'+o.id));sh.notes=sh.notes.filter(o=>!k.has('n:'+o.id));sel.clear();commit()}
 function duplicate(){const sh=sheet(),map={},add=[];sh.devices.filter(d=>sel.has('d:'+d.id)).forEach(d=>{const n={...JSON.parse(JSON.stringify(d)),id:nid('d'),x:d.x+32,y:d.y+32,name:uniqName(d.name.replace(/ \d+$/,''))};map[d.id]=n.id;add.push(n)});if(!add.length)return;sh.devices.push(...add);sh.cables.filter(c=>map[c.a.d]&&map[c.b.d]).forEach(c=>sh.cables.push({...c,id:nid('c'),a:{d:map[c.a.d],p:c.a.p},b:{d:map[c.b.d],p:c.b.p},no:nextNo(c.type)}));sel=new Set(add.map(d=>'d:'+d.id));commit()}
@@ -502,7 +525,7 @@ function lists(tab='equip'){const rows=[],head={equip:['Qty','Model','Category',
  if(tab==='power'){S.sheets.forEach(s=>{const dist={};s.cables.filter(c=>c.type==='power').forEach(c=>{const src=devById(c.a.d,s),dst=devById(c.b.d,s);if(!src||!dst)return;(dist[src.name]=dist[src.name]||[]).push([portLabel(c,'a',s),dst.name,dst.w||0])});Object.entries(dist).forEach(([n,arr])=>{arr.forEach(r=>rows.push(r));const tot=arr.reduce((a,r)=>a+r[2],0);rows.push([n+' total',`${(tot/230).toFixed(1)} A at 230 V`,tot])})})}
  const tieMap=()=>{const t={};S.sheets.forEach(sh=>sh.devices.filter(d=>d.cat==='ties').forEach(d=>{(t[d.name]=t[d.name]||{sig:d.ports[0]&&d.ports[0].type,sh:new Set()}).sh.add(sh.name)}));return t};
  if(tab==='ties'){Object.entries(tieMap()).forEach(([n,v])=>rows.push([n,(TYPES[v.sig]||{}).n||'',[...v.sh].join(', '),v.sh.size>1?'Linked':'Unmatched']))}
- if(tab==='check'){S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&dirOf(p)==='in'&&!/IN \d|MAINS \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
+ if(tab==='check'){S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&dirOf(p)==='in'&&!/IN \d|PWR \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
   const names={};all.forEach(({d,s})=>{if(d.cat==='ties')return;(names[d.name]=names[d.name]||[]).push(s.name)});Object.entries(names).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Warning','Duplicate device name '+n,v.join(', ')]));
   const nos={};S.sheets.forEach(s=>s.cables.forEach(c=>{if(!c.no)rows.push(['Warning','Unnumbered cable '+portLabel(c,'a',s),s.name]);else (nos[c.no]=nos[c.no]||[]).push(s.name)}));Object.entries(nos).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Error','Duplicate cable number '+n,v.join(', ')]));
   Object.entries(tieMap()).filter(([,v])=>v.sh.size<2).forEach(([n,v])=>rows.push(['Warning','Tie line '+n+' has no match on another sheet',[...v.sh].join(', ')]));
@@ -526,7 +549,7 @@ function exportSVG(){const sh=sheet(),b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=
  const tb=`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(S.cur+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}</g>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${pad-b.x0} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${tb}</svg>`}
 function exportPNG(){const s=exportSVG(),img=new Image(),W=+s.match(/width="(\d+)"/)[1],H=+s.match(/height="(\d+)"/)[1];img.onload=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);c.toBlob(b=>saveFile(fileBase()+'-'+sheet().name.toLowerCase().replace(/\W+/g,'-')+'.png',b,'image/png'))};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
-document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{let o=JSON.parse(t);if(!o.sheets&&Array.isArray(o.devices))o=migrateV1(o);if(!o.sheets)throw 0;S=o;S.cur=0;S.custom=S.custom||[];sel.clear();commit();renderLib();fit();toast('Opened '+f.name)}catch(err){toast('That file is not a Gear Connect project')}});e.target.value=''});
+document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{let o=JSON.parse(t);if(!o.sheets&&Array.isArray(o.devices))o=migrateV1(o);if(!o.sheets)throw 0;S=fixMains(o);S.cur=0;S.custom=S.custom||[];sel.clear();commit();renderLib();fit();toast('Opened '+f.name)}catch(err){toast('That file is not a Gear Connect project')}});e.target.value=''});
 
 // ---------- signal path trace ----------
 function buildGraph(){const fw=new Map(),bw=new Map(),key=(i,d,p)=>i+'|'+d+'|'+p,ties={};
@@ -552,7 +575,7 @@ function startTrace(){const k=[...sel].find(x=>x.startsWith('c:'));if(!k){toast(
 function ledWall(){const P={'500×500 mm, 2.6 mm pitch':[500,500,192,192,150],'500×1000 mm, 2.6 mm pitch':[500,1000,192,384,300],'500×500 mm, 3.9 mm pitch':[500,500,128,128,130],'500×500 mm, 1.9 mm pitch':[500,500,256,256,190],'Custom':null};
  const fld=(id,l,v)=>`<label>${l}<input id="${id}" type="number" min="1" value="${v}"></label>`;
  const m=modal('LED wall',`<div class="fields"><label>Panel type<select id="lw_p">${Object.keys(P).map(k=>`<option>${k}</option>`).join('')}</select></label>${fld('lw_c','Columns',6)}${fld('lw_r','Rows',3)}${fld('lw_w','Panel width (mm)',500)}${fld('lw_h','Panel height (mm)',500)}${fld('lw_pw','Panel pixels wide',192)}${fld('lw_ph','Panel pixels high',192)}${fld('lw_pow','Max power per panel (W)',150)}${fld('lw_cap','Pixels per data port',655360)}</div><div class="scroll"><table id="lw_out"></table></div><p style="color:var(--mute);margin:8px 0 0">Power circuits assume 16 A at 230 V loaded to 80%. Panel figures are typical, so check your panel's datasheet.</p>`,
- [{t:'Cancel'},{t:'Place on sheet',pri:1,f:()=>{const r=calc();const tpl={id:nid('u'),cat:'display',name:'LED WALL '+r.c+'x'+r.r,model:`${r.resW}×${r.resH} px · ${r.wm} × ${r.hm} m`,w:r.watts,ports:parsePorts(`L:DATA IN x${r.ports}:lan;L:MAINS x${r.circ}:power`)};const c=centerWorld();placeTpl(tpl,c.x-75,c.y-40)}}]);
+ [{t:'Cancel'},{t:'Place on sheet',pri:1,f:()=>{const r=calc();const tpl={id:nid('u'),cat:'display',name:'LED WALL '+r.c+'x'+r.r,model:`${r.resW}×${r.resH} px · ${r.wm} × ${r.hm} m`,w:r.watts,ports:parsePorts(`L:DATA IN x${r.ports}:lan;L:PWR x${r.circ}:power`)};const c=centerWorld();placeTpl(tpl,c.x-75,c.y-40)}}]);
  const v=id=>Math.max(1,+m.querySelector('#'+id).value||1);
  function calc(){const c=v('lw_c'),r=v('lw_r'),pw=v('lw_pw'),ph=v('lw_ph'),n=c*r,resW=c*pw,resH=r*ph,watts=n*v('lw_pow');return{c,r,n,resW,resH,wm:(c*v('lw_w')/1000).toFixed(2),hm:(r*v('lw_h')/1000).toFixed(2),watts,amps:(watts/230).toFixed(1),ports:Math.ceil(resW*resH/v('lw_cap')),circ:Math.ceil(watts/(230*16*.8))}}
  function show(){const r=calc();m.querySelector('#lw_out').innerHTML=[['Panels',r.n],['Size',`${r.wm} × ${r.hm} m`],['Resolution',`${r.resW} × ${r.resH} px`],['Aspect',(r.resW/r.resH).toFixed(2)+':1'],['Max power',`${r.watts} W (${r.amps} A)`],['Power circuits (16 A)',r.circ],['Data ports',r.ports]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}
@@ -567,7 +590,7 @@ function parseProducts(text){const items=[],errs=[];let rows;text=text.trim();
   ports=ports.map((p,j)=>{if(!TYPES[p.type])throw new Error('unknown signal "'+p.type+'"');if(!SIDES.some(x=>x[0]===p.side))throw new Error('side must be L, R, BI or BO');return{id:'p'+j,name:String(p.name||'PORT').toUpperCase(),type:p.type,side:p.side}});
   const cat=r.category&&CATS[String(r.category).toLowerCase()]?String(r.category).toLowerCase():'custom';
   items.push({id:nid('u'),cat,name,model:String(r.model||name),w:+(r.watts??r.w)||0,ports})}catch(e){errs.push('Row '+(i+1)+': '+e.message)}});return{items,errs}}
-function importDlg(){const ex=JSON.stringify([{category:'processing',name:'Example scaler',model:'Example scaler 4x2',watts:30,ports:'L:HDMI IN x4:hdmi;L:MAINS:power;R:HDMI OUT x2:hdmi'}],null,1);
+function importDlg(){const ex=JSON.stringify([{category:'processing',name:'Example scaler',model:'Example scaler 4x2',watts:30,ports:'L:HDMI IN x4:hdmi;L:PWR:power;R:HDMI OUT x2:hdmi'}],null,1);
  const m=modal('Import products',`<p style="margin:0 0 8px">Add manufacturer or house devices to the library. Paste a JSON list, or CSV with the columns <b>name, model, category, watts, ports</b>, or choose a file.</p><input type="file" id="ip_f" accept=".json,.csv,.txt" style="margin-bottom:8px"><textarea id="ip_t">${esc(ex)}</textarea><p style="color:var(--mute);margin:8px 0 0">Ports are written <b>side:NAME xN:signal</b> separated by semicolons. Sides: L, R, BI (bottom in), BO (bottom out). Signals: ${Object.keys(TYPES).join(', ')}. Categories: ${Object.keys(CATS).join(', ')}.</p>`,
  [{t:'Export my symbols',left:1,f:()=>{saveFile('gear-connect-symbols.json',JSON.stringify(S.custom.map(t=>({category:t.cat,name:t.name,model:t.model,watts:t.w,ports:t.ports.map(p=>p.side+':'+p.name.replace(/[:;]/g,' ')+':'+p.type).join(';')})),null,1),'application/json');return false}},{t:'Cancel'},
   {t:'Import',pri:1,f:m=>{const r=parseProducts(m.querySelector('#ip_t').value);if(r.items.length){S.custom.push(...r.items);renderLib();commit()}toast(`Imported ${r.items.length}${r.errs.length?', skipped '+r.errs.length+' ('+r.errs[0]+')':''}`)}}]);
@@ -590,7 +613,7 @@ function autoArrange(){const sh=sheet();if(!sh.devices.length)return;const dv=id
  cols.forEach((l,i)=>{let y=sn(oy+(maxH-colH[i])/2);l.forEach(id=>{const d=dv(id);d.x=colX[i];d.y=y;y=sn(y+geo(d).H+G)})});
  const rest=ids.filter(i=>!inFlow.has(i)).map(dv).sort((x,y)=>x.cat.localeCompare(y.cat)||x.name.localeCompare(y.name)),rowW=Math.max(1400,cols.length?colX[cols.length-1]+colW[cols.length-1]-ox:0);
  let x=sn(ox),y=sn(oy+maxH+(maxH?80:0)),rh=0;rest.forEach(d=>{const g=geo(d);if(x+g.W>ox+rowW&&x>ox){x=sn(ox);y=sn(y+rh+G+16);rh=0}d.x=x;d.y=y;x=sn(x+g.W+G+40);rh=Math.max(rh,g.H)});
- sh.cables.forEach(c=>delete c.adj);
+ sh.cables.forEach(c=>{delete c.adj;delete c.via;delete c.vend});
  cols.forEach((l,i)=>{const cs=sh.cables.filter(c=>inFlow.has(c.a.d)&&inFlow.has(c.b.d)&&L[c.a.d]===i&&L[c.b.d]>i).map(c=>({c,sy:portPos(dv(c.a.d),c.a.p).y,dy:portPos(dv(c.b.d),c.b.p).y}));
   cs.sort((p,q)=>p.dy-q.dy||p.sy-q.sy).forEach((o,k)=>{o.c.adj={x:Math.round(colX[i]+colW[i]+24+(k+.5)*(gapW[i]-48)/cs.length)}})});
  commit();fit();toast('Symbols arranged left to right by signal flow. Drag a selected cable\'s square handle to reroute it; Ctrl+Z undoes the arrangement.')}
@@ -640,7 +663,7 @@ function newProject(){S={project:{name:'Untitled project',drawn:'',rev:'A',clien
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
 const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="margin:0">Save a project file first if you want to keep this one. You can also undo.</p>',[{t:'Cancel'},{t:'Start new',pri:1,f:newProject}])],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
  export:[['PDF…',()=>exportDlg('pdf')],['SVG…',()=>exportDlg('svg')],['PNG…',()=>exportDlg('png')],'-',['Cable schedule (.csv)',()=>lists('cables')]],
- tools:[['Trace signal path',startTrace,'T'],['Auto-arrange symbols',autoArrange],['Reset cable routes',()=>{sheet().cables.forEach(c=>delete c.adj);commit()}],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
+ tools:[['Trace signal path',startTrace,'T'],['Auto-arrange symbols',autoArrange],['Reset cable routes',()=>{sheet().cables.forEach(c=>{delete c.adj;delete c.via;delete c.vend});commit()}],['Renumber all cables',()=>renumber()],['System check',()=>lists('check')],'-',
   [()=>(opts().jump==='arc'?'✓ ':'  ')+'Line jumps: arcs',()=>{opts().jump='arc';commit()}],[()=>(opts().jump==='gap'?'✓ ':'  ')+'Line jumps: gaps',()=>{opts().jump='gap';commit()}],[()=>(opts().jump==='none'?'✓ ':'  ')+'Line jumps: off',()=>{opts().jump='none';commit()}],[()=>(opts().round!==false?'✓ ':'  ')+'Rounded corners',()=>{opts().round=opts().round===false;commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],'-',
   [()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],'-',
   ['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],'-',['LED wall calculator…',ledWall],['Import products…',importDlg],['Duplicate selection',duplicate,'Ctrl+D'],['Keyboard shortcuts',shortcuts,'?']]};
@@ -681,7 +704,7 @@ document.addEventListener('keyup',e=>{if(e.key===' '){space=false;svg.style.curs
 // ---------- boot ----------
 let loaded=null;try{loaded=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!loaded){try{const old=JSON.parse(localStorage.getItem('gearconnect.v1')||'null');if(old&&Array.isArray(old.devices))loaded=migrateV1(old)}catch(e){}}
-if(loaded&&loaded.sheets&&loaded.sheets.length){S=loaded;S.custom=S.custom||[];S.cur=Math.min(S.cur||0,S.sheets.length-1)}else sample();
+if(loaded&&loaded.sheets&&loaded.sheets.length){S=fixMains(loaded);S.custom=S.custom||[];S.cur=Math.min(S.cur||0,S.sheets.length-1)}else sample();
 if(innerWidth<760)document.getElementById('tblock').classList.add('hide');
 snapStr=JSON.stringify(S);renderLib();render();requestAnimationFrame(fit);
 }

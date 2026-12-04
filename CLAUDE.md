@@ -5,7 +5,8 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Device templates are `TPL_SRC` rows: `[category, name, model, 'L:PORT x4:type;R:OUT:type', watts]`; `L` is the input side, `R` the output side. `parsePorts` expands them.
 - Port sides are `L`/`R` (in/out) and `BI`/`BO` (bottom in/out); `dirOf()` gives the direction. `port.hidden` hides a connector on one device only.
 - Cable drawing, line jumps and overlap labels are in `sheetMarkup()`; adapters in `ADAPT` / `insertAdapter()`; path trace in `buildGraph()` / `startTrace()`; PDF export in `buildPDF()`.
-- `cable.adj` ({x} or {y}) overrides the cable's middle channel in `route()`; `autoArrange()` sets it per cable.
+- `cable.via` (waypoints `{x,y,h}`, plus `vend`) holds a hand-routed cable, built by `routeOf()`; `cable.adj` ({x} or {y}) overrides the automatic middle channel in `route()` and is what `autoArrange()` sets per cable.
+- The power input port is named `PWR` (older projects said `MAINS`; `fixMains()` renames on load).
 - Signal types, colors and cable-number prefixes live in `TYPES`; `BIDIR` lists signals that may cable from either side.
 - Connection rules are in `check()`; cable numbering in `nextNo()` / `renumber()`.
 - State is saved to localStorage under `gearconnect.v2`; project files are the same JSON. `migrateV1()` converts the first prototype's `gearconnect.v1` data.
