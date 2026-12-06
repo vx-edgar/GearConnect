@@ -334,24 +334,28 @@ function simplifyRoute(c){if(!c.via)return;let Q=qOf(c),ch=true;
 // Redistribute: cables that run on top of each other along the same line are spread into evenly spaced parallel lanes (GAP px apart).
 // Port stubs can't move, so a segment touching one stays put and the others fan out beside it.
 function overlapSet(c,cs){const segs=k=>{const Q=qOf(k),o=[];for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;o.push({v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x)})}return o},mine=segs(c);
- return cs.filter(k=>k===c||segs(k).some(s=>mine.some(m=>m.v===s.v&&m.pos===s.pos&&Math.min(m.hi,s.hi)-Math.max(m.lo,s.lo)>0)))}
+ return cs.filter(k=>k===c||segs(k).some(s=>mine.some(m=>m.v===s.v&&Math.abs(m.pos-s.pos)<LANE&&Math.min(m.hi,s.hi)-Math.max(m.lo,s.lo)>0)))}
 function redistribute(cs,GAP=12){const Qs=cs.map(qOf),segs=[];
  Qs.forEach((Q,ci)=>{for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;segs.push({ci,i,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:Q.length>2,key:v?(Q[i-1]?Q[i-1].x:p.x)+(Q[i+2]?Q[i+2].x:q.x):(Q[i-1]?Q[i-1].y:p.y)+(Q[i+2]?Q[i+2].y:q.y)})}});
+ // each cable's two port stubs are fixed obstacles: moved lines keep clear of them
+ cs.forEach((c,ci)=>{const Q=Qs[ci],e=endsOf(c);[[e[0],Q[0]],[e[1],Q[Q.length-1]]].forEach(([p,q])=>{const v=p.x===q.x;segs.push({ci,i:-1,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:false,key:0})})});
  const par=segs.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
- segs.forEach((s,i)=>segs.forEach((t,j)=>{if(j>i&&s.ci!==t.ci&&s.v===t.v&&s.pos===t.pos&&Math.min(s.hi,t.hi)-Math.max(s.lo,t.lo)>0)par[find(i)]=find(j)}));
+ segs.forEach((s,i)=>segs.forEach((t,j)=>{if(j>i&&s.ci!==t.ci&&s.v===t.v&&Math.abs(s.pos-t.pos)<GAP&&Math.min(s.hi,t.hi)-Math.max(s.lo,t.lo)>0)par[find(i)]=find(j)}));
  const groups={};segs.forEach((s,i)=>(groups[find(i)]=groups[find(i)]||[]).push(s));let moved=0;const touched=new Set(),ins=Qs.map(()=>({}));
  Object.values(groups).filter(g=>new Set(g.map(s=>s.ci)).size>1).forEach(g=>{const fixed=g.filter(s=>!s.mov),mv=g.filter(s=>s.mov).sort((x,y)=>x.key-y.key);if(!mv.length)return;
-  const n=mv.length+(fixed.length?1:0),first=-(n-1)/2;let slot=0;
-  mv.forEach(s=>{if(fixed.length&&slot===Math.floor(n/2))slot++;const off=Math.round((first+slot)*GAP);slot++;
-   const Q=Qs[s.ci],last=Q.length-1;if(off){const f=s.i===0,e=s.i+1===last,A=Q[0],B=Q[last];
+  const n=mv.length+(fixed.length?1:0),first=fixed.length?-Math.floor(n/2):-(n-1)/2;let slot=0;const base=fixed.length?fixed[0].pos:Math.round(g.reduce((t,x)=>t+x.pos,0)/g.length);
+  mv.forEach(s=>{if(fixed.length&&slot===Math.floor(n/2))slot++;const off=Math.round(base+(first+slot)*GAP)-s.pos;slot++;
+   const Q=Qs[s.ci],last=Q.length-1;if(off){const f=s.i===0,e=s.i+1===last,A={...Q[0]},B={...Q[last]};
     const c=s.v?'x':'y',at=P=>({x:P.x+(s.v?off:0),y:P.y+(s.v?0:off)});if(!f)Q[s.i][c]+=off;if(!e)Q[s.i+1][c]+=off;
     // a segment that touches a port stub can't slide itself, so it steps sideways right at the stub end
     if(e)ins[s.ci].e=at(B);if(f)ins[s.ci].f=at(A)}moved+=off?1:0;touched.add(s.ci)})});
  touched.forEach(k=>{const Q=Qs[k],o=ins[k];if(o.e)Q.splice(Q.length-1,0,o.e);if(o.f)Q.splice(1,0,o.f)});
  cs.forEach((c,k)=>touched.has(k)&&setQ(c,Qs[k]));return moved}
-function redistributeCmd(set){const all=sheet().cables;let cs=set.length>1?set:overlapSet(set[0],all),n=0;
+const LANE=6; // px between spread parallel lines
+function spread(cs,all=sheet().cables){let n=0;
  // a spread line can land on a neighbour that wasn't part of the set, so pull in whatever it now touches and go again
- for(let i=0;i<6;i++){const k=redistribute(cs),ext=new Set(cs);n+=k;cs.forEach(c=>overlapSet(c,all).forEach(o=>ext.add(o)));if(!k&&ext.size===cs.length)break;cs=[...ext]}commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'Nothing to spread: these lines don\'t overlap, or they overlap only beside a shared connector')}
+ for(let i=0;i<6;i++){const k=redistribute(cs,LANE),ext=new Set(cs);n+=k;cs.forEach(c=>overlapSet(c,all).forEach(o=>ext.add(o)));if(!k&&ext.size===cs.length)break;cs=[...ext]}return{n,cs}}
+function redistributeCmd(set){const all=sheet().cables,{n,cs}=spread(set.length>1?set:overlapSet(set[0],all),all);commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'Nothing to spread: these lines don\'t overlap, or they overlap only beside a shared connector')}
 function cableMenu(x,y,cs){closeMenu();const one=cs.length===1,c=cs[0],items=[
  [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
  ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
@@ -660,7 +664,7 @@ function autoArrange(){const sh=sheet();if(!sh.devices.length)return;const dv=id
  sh.cables.forEach(c=>{delete c.adj;delete c.via;delete c.vend});
  cols.forEach((l,i)=>{const cs=sh.cables.filter(c=>inFlow.has(nd(c.a.d))&&inFlow.has(nd(c.b.d))&&L[nd(c.a.d)]===i&&L[nd(c.b.d)]>i).map(c=>({c,sy:portPos(dv(c.a.d),c.a.p).y,dy:portPos(dv(c.b.d),c.b.p).y}));
   cs.sort((p,q)=>p.dy-q.dy||p.sy-q.sy).forEach((o,k)=>{o.c.adj={x:Math.round(colX[i]+colW[i]+24+(k+.5)*(gapW[i]-48)/cs.length)}})});
- commit();fit();toast('Symbols arranged left to right by signal flow. Drag a selected cable\'s square handle to reroute it; Ctrl+Z undoes the arrangement.')}
+ spread(sh.cables,sh.cables);commit();fit();toast('Symbols arranged left to right by signal flow, overlapping cables separated by '+LANE+'px. Drag a selected cable\'s square handle to reroute it; Ctrl+Z undoes the arrangement.')}
 
 // ---------- hide / show connectors on the plan ----------
 function setUnused(hide){const sh=sheet(),ids=new Set([...sel].filter(k=>k.startsWith('d:')).map(k=>k.slice(2))),devs=sh.devices.filter(d=>!ids.size||ids.has(d.id));
