@@ -653,7 +653,7 @@ svg.addEventListener('pointerdown',e=>{
   lastTap={key,t:now};svg.setPointerCapture(e.pointerId);drag={k:'wp',c,i:+wi,moved:false};return}
  if(e.button===1)e.preventDefault();
  svg.setPointerCapture(e.pointerId);
- if(e.button===1||space||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
+ if(e.button===1||space||(handMode&&e.button===0)||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
  if(placing&&e.button===0){drag={k:'place',p,sx:e.clientX,sy:e.clientY,moved:false};return}
  if(portEl){const [d,pp]=portEl.dataset.port.split('/');if(pending){const f=pending;pending=null;wiring=null;connect(f,{d,p:pp});render();return}drag={k:'wire',from:{d,p:pp},sx:e.clientX,sy:e.clientY};wiring=drag.from;render();return}
  if(pending){pending=null;wiring=null;render()}
@@ -1082,14 +1082,15 @@ function layoutFloat(){const t=document.getElementById('tools'),sh=document.getE
 addEventListener('resize',layoutFloat);if(window.ResizeObserver)new ResizeObserver(layoutFloat).observe(document.querySelector('header'));
 function updateAlignBar(){const b=document.getElementById('alignbar'),n=movables().length,g=groupables();b.hidden=g.length<2&&!g.some(o=>o.grp);b.querySelectorAll('[data-al]').forEach(x=>{const k=x.dataset.al;x.disabled=(k==='dh'||k==='dv')?n<3:k==='g'?g.length<2:k==='u'?!g.some(o=>o.grp):n<2})}
 // ---------- draw tool bar (collapsible) ----------
-let placing=null;
+let placing=null,handMode=false;
+function setHand(on){handMode=on;svg.style.cursor=on?'grab':'';document.querySelectorAll('#tools button[data-tool]').forEach(b=>{if(b.dataset.tool==='pan')b.classList.toggle('on',on);else if(on)b.classList.remove('on')})}
 const I=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
-const TOOLS=[['select','Select (Esc)',I('<path d="M6 3l11 8-5 1.4 3 6-2.4 1.2-3-6L6 17z"/>'),()=>armTool(null)],'-',
+const TOOLS=[['select','Select (Esc)',I('<path d="M6 3l11 8-5 1.4 3 6-2.4 1.2-3-6L6 17z"/>'),()=>armTool(null)],['pan','Pan (hand): drag to move the view. Space+drag or middle mouse also pans',I('<path d="M8 12V6.5a1.5 1.5 0 013 0V11m0-5.5v-1a1.5 1.5 0 013 0V11m0-4.5a1.5 1.5 0 013 0V13m0-4a1.5 1.5 0 013 0v5c0 3.5-2.5 6-6 6h-1.5c-2.2 0-3.6-.9-5-2.7L4.7 14.5a1.5 1.5 0 012.3-1.9L8 14"/>'),()=>{const w=handMode;armTool(null);setHand(!w)}],'-',
  ['image','Image…',I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'),pickImage],
  ['rect','Rectangle',I('<rect x="4" y="6" width="16" height="12" rx="2"/>'),'rect'],['ellipse','Ellipse',I('<ellipse cx="12" cy="12" rx="8" ry="6"/>'),'ellipse'],['triangle','Triangle',I('<path d="M12 5l8 14H4z"/>'),'triangle'],['line','Line',I('<path d="M5 19L19 5"/>'),'line'],'-',
  ['fc_process','Flowchart: process',I('<rect x="4" y="7" width="16" height="10" rx="1.5"/>'),'fc_process'],['fc_decision','Flowchart: decision',I('<path d="M12 4l8 8-8 8-8-8z"/>'),'fc_decision'],['fc_term','Flowchart: start / end',I('<rect x="3" y="8" width="18" height="8" rx="4"/>'),'fc_term'],['fc_data','Flowchart: data',I('<path d="M8 7h13l-3 10H5z"/>'),'fc_data'],['fc_doc','Flowchart: document',I('<path d="M5 5h14v11c-3-2-5 2-7 0s-5-2-7 0z"/>'),'fc_doc'],'-',
  ['sticky','Sticky note (pick a colour)',I('<path d="M5 5h14v10l-4 4H5z" fill="#ffe66d" stroke="currentColor"/><path d="M19 15h-4v4"/>'),null],['callout','Callout',I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/>'),'callout']];
-function armTool(type,fill,btn){placing=type?{type,fill}:null;document.body.classList.toggle('placing',!!placing);document.querySelectorAll('#tools button[data-tool]').forEach(b=>b.classList.toggle('on',!!placing&&b===btn));if(placing)toast('Click or drag on the sheet to place it. Hold Shift to keep the tool. Esc cancels.')}
+function armTool(type,fill,btn){if(handMode)setHand(false);placing=type?{type,fill}:null;document.body.classList.toggle('placing',!!placing);document.querySelectorAll('#tools button[data-tool]').forEach(b=>b.classList.toggle('on',!!placing&&b===btn));if(placing)toast('Click or drag on the sheet to place it. Hold Shift to keep the tool. Esc cancels.')}
 function buildTools(){const el=document.getElementById('tools');
  el.innerHTML=`<button class="tc" id="toolsTog" title="Collapse or expand the tool bar" aria-label="Collapse tool bar">${I('<path d="M6 15l6-6 6 6"/>')}</button>`+TOOLS.map(t=>t==='-'?'<hr>':`<button data-tool="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${t[2]}</button>`).join('');
  el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='toolsTog'){el.classList.toggle('min');try{localStorage.setItem('gearconnect.tools',el.classList.contains('min')?'0':'1')}catch(e){}b.title=el.classList.contains('min')?'Show the tool bar':'Collapse the tool bar';return}
