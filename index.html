@@ -189,8 +189,6 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
   <button class="b" id="zOut">−</button><span id="zoomv">100%</span><button class="b" id="zIn">+</button>
   <button class="b" id="fitBtn" title="Fit to sheet (F)">Fit</button>
   <span class="sep"></span>
-  <button class="b" id="zoneBtn">+ Zone</button>
-  <button class="b" id="noteBtn">+ Note</button>
   <button class="b" id="arrBtn" title="Auto-arrange symbols">Arrange</button>
   <button class="b" data-menu="tools">Tools ▾</button>
   <button class="b" id="legendBtn">Legend</button>
@@ -1114,8 +1112,8 @@ function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'
 const on=(id,f)=>document.getElementById(id).addEventListener('click',f);
 on('libSetBtn',libSettings);on('themeBtn',toggleTheme);themeBtn();on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('arrBtn',autoArrange);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);on('importBtn',importDlg);
 on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/2)});on('zOut',()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.2,r.width/2,r.height/2)});
-on('zoneBtn',()=>{const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()});
-on('noteBtn',()=>{const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()});
+function addZone(){const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()}
+function addNote(){const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()}
 on('legendBtn',()=>{const l=document.getElementById('legend');l.hidden=!l.hidden;document.getElementById('legendBtn').classList.toggle('on',!l.hidden)});
 const libToggle=()=>{if(innerWidth<761){document.getElementById('aside').classList.toggle('open');return}const m=document.body.classList.toggle('libmin');try{localStorage.setItem('gearconnect.libmin',m?'1':'0')}catch(e){}document.getElementById('libbtn').title=m?'Show the symbol library':'Collapse the symbol library';requestAnimationFrame(()=>{render()})};
 on('libbtn',libToggle);document.getElementById('libhide').onclick=libToggle;try{if(localStorage.getItem('gearconnect.libmin')==='1')document.body.classList.add('libmin')}catch(e){}
@@ -1271,7 +1269,7 @@ const TOOLS=[['select','Select (Esc)',I('<path d="M6 3l11 8-5 1.4 3 6-2.4 1.2-3-
  ['image','Image…',I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'),pickImage],
  ['rect','Rectangle',I('<rect x="4" y="6" width="16" height="12" rx="2"/>'),'rect'],['ellipse','Ellipse',I('<ellipse cx="12" cy="12" rx="8" ry="6"/>'),'ellipse'],['triangle','Triangle',I('<path d="M12 5l8 14H4z"/>'),'triangle'],['line','Line',I('<path d="M5 19L19 5"/>'),'line'],'-',
  ['fc_process','Flowchart: process',I('<rect x="4" y="7" width="16" height="10" rx="1.5"/>'),'fc_process'],['fc_decision','Flowchart: decision',I('<path d="M12 4l8 8-8 8-8-8z"/>'),'fc_decision'],['fc_term','Flowchart: start / end',I('<rect x="3" y="8" width="18" height="8" rx="4"/>'),'fc_term'],['fc_data','Flowchart: data',I('<path d="M8 7h13l-3 10H5z"/>'),'fc_data'],['fc_doc','Flowchart: document',I('<path d="M5 5h14v11c-3-2-5 2-7 0s-5-2-7 0z"/>'),'fc_doc'],'-',
- ['sticky','Sticky note (pick a colour)',I('<path d="M5 5h14v10l-4 4H5z" fill="#ffe66d" stroke="currentColor"/><path d="M19 15h-4v4"/>'),null],['callout','Callout',I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/>'),'callout']];
+ ['sticky','Sticky note (pick a colour)',I('<path d="M5 5h14v10l-4 4H5z" fill="#ffe66d" stroke="currentColor"/><path d="M19 15h-4v4"/>'),null],['callout','Callout',I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/>'),'callout'],'-',['zone','Add zone',I('<rect x="4" y="5" width="16" height="14" rx="2" stroke-dasharray="3 2"/><path d="M4 9h6"/>'),addZone],['note','Add note',I('<path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h4"/>'),addNote]];
 function armTool(type,fill,btn){if(handMode)setHand(false);placing=type?{type,fill}:null;document.body.classList.toggle('placing',!!placing);document.querySelectorAll('#tools button[data-tool]').forEach(b=>b.classList.toggle('on',!!placing&&b===btn));if(placing)toast('Click or drag on the sheet to place it. Hold Shift to keep the tool. Esc cancels.')}
 function buildTools(){const el=document.getElementById('tools');
  el.innerHTML=`<button class="tc" id="toolsTog" title="Collapse or expand the tool bar" aria-label="Collapse tool bar">${I('<path d="M6 15l6-6 6 6"/>')}</button>`+TOOLS.map(t=>t==='-'?'<hr>':`<button data-tool="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${t[2]}</button>`).join('');
