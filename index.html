@@ -13,7 +13,7 @@
    COLOUR white drafting paper, near-black ink, cable colours by signal type, one blue for selection
    TYPE JetBrains Mono throughout, 800 for the wordmark and device names
    LAYOUT laptop: toolbar, library left, canvas right, status bar; phone: library becomes a drawer */
-:root{color-scheme:light dark;--paper:light-dark(#fdfdfc,#232323);--grid:light-dark(#edf1f3,#2a2a2a);--grid2:light-dark(#dbe3e8,#343434);--ink:light-dark(#11181c,#e6e6e6);--mute:light-dark(#5d6b73,#a8a8a8);--line:light-dark(#cdd6db,#4a4a4a);--panel:light-dark(#ffffff,#2b2b2b);--panel2:light-dark(#f4f6f7,#333333);--head:light-dark(#eef1f3,#3a3a3a);--sel:light-dark(#0a62ff,#4b8dff);--warn:light-dark(#d4380d,#ff7a50);--zone:light-dark(#0a62ff,#a8a8a8);--note:light-dark(#fff6c9,#3a3515)}
+:root{color-scheme:light dark;--paper:light-dark(#f6f7f9,#232323);--grid:light-dark(#edf1f3,#2a2a2a);--grid2:light-dark(#dbe3e8,#343434);--ink:light-dark(#1c2430,#e6e6e6);--mute:light-dark(#5d6b73,#a8a8a8);--line:light-dark(#e1e5ea,#4a4a4a);--panel:light-dark(#ffffff,#2b2b2b);--panel2:light-dark(#f0f3f6,#333333);--head:light-dark(#eef1f3,#3a3a3a);--sel:light-dark(#3b6cff,#5b86ff);--warn:light-dark(#d4380d,#ff7a50);--zone:light-dark(#0a62ff,#a8a8a8);--note:light-dark(#fff6c9,#3a3515)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -66,6 +66,17 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 #legend{position:absolute;left:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:11px}
 #legend svg{width:42px;height:8px}
 [hidden]{display:none!important}
+/* Soft modern look: rounded pill controls, quiet borders, system sans for the chrome (drawing text stays monospace). */
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}svg text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+header{padding:10px 16px;gap:8px;box-shadow:0 1px 0 var(--line);border-bottom:0}
+.b{border-radius:999px;padding:6px 14px;border-color:transparent;background:var(--panel2)}.b:hover{background:var(--head)}
+.b.pri,.b.on{background:var(--sel);border-color:var(--sel);color:#fff}
+aside{border-right:0;box-shadow:1px 0 0 var(--line)}
+.item{border-radius:8px;margin:1px 8px;padding:6px 10px 6px 20px}
+#search{border-radius:10px;background:var(--panel2);border-color:transparent}
+.tab{border-radius:999px;border:0;margin:6px 2px 0;padding:5px 14px;background:var(--panel2)}.tab.on{background:var(--ink);color:var(--paper);box-shadow:none}
+#tblock{border-radius:10px;border-width:1px}#legend{border-radius:10px}
+.libfoot .b{border-radius:10px}
 /* View option: floating panels (Tools). The library and toolbar float as cards over a full-width canvas. */
 @media(min-width:760px){
 body.float #app{position:relative;grid-template-rows:1fr auto}
