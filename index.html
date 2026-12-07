@@ -74,8 +74,10 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 #tblock .revbtn{border:1px solid var(--line);background:none;color:var(--mute);border-radius:6px;cursor:pointer;font-size:11px;padding:0 5px;flex:none}#tblock .revbtn:hover{color:var(--ink)}
 #tblock .min{position:absolute;right:-1px;top:-20px;border:1px solid var(--line);background:var(--panel);font-size:10px;padding:1px 6px;cursor:pointer}
 #tblock.hide>div{display:none}#tblock.hide{width:auto;border:0;background:none}
-#legend{position:absolute;left:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:11px}
+#legend{position:absolute;right:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:11px}
 #legend svg{width:42px;height:8px}
+#legend .min{grid-column:1/-1;position:absolute;right:-1px;top:-20px;border:1px solid var(--line);background:var(--panel);font-size:10px;padding:1px 6px;cursor:pointer;color:var(--mute)}
+#legend.hide{display:block;border:0;background:none;padding:0}#legend.hide>:not(.min){display:none}#legend.hide .min{position:static;display:inline-block}
 [hidden]{display:none!important}
 /* Soft modern look: rounded pill controls, quiet borders, system sans for the chrome (drawing text stays monospace). */
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}svg text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
@@ -192,7 +194,6 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
   <span class="sep"></span>
   <button class="b" id="arrBtn" title="Auto-arrange symbols">Arrange</button>
   <button class="b" data-menu="tools">Tools ▾</button>
-  <button class="b" id="legendBtn">Legend</button>
   <button class="b" id="defBtn" title="Default IP range and looks for new projects">Defaults</button>
   <button class="b" id="themeBtn" aria-label="Switch between light and dark mode"></button>
   <input id="pname" aria-label="Project name" value="">
@@ -216,7 +217,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
     <nav id="tools" aria-label="Draw tools"></nav>
     <div id="alignbar" hidden role="toolbar" aria-label="Align and group"></div>
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div id="legend" hidden></div>
+    <div id="legend" class="hide"></div>
     <div id="tblock">
       <span class="min" id="tbMin">title block</span>
       <div class="full"><label>Project</label><input id="tb_project"></div>
@@ -593,7 +594,7 @@ function itemMenu(x,y,key){const it=sheet().items.find(o=>'i:'+o.id===key);if(!s
  popMenu(x,y,[['Bring to Front',()=>layer('front')],['Bring Forward',()=>layer('forward')],['Send Backward',()=>layer('backward')],['Send to Back',()=>layer('back')],'-',[it.locked?'Unlock':'Lock',()=>lockItems(key)],['Edit…',()=>itemDialog(it)],...(it.type==='line'?[]:[['Connectors…',()=>itemDialog(it,true)]]),['Select similar symbols',()=>selSimilarItems(it,'sym')],['Select similar category',()=>selSimilarItems(it,'cat')],'-',['Duplicate',duplicate],['Delete',()=>removeKeys([...sel])]],240)}
 function sheetMarkup(sh,forExport){
  const used=usedMap(sh),si=S.sheets.indexOf(sh);let z='',cab='',dev='',nt='';const W0=!forExport&&wiring,tr=!forExport&&trace;
- sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id),lk=o.locked!==false;z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<g data-lock="${o.id}" transform="translate(${o.x+o.w-26} ${o.y+5})" style="cursor:pointer"><title>${lk?'Locked: symbols inside move with this zone. Click to unlock.':'Unlocked: the zone moves on its own. Click to lock.'}</title><rect x="-4" y="-4" width="22" height="22" fill="transparent"/><rect x="1" y="6" width="12" height="8" rx="1" fill="var(--zone)"/><path d="M3 6V4a4 4 0 0 1 8 0${lk?'v2':''}" fill="none" stroke="var(--zone)" stroke-width="1.6" transform="${lk?'':'translate(0 -3)'}"/></g>${o.pin?'':`<rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}`}${!forExport&&o.pin?lockBadge('z:'+o.id,o.x+o.w-44,o.y+5):''}</g>`});
+ sh.zones.forEach(o=>{const s=!forExport&&sel.has('z:'+o.id),lk=o.locked!==false;z+=`<g data-sel="z:${o.id}" class="zone"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="var(--zone)" fill-opacity=".05" stroke="${s?'var(--sel)':'var(--zone)'}" stroke-opacity="${s?1:.55}" stroke-dasharray="7 4" stroke-width="${s?2:1.2}"/><text x="${o.x+8}" y="${o.y+15}" font-size="11" font-weight="700" fill="var(--zone)">${esc(o.label)}</text>${forExport?'':`<g data-lock="${o.id}" transform="translate(${o.x+o.w-26} ${o.y+7})" style="cursor:pointer"><title>${lk?'Linked: dragging the zone moves everything inside it. Click to unlink.':'Unlinked: the zone moves on its own. Click to link.'}</title><rect x="-4" y="-4" width="22" height="20" fill="transparent"/><rect x="${lk?0:-1}" y="2" width="8" height="6" rx="3" fill="none" stroke="var(--zone)" stroke-width="1.5" ${lk?'':'stroke-dasharray="2 1.5"'}/><rect x="${lk?6:7}" y="2" width="8" height="6" rx="3" fill="none" stroke="var(--zone)" stroke-width="1.5" ${lk?'':'stroke-dasharray="2 1.5"'}/></g><g data-klock="z:${o.id}" transform="translate(${o.x+o.w-50} ${o.y+5})" style="cursor:pointer"><title>${o.pin?'Locked: this zone cannot be moved. Click to unlock.':'Unlocked. Click to lock the zone so it cannot be moved.'}</title><rect x="-4" y="-4" width="22" height="22" fill="transparent"/><rect x="1" y="6" width="12" height="8" rx="1" fill="${o.pin?'var(--zone)':'none'}" stroke="var(--zone)" stroke-width="1.2"/><path d="M3 6V4a4 4 0 0 1 8 0${o.pin?'v2':''}" fill="none" stroke="var(--zone)" stroke-width="1.6" transform="${o.pin?'':'translate(0 -3)'}"/></g>${o.pin?'':`<rect data-handle="${o.id}" x="${o.x+o.w-9}" y="${o.y+o.h-9}" width="10" height="10" fill="var(--panel)" stroke="var(--zone)" style="cursor:nwse-resize"/>`}`}</g>`});
  const cabs=[];sh.cables.forEach(c=>{const da=devById(c.a.d,sh),db=devById(c.b.d,sh);if(!da||!db)return;const a=portPos(da,c.a.p),b=portPos(db,c.b.p);cabs.push({c,a,b,...routeOf(c,a,b)})});
  const SH=[],SV=[];cabs.forEach((k,ci)=>{k.ci=ci;for(let i=1;i<k.pts.length;i++){const p=k.pts[i-1],q=k.pts[i];if(p.y===q.y&&p.x!==q.x)SH.push({ci,y:p.y,lo:Math.min(p.x,q.x),hi:Math.max(p.x,q.x)});else if(p.x===q.x&&p.y!==q.y)SV.push({ci,x:p.x,lo:Math.min(p.y,q.y),hi:Math.max(p.y,q.y)})}});
  const jm=opts().jump,JR=4;
@@ -690,7 +691,7 @@ const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 svg.addEventListener('pointerdown',e=>{
  closeMenu();const t=e.target,p=toWorld(e),portEl=t.closest('[data-port]'),handle=t.closest('[data-handle]'),obj=t.closest('[data-sel]');
  const kl=t.closest('[data-klock]');if(kl&&e.button===0){lockItems(kl.dataset.klock);return}const dl=t.closest('[data-dlock]');if(dl&&e.button===0){const d=sheet().devices.find(o=>o.id===dl.dataset.dlock);if(d.locked)delete d.locked;else d.locked=true;commit();toast(d.locked?'Symbol locked: Arrange and dragging leave it alone':'Symbol unlocked');return}
- const lockEl=t.closest('[data-lock]');if(lockEl&&e.button===0){const z=sheet().zones.find(o=>o.id===lockEl.dataset.lock);z.locked=z.locked===false;commit();toast(z.locked!==false?'Zone locked: symbols inside move with it':'Zone unlocked: it moves on its own');return}
+ const lockEl=t.closest('[data-lock]');if(lockEl&&e.button===0){const z=sheet().zones.find(o=>o.id===lockEl.dataset.lock);z.locked=z.locked===false;commit();toast(z.locked!==false?'Zone linked: symbols inside move with it':'Zone unlinked: it moves on its own');return}
  const lblEl=t.closest('[data-clbl]');if(lblEl&&e.button===0){const c=sheet().cables.find(x=>x.id===lblEl.dataset.clbl),key='c:'+c.id,now=Date.now();if(lastTap.key===key+'L'&&now-lastTap.t<400){lastTap={};editCable(c);return}lastTap={key:key+'L',t:now};if(!e.shiftKey)sel.clear();sel.add(key);svg.setPointerCapture(e.pointerId);drag={k:'lbl',c,moved:false,sx:e.clientX,sy:e.clientY};render();return}
  const tailEl=t.closest('[data-tail]');if(tailEl&&e.button===0){const it=sheet().items.find(o=>o.id===tailEl.dataset.tail);svg.setPointerCapture(e.pointerId);drag={k:'tail',it,moved:false};return}
  const lkEl=t.closest('[data-lk]');if(lkEl&&e.button===0){const [li,ls]=lkEl.dataset.lk.split(':');svg.setPointerCapture(e.pointerId);drag={k:'link',from:{i:li,s:ls},sx:e.clientX,sy:e.clientY,moved:false};return}
@@ -839,7 +840,8 @@ function applyStyle(){if(!DEFC.sources){Object.entries(CATS).forEach(([k,c])=>DE
  Object.keys(CATS).forEach(k=>{CATS[k][1]=cs[k]||DEFC[k]});
  Object.keys(TYPES).forEach(k=>{const t=TYPES[k],o=ts[k]||{};t.c=o.c||DEFT[k].c;t.o=!!o.c;t.d=o.d!==undefined?o.d:DEFT[k].d;t.w=o.w||1})}
 const catColor=name=>(Object.values(CATS).find(c=>c[0]===name)||CATS.custom)[1];
-function renderLegend(){document.getElementById('legend').innerHTML=Object.entries(TYPES).map(([k,t])=>`<svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="${2*(t.w||1)}" stroke-dasharray="${t.d}"/></svg><span>${t.n} <span style="color:var(--mute)">${t.p}###</span></span>`).join('')+'<button class="b" id="lgEdit" style="grid-column:1/-1;margin-top:4px">Colors &amp; lines…</button>';document.getElementById('lgEdit').onclick=styleDlg}
+function placeLegend(){const l=document.getElementById('legend'),t=document.getElementById('tblock');l.style.bottom=(t.offsetHeight+(t.classList.contains('hide')?12:34))+'px'}
+function renderLegend(){document.getElementById('legend').innerHTML='<span class="min" data-lgmin>legend</span>'+Object.entries(TYPES).map(([k,t])=>`<svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="${2*(t.w||1)}" stroke-dasharray="${t.d}"/></svg><span>${t.n} <span style="color:var(--mute)">${t.p}###</span></span>`).join('')+'<button class="b" id="lgEdit" style="grid-column:1/-1;margin-top:4px">Colors &amp; lines…</button>';document.getElementById('lgEdit').onclick=styleDlg;placeLegend()}
 const LINES=[['','Solid'],['6 3','Dashed'],['12 4','Long dash'],['1.5 3','Dotted'],['8 3 2 3','Dash-dot'],['2 2','Fine dots']];
 function styleDlg(){const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#8c96a3',cssc=k=>k==='hdmi'&&!TYPES.hdmi.o?getComputedStyle(document.documentElement).getPropertyValue('--ink').trim():TYPES[k].c;
  const dashOpts=cur=>LINES.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')+(LINES.some(l=>l[0]===cur)?'':`<option value="${cur}" selected>Default</option>`);
@@ -1129,10 +1131,10 @@ on('libSetBtn',libSettings);on('themeBtn',toggleTheme);themeBtn();on('undoBtn',u
 on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/2)});on('zOut',()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.2,r.width/2,r.height/2)});
 function addZone(){const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()}
 function addNote(){const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()}
-on('legendBtn',()=>{const l=document.getElementById('legend');l.hidden=!l.hidden;document.getElementById('legendBtn').classList.toggle('on',!l.hidden)});
+
 const libToggle=()=>{if(innerWidth<761){document.getElementById('aside').classList.toggle('open');return}const m=document.body.classList.toggle('libmin');try{localStorage.setItem('gearconnect.libmin',m?'1':'0')}catch(e){}document.getElementById('libbtn').title=m?'Show the symbol library':'Collapse the symbol library';requestAnimationFrame(()=>{render()})};
 on('libbtn',libToggle);document.getElementById('libhide').onclick=libToggle;try{if(localStorage.getItem('gearconnect.libmin')==='1')document.body.classList.add('libmin')}catch(e){}
-on('tbMin',()=>document.getElementById('tblock').classList.toggle('hide'));
+on('tbMin',()=>{document.getElementById('tblock').classList.toggle('hide');placeLegend()});document.getElementById('legend').addEventListener('click',e=>{if(e.target.closest('[data-lgmin]')){document.getElementById('legend').classList.toggle('hide');placeLegend()}});new ResizeObserver(placeLegend).observe(document.getElementById('tblock'));
 renderLegend();
 function renameSheet(i){const t=document.querySelector(`#sheets [data-tab="${i}"]`);if(!t)return;const s=S.sheets[i],inp=document.createElement('input');inp.value=s.name;inp.setAttribute('aria-label','Sheet name');inp.style.cssText='width:'+Math.max(90,s.name.length*8+24)+'px;font:inherit;padding:0 4px';t.innerHTML='';t.appendChild(inp);inp.focus();inp.select();let done=false;const end=ok=>{if(done)return;done=true;if(ok&&inp.value.trim()&&inp.value.trim()!==s.name){s.name=inp.value.trim();commit()}else renderTabs()};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(true);else if(e.key==='Escape')end(false)};inp.onblur=()=>end(true);inp.onclick=e=>e.stopPropagation()}
 document.getElementById('sheets').addEventListener('contextmenu',e=>{const t=e.target.closest('[data-tab]');if(!t||t.dataset.tab==='add')return;e.preventDefault();const i=+t.dataset.tab;popMenu(e.clientX,e.clientY,[['Rename sheet',()=>setTimeout(()=>renameSheet(i),0)],['Sheet settings…',()=>sheetDialog(i)]],90)});

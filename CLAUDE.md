@@ -54,3 +54,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - New project flow: `newProject` opens `projectDlg()` (Project, Client, Drawn by, Revision, Date) with Skip / Start planning; it only writes S.project and commits.
 - Project `location` (title block row, Project details dialog) is also printed in exports with Client (`exportSVG` title block grew to 4 rows, tbh=112).
 - Revisions carry a `time` (HH:MM, local, filled when a new revision row is added, editable) next to `date`.
+- Zone controls: padlock (`z.pin`, cannot be moved) and a two-link chain icon (`z.locked !== false`, "linked": dragging carries the contents); `data-klock` / `data-lock`. Legend: no top-bar button; `#legend` starts collapsed (`.hide`) with a small "legend" tab (`data-lgmin`), sits bottom-right above the title block (`placeLegend()` follows its height).
