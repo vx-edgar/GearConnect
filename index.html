@@ -762,6 +762,8 @@ function wireForm(m,d){const tb=m.querySelector('#prows'),init=tb.innerHTML,with
   else if(k==='del'){const keep=S2.filter(r=>r.querySelector('[data-f=show]')&&r.querySelector('[data-f=show]').disabled);S2.filter(r=>!keep.includes(r)).forEach(r=>r.remove());if(keep.length)toast(keep.length+' connector'+(keep.length>1?'s have':' has')+' a cable, so '+(keep.length>1?'they were':'it was')+' kept. Delete the cable first.')}
   upd()},setAll=(k,v)=>{selR().forEach(r=>{r.querySelector('[data-f='+k+']').value=v})};
  pb.addEventListener('click',e=>{const k=e.target.dataset.pb;if(!k||e.target.tagName==='SELECT')return;act(k)});
+ tb.addEventListener('change',e=>{const f=e.target.dataset.f,tr=e.target.closest('tr');if(!tr||!tr.classList.contains('psel')||selR().length<2)return;
+  if(f==='type'||f==='side')setAll(f,e.target.value);else if(f==='show')selR().forEach(r=>{const c=r.querySelector('[data-f=show]');if(c&&!c.disabled)c.checked=e.target.checked})});
  tb.addEventListener('contextmenu',e=>{const r=e.target.closest('tr');if(!r)return;e.preventDefault();if(!r.classList.contains('psel')){rows().forEach(x=>x.classList.remove('psel'));r.classList.add('psel');upd()}const n=selR().length;
   popMenu(e.clientX,e.clientY,[[n+' selected port'+(n>1?'s':''),()=>{}],'-',['Set signal',Object.entries(TYPES).map(([k,t])=>[t.n,()=>setAll('type',k)])],['Set side',SIDES.map(([v,l])=>[l,()=>setAll('side',v)])],...(pb.querySelector('[data-pb=show]')?[['Show on plan',()=>act('show')],['Hide on plan',()=>act('hide')]]:[]),'-',['Delete',()=>act('del')],['Reset all ports',()=>act('reset')]],200)});
  pb.addEventListener('change',e=>{const k=e.target.dataset.pb;if(!e.target.value||(k!=='type'&&k!=='side'))return;setAll(k,e.target.value);e.target.value=''});
