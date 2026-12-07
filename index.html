@@ -1315,6 +1315,8 @@ document.getElementById('tb_revs').addEventListener('click',revisionsDlg);
 [['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_location','location'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
 
 // ---------- keyboard ----------
+// Enter confirms the dialog's primary button (not from buttons, selects, checkboxes; textareas need Ctrl/Cmd+Enter)
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.shiftKey||e.defaultPrevented||menuEl)return;const ms=document.querySelectorAll('.modal'),m=ms[ms.length-1];if(!m)return;const t=e.target,tag=(t.tagName||'').toLowerCase();if(!(m.contains(t)||t===document.body))return;if(tag==='button'||tag==='a'||tag==='select'||t.isContentEditable||(tag==='textarea'&&!(e.ctrlKey||e.metaKey)))return;if(tag==='input'&&['checkbox','radio','button','file'].includes(t.type))return;const b=m.querySelector('.foot .pri');if(b&&!b.disabled){e.preventDefault();b.click()}});
 document.addEventListener('keydown',e=>{if(!homeEl.hidden){if(e.key==='Escape'&&!document.querySelector('.modal')&&!menuEl)hideHome();return}const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;const mod=e.ctrlKey||e.metaKey;
  if(e.key===' '){space=true;svg.style.cursor='grab';e.preventDefault();return}
  if(mod&&e.key==='0'){e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(1/view.k,r.width/2,r.height/2);return}
