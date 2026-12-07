@@ -41,3 +41,5 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 - Bundled manufacturer product data
 - IP / DMX addressing and patch sheets
 - Cloud save (e.g. Supabase) so projects open on any device
+
+- Library settings (library panel or Tools) lets you tick which symbols appear in the library; hidden symbols stay on sheets that use them. A symbol's output can be cabled to one of its own inputs; the cable loops under the symbol.

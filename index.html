@@ -193,6 +193,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
     <div class="libfoot">
       <button class="b pri" id="newSymBtn">+ New symbol</button>
       <button class="b" id="importBtn">Import products…</button>
+      <button class="b" id="libSetBtn">Library settings…</button>
       <div style="color:var(--mute);font-size:11px">Drag onto the sheet, or click to drop in the middle.</div>
     </div>
   </aside>
@@ -335,6 +336,8 @@ function opts(){if(!S.opts)S.opts={jump:'arc',overlap:true,legend:true,title:tru
 function usedKey(did,pid){if(!UC){UC=new Set();S.sheets.forEach(sh=>sh.cables.forEach(c=>{UC.add(c.a.d+'/'+c.a.p);UC.add(c.b.d+'/'+c.b.p)}))}return UC.has(did+'/'+pid)}
 const sheet=()=>S.sheets[S.cur];
 const allTpl=()=>BUILTIN.concat(S.custom||[]);
+let libHide=new Set();try{libHide=new Set(JSON.parse(localStorage.getItem('gearconnect.libhide')||'[]'))}catch(e){}
+const saveHide=()=>{try{localStorage.setItem('gearconnect.libhide',JSON.stringify([...libHide]))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function mkDev(tpl,x,y,name){return{id:nid('d'),tpl:tpl.id,cat:tpl.cat,name:name||uniqName(tpl.name.toUpperCase()),model:tpl.model,w:tpl.w||0,x,y,ports:tpl.ports.map(p=>({...p}))}}
@@ -374,13 +377,13 @@ function geo(d){const vp=d.ports.filter(p=>!p.hidden||usedKey(d.id,p.id)),L=vp.f
 // Images and shapes can carry connectors (it.ports); they cable like device ports. Edges: left (in), right (out), bottom.
 function itemPortPos(o,pid){const p=o.ports.find(q=>q.id===pid);if(!p)return{x:o.x,y:o.y,dir:0};const x0=Math.min(o.x,o.x+o.w),y0=Math.min(o.y,o.y+o.h),w=Math.abs(o.w),h=Math.abs(o.h),t=Math.max(0,Math.min(1,p.t??.5));
  return p.side==='L'?{x:x0,y:y0+h*t,dir:-1}:p.side==='R'?{x:x0+w,y:y0+h*t,dir:1}:{x:x0+w*t,y:y0+h,dir:0}}
-function portPos(d,pid){if(!d.cat)return itemPortPos(d,pid);const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+HD+i*RH+RH/2+2,dir:-1};i=g.R.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x+g.W,y:d.y+HD+i*RH+RH/2+2,dir:1};i=g.B.findIndex(p=>p.id===pid);return{x:d.x+g.W/2+(i-(g.B.length-1)/2)*16,y:d.y+g.H,dir:0}}
+function portPos(d,pid){if(!d.cat)return itemPortPos(d,pid);const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+HD+i*RH+RH/2+2,dir:-1,dv:d.id,bot:d.y+g.H};i=g.R.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x+g.W,y:d.y+HD+i*RH+RH/2+2,dir:1,dv:d.id,bot:d.y+g.H};i=g.B.findIndex(p=>p.id===pid);return{x:d.x+g.W/2+(i-(g.B.length-1)/2)*16,y:d.y+g.H,dir:0}}
 function route(a,b,adj={}){const s=18;
  if(a.dir===0||b.dir===0){
   if(a.dir===0&&b.dir===0){const my=adj.y??Math.max(a.y,b.y)+s;return[a,{x:a.x,y:my},{x:b.x,y:my},b]}
   const bot=a.dir===0?a:b,oth=a.dir===0?b:a,O={x:oth.x+oth.dir*s,y:oth.y},by=adj.y??bot.y+s,pts=[bot,{x:bot.x,y:by},{x:O.x,y:by},O,oth];return a.dir===0?pts:pts.reverse()}
  const A={x:a.x+a.dir*s,y:a.y},B={x:b.x+b.dir*s,y:b.y};let pts;
- if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=adj.x??Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else{const my=adj.y??Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
+ if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=adj.x??Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else if(a.dv&&a.dv===b.dv){const by=adj.y??a.bot+s;pts=[a,A,{x:A.x,y:by},{x:B.x,y:by},B,b]}else{const my=adj.y??Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
  else{const mx=adj.x??(a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x));pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
  return pts}
 // Manual routing: c.via is a list of waypoints {x,y,h}; each is joined to the previous point by an elbow whose first leg is
@@ -603,7 +606,7 @@ function nextNo(type){const pre=(TYPES[type]||TYPES.hdmi).p,used=new Set(S.sheet
 // Two digits to start with (V01); a type gets a third once it passes 99 cables, and so on.
 function renumber(quiet){const counters={},total={};S.sheets.forEach(sh=>sh.cables.forEach(c=>{const pre=(TYPES[c.type]||TYPES.hdmi).p;total[pre]=(total[pre]||0)+1}));S.sheets.forEach(sh=>{const pos=c=>{const d=devById(c.a.d,sh);return d?[d.x,d.y]:[0,0]};[...sh.cables].sort((a,b)=>{const pa=pos(a),pb=pos(b);return pa[0]-pb[0]||pa[1]-pb[1]}).forEach(c=>{const pre=(TYPES[c.type]||TYPES.hdmi).p;counters[pre]=(counters[pre]||0)+1;c.no=pre+String(counters[pre]).padStart(Math.max(2,String(total[pre]).length),'0')})});if(!quiet){commit();toast('Cables renumbered by type and position')}}
 // Connection rules: returns an error message, or '' if the two ports may be cabled.
-function check(A,B,used=usedMap(sheet())){if(A.d===B.d&&A.p===B.p)return 'Same port';if(A.d===B.d)return "Can't connect a device to itself";
+function check(A,B,used=usedMap(sheet())){if(A.d===B.d&&A.p===B.p)return 'Same port';
  const da=devById(A.d),db=devById(B.d),pa=da&&da.ports.find(p=>p.id===A.p),pb=db&&db.ports.find(p=>p.id===B.p);if(!pa||!pb)return 'Port not found';
  if(used[A.d+'/'+A.p]||used[B.d+'/'+B.p])return 'That port already has a cable. Delete it first.';
  if(pa.type!==pb.type)return adapterFor(pa,pb)?'':`${TYPES[pa.type].n} can't connect to ${TYPES[pb.type].n}, and there's no known adapter for that pair.`;
@@ -703,7 +706,7 @@ function placeTpl(t,x,y){const d=mkDev(t,sn(x),sn(y));sheet().devices.push(d);se
 function centerWorld(){const r=svg.getBoundingClientRect();return{x:(r.width/2-view.tx)/view.k,y:(r.height/2-view.ty)/view.k}}
 
 // ---------- library ----------
-function renderLib(){const q=document.getElementById('search').value.trim().toLowerCase();const by={};allTpl().forEach(t=>{if(q&&!(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(q))return;(by[t.cat]=by[t.cat]||[]).push(t)});
+function renderLib(){const q=document.getElementById('search').value.trim().toLowerCase();const by={};allTpl().forEach(t=>{if(libHide.has(t.id))return;if(q&&!(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(q))return;(by[t.cat]=by[t.cat]||[]).push(t)});
  document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details${q||c==='sources'?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${by[c].map(t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.name)}</span><small>${t.ports.length}p</small></div>`).join('')}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
 document.getElementById('search').addEventListener('input',renderLib);
 document.getElementById('lib').addEventListener('dragstart',e=>{const it=e.target.closest('[data-tpl]');if(it)e.dataTransfer.setData('text/plain',it.dataset.tpl)});
@@ -738,6 +741,13 @@ function editDevice(d){const usedSet=new Set();S.sheets.forEach(sh=>sh.cables.fo
  m.querySelector('#ph_del').onclick=()=>{m._photo=null;sync()}}
 // Downscale a device photo to at most 480px so projects stay small.
 function readPhoto(file,cb){const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,480/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.naturalWidth*k));cv.height=Math.max(1,Math.round(img.naturalHeight*k));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb({src:cv.toDataURL(/png|gif|webp/.test(file.type)?'image/png':'image/jpeg',.85),w:cv.width,h:cv.height})};img.onerror=()=>toast('That file could not be read as an image');img.src=fr.result};fr.readAsDataURL(file)}
+function libSettings(){const all=allTpl(),q0=()=>{const e=document.getElementById('ls_q');return e?e.value.trim().toLowerCase():''};
+ const body=()=>{const q=q0();return Object.keys(CATS).map(c=>{const ts=all.filter(t=>t.cat===c&&(!q||(t.name+' '+t.model).toLowerCase().includes(q)));if(!ts.length)return'';return `<div style="margin:8px 0 2px;display:flex;gap:8px;align-items:center"><b style="flex:1">${CATS[c][0]}</b><button class="b" data-all="${c}:1">All</button><button class="b" data-all="${c}:0">None</button></div>`+ts.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:2px 0;color:var(--ink)"><input type="checkbox" data-t="${t.id}"${libHide.has(t.id)?'':' checked'}><span style="flex:1">${esc(t.name)}</span><small style="color:var(--mute)">${t.ports.length}p</small></label>`).join('')}).join('')||'<div style="color:var(--mute)">No symbols match.</div>'};
+ const m=modal('Library settings',`<p style="margin:0 0 8px;color:var(--mute)">Tick the symbols that appear in the library panel. Unticked ones are only hidden: symbols already on a sheet keep working, and you can tick them again any time.</p><input id="ls_q" placeholder="Filter symbols" autocomplete="off" style="width:100%;margin-bottom:6px"><div id="ls_l">${body()}</div>`,[{t:'Show all',left:1,f:()=>{libHide.clear();saveHide();renderLib()}},{t:'Done',pri:1}]);
+ const l=m.querySelector('#ls_l'),redo=()=>{l.innerHTML=body()};
+ m.querySelector('#ls_q').addEventListener('input',redo);
+ l.addEventListener('change',e=>{const t=e.target.dataset.t;if(!t)return;e.target.checked?libHide.delete(t):libHide.add(t);saveHide();renderLib()});
+ l.addEventListener('click',e=>{const a=e.target.dataset.all;if(!a)return;const[c,v]=a.split(':'),q=q0();all.filter(t=>t.cat===c&&(!q||(t.name+' '+t.model).toLowerCase().includes(q))).forEach(t=>v==='1'?libHide.delete(t.id):libHide.add(t.id));saveHide();renderLib();redo()})}
 function newSymbol(){const d={name:'NEW DEVICE',model:'Custom device',cat:'custom',w:0,ports:parsePorts('L:INPUT x2:hdmi;L:LAN:lan;L:PWR:power;R:OUTPUT x2:hdmi')};
  const m=modal('New symbol',deviceForm(d,true),[{t:'Cancel'},{t:'Save to library',f:m=>{const v=readForm(m);S.custom.push({id:nid('u'),cat:v.cat,name:v.model||v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)});renderLib();commit();toast('Symbol saved')}},{t:'Save and place',pri:1,f:m=>{const v=readForm(m);const t={id:nid('u'),cat:v.cat,name:v.name,model:v.model||v.name,w:v.w,ports:libPorts(v.ports)};S.custom.push(t);renderLib();const c=centerWorld();placeTpl(t,c.x-75,c.y-40)}}]);wireForm(m,d)}
 function editCable(c){const sh=sheet();const m=modal('Cable '+(c.no||''),`<p style="margin:0 0 10px">${esc(portLabel(c,'a',sh))} → ${esc(portLabel(c,'b',sh))}${mismatch(c,sh)?' <b class="bad">· signal type mismatch</b>':''}</p><div class="fields"><label>Cable number<input id="c_no" value="${esc(c.no)}"></label><label>Signal type<select id="c_t">${typeOpts(c.type)}</select></label><label>Length (m)<input id="c_len" type="number" min="0" step="0.5" value="${esc(c.len)}"></label><label>Label text<input id="c_txt" value="${esc(c.txt||'')}" placeholder="Shown next to the number"></label><label>Note<input id="c_note" value="${esc(c.note||'')}"></label></div>`,
@@ -914,7 +924,7 @@ const MENUS={file:[['All plans…',showHome],['Link Drive folder…',()=>{showHo
    [()=>(opts().round!==false?'✓ ':'  ')+'Rounded corners',()=>{opts().round=opts().round===false;commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],[()=>(showNums?'✓ ':'  ')+'Cable numbers',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}]]],
   ['Symbols',[...Object.entries(SYM).map(([k,v])=>[()=>((opts().sym||'classic')===k?'✓ ':'  ')+v.n,()=>{opts().sym=k;commit()}]),'-',['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],['Duplicate selection',duplicate,'Ctrl+D']]],
   ['View',[[()=>(document.documentElement.dataset.theme==='dark'?'✓ ':'  ')+'Dark mode',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('gearconnect.theme',t)}catch(e){}render()}],[()=>(document.body.classList.contains('float')?'✓ ':'  ')+'Floating panels',()=>{const on=document.body.classList.toggle('float');try{localStorage.setItem('gearconnect.float',on?'1':'0')}catch(e){}requestAnimationFrame(()=>{fit();render()})}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],[()=>(opts().touchpad?'✓ ':'  ')+'Two-finger scroll pans (touchpad)',()=>{opts().touchpad=!opts().touchpad;commit();toast(opts().touchpad?'Touchpad mode: two-finger scroll pans, pinch zooms, a mouse wheel still zooms':'Scroll wheel always zooms at the cursor')}]]],
-  '-',['System check',()=>lists('check')],['LED wall calculator…',ledWall],['Import products…',importDlg],['Keyboard shortcuts',shortcuts,'?']]};
+  '-',['System check',()=>lists('check')],['LED wall calculator…',ledWall],['Library settings…',libSettings],['Import products…',importDlg],['Keyboard shortcuts',shortcuts,'?']]};
 // Menu items: '-' is a divider, [label,fn,shortcut] runs fn, [label,[items]] opens a submenu. A label may be a function (for ✓ states).
 function buildMenu(el,items){items.forEach(it=>{if(it==='-'){el.appendChild(document.createElement('hr'));return}const lab=esc(typeof it[0]==='function'?it[0]():it[0]),x=document.createElement('button');
  if(Array.isArray(it[1])){const w=document.createElement('div'),sub=document.createElement('div');w.className='mi';sub.className='menu sub';x.innerHTML=`<span>${lab}</span><kbd>▸</kbd>`;buildMenu(sub,it[1]);
@@ -928,7 +938,7 @@ function shortcuts(){modal('Keyboard shortcuts','<div class="scroll"><table>'+[[
 
 // ---------- buttons ----------
 const on=(id,f)=>document.getElementById(id).addEventListener('click',f);
-on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('arrBtn',autoArrange);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);on('importBtn',importDlg);
+on('libSetBtn',libSettings);on('undoBtn',undo);on('redoBtn',redo);on('delBtn',()=>removeKeys([...sel]));on('fitBtn',fit);on('arrBtn',autoArrange);on('listsBtn',()=>lists());on('newSymBtn',newSymbol);on('importBtn',importDlg);
 on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/2)});on('zOut',()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.2,r.width/2,r.height/2)});
 on('zoneBtn',()=>{const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()});
 on('noteBtn',()=>{const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()});
