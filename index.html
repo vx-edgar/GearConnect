@@ -145,6 +145,7 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 .pc .more{position:absolute;right:8px;top:8px;min-height:0;padding:1px 8px;border-radius:999px;background:var(--panel);opacity:.9}
 .pc.new{border-style:dashed;display:grid;place-items:center;min-height:150px;color:var(--mute);background:none}
 @media(max-width:760px){.hgrid{grid-template-columns:1fr}.hstats{grid-template-rows:none}.hbar,.hwrap{padding-left:14px;padding-right:14px}}
+.tab .ti{width:12px;height:12px;vertical-align:-1px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #tools{position:absolute;left:10px;top:60px;max-height:calc(100% - 72px);overflow-y:auto;scrollbar-width:none;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #tools button{width:34px;height:34px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink);padding:0}
 #tools button:hover{background:var(--panel2)}#tools button.on{background:var(--sel);color:#fff}
@@ -579,7 +580,8 @@ function render(){
  document.getElementById('undoBtn').disabled=!hist.length;document.getElementById('redoBtn').disabled=!fut.length;document.getElementById('delBtn').disabled=!sel.size;
  renderTabs();renderTB();document.getElementById('stage').classList.toggle('flow',sheet().kind==='flow');updateAlignBar();
 }
-function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.sheets.map((s,i)=>`<span class="tab${i===S.cur?' on':''}" data-tab="${i}" title="Double-click for sheet settings">${s.kind==='flow'?'◇ ':''}${esc(s.name)}</span>`).join('')+`<span class="tab" data-tab="add" title="Add sheet">+</span>`}
+const TABIC={av:'<svg class="ti" viewBox="0 0 16 16" aria-label="Schematic sheet"><rect x="1" y="3" width="5" height="4" rx="1"/><rect x="10" y="9" width="5" height="4" rx="1"/><path d="M6 5h2.5v6H10"/></svg>',flow:'<svg class="ti" viewBox="0 0 16 16" aria-label="Flowchart sheet"><path d="M8 1.5l5.5 5.5L8 12.5 2.5 7z"/></svg>'};
+function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.sheets.map((s,i)=>`<span class="tab${i===S.cur?' on':''}" data-tab="${i}" title="Double-click for sheet settings">${TABIC[s.kind==='flow'?'flow':'av']}${esc(s.name)}</span>`).join('')+`<span class="tab" data-tab="add" title="Add sheet">+</span>`}
 function renderTB(){const p=S.project,set=(id,v)=>{const e=document.getElementById(id);if(document.activeElement!==e)e.value=v};set('tb_project',p.name);set('pname',p.name);set('tb_drawn',p.drawn);set('tb_rev',p.rev);set('tb_client',p.client);set('tb_date',p.date);set('tb_drawing',sheet().name);set('tb_sheetno',(S.cur+1)+' / '+S.sheets.length)}
 
 // ---------- history / save ----------
