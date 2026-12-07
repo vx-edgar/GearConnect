@@ -256,7 +256,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
 // ---------- signal types ----------
 const TYPES={
  hdmi:{n:'HDMI',c:'#1d2327',d:'',p:'V'}, sdi:{n:'SDI',c:'#1f5fd6',d:'',p:'S'}, dp:{n:'DisplayPort',c:'#7a3bd1',d:'',p:'DP'},
- fiber:{n:'Fiber',c:'#e8790a',d:'',p:'F'}, lan:{n:'Ethernet',c:'#17984a',d:'6 3',p:'N'}, audio:{n:'Analog audio',c:'#0b8ea8',d:'',p:'A'},
+ hdbt:{n:'HDBT (HDBaseT)',c:'#b8a100',d:'4 2',p:'HB'}, fiber:{n:'Fiber',c:'#e8790a',d:'',p:'F'}, lan:{n:'Ethernet',c:'#17984a',d:'6 3',p:'N'}, audio:{n:'Analog audio',c:'#0b8ea8',d:'',p:'A'},
  aes:{n:'AES/EBU',c:'#5a7d1a',d:'2 2',p:'AE'}, dmx:{n:'DMX',c:'#c026a8',d:'8 3 2 3',p:'D'}, usb:{n:'USB',c:'#6b7a86',d:'',p:'U'},
  serial:{n:'RS-232/485',c:'#9a6a10',d:'1 3',p:'C'}, speaker:{n:'Speaker (NL4)',c:'#7a9a1f',d:'',p:'SP'}, power:{n:'Mains power',c:'#d42f2f',d:'10 4',p:'P'}
 };
@@ -495,10 +495,10 @@ const blankSheet=(n,kind)=>({id:nid('s'),name:(kind==='flow'?'Flowchart ':'Sheet
 let S, view={k:1,tx:0,ty:0}, sel=new Set(), drag=null, pending=null, space=false, showEnds=false, showNums=true, snap=true;
 let hist=[],fut=[],snapStr='',wiring=null,trace=null,UC=null;
 // Signals that can be cabled from either side of a device (no fixed in/out direction).
-const BIDIR=new Set(['lan','fiber','usb','serial']);
+const BIDIR=new Set(['lan','hdbt','fiber','usb','serial']);
 // Port sides: L (input, left), R (output, right), BI (input, bottom), BO (output, bottom).
 const dirOf=p=>(p.side==='L'||p.side==='BI')?'in':'out';
-const SHORT={hdmi:'HDMI',sdi:'SDI',dp:'DP',fiber:'FIBER',lan:'LAN',audio:'AUDIO',aes:'AES',dmx:'DMX',usb:'USB',serial:'SERIAL',power:'PWR',speaker:'SPK'};
+const SHORT={hdmi:'HDMI',sdi:'SDI',dp:'DP',fiber:'FIBER',lan:'LAN',hdbt:'HDBT',audio:'AUDIO',aes:'AES',dmx:'DMX',usb:'USB',serial:'SERIAL',power:'PWR',speaker:'SPK'};
 // Known converters, keyed "from>to": [library template name, adapter label].
 const ADAPT={'dp>hdmi':['DP to HDMI converter','DP-HDMI'],'hdmi>dp':['HDMI to DP converter','HDMI-DP'],'sdi>hdmi':['SDI to HDMI converter','SDI-HDMI'],'hdmi>sdi':['HDMI to SDI converter','HDMI-SDI']};
 function adapterFor(pa,pb){if(pa.type===pb.type||dirOf(pa)===dirOf(pb))return null;const src=dirOf(pa)==='out'?pa:pb,dst=src===pa?pb:pa;return ADAPT[src.type+'>'+dst.type]||null}
@@ -1114,7 +1114,7 @@ document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target
 // ---------- signal path trace ----------
 function buildGraph(){const fw=new Map(),bw=new Map(),key=(i,d,p)=>i+'|'+d+'|'+p,ties={};
  const add=(m,a,b,c)=>{if(!m.has(a))m.set(a,[]);m.get(a).push({to:b,c})};
- const fam=t=>({hdmi:'v',sdi:'v',dp:'v',fiber:'v',audio:'a',aes:'a',speaker:'a'}[t]||'x');
+ const fam=t=>({hdmi:'v',sdi:'v',dp:'v',hdbt:'v',fiber:'v',audio:'a',aes:'a',speaker:'a'}[t]||'x');
  S.sheets.forEach((sh,si)=>{
   sh.cables.forEach(c=>{const a=key(si,c.a.d,c.a.p),b=key(si,c.b.d,c.b.p);add(fw,a,b,c.id);add(bw,b,a,c.id);if(BIDIR.has(c.type)){add(fw,b,a,c.id);add(bw,a,b,c.id)}});
   sh.devices.forEach(d=>{const L=d.ports.filter(p=>dirOf(p)==='in'&&p.type!=='power'),R=d.ports.filter(p=>dirOf(p)==='out'&&p.type!=='power'),patch=d.ports.length&&d.ports.every(p=>/^(FRONT|REAR) \d+$/.test(p.name));
