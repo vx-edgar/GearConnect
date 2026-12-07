@@ -38,3 +38,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Right-click a placed symbol > Find in library: `findInLib(d)` reopens the library if collapsed, expands the category, scrolls to the template (`d.tpl`, else model+category) and flashes `.item.found`; hidden templates only toast a hint.
 - Symbol right-click also has Select similar symbols (same `tpl` or model) and Select similar category (same `cat`), via `selSimilar(d,by)`, on the current sheet.
 - Selected symbols get a neon-blue glow: `.neon` rect drawn on top in `sheetMarkup` (never in exports, since `s` is false for forExport).
+- Title block: the Drawing field edits the sheet name; the ⟲ button beside Rev opens `revisionsDlg()` (project.revs = [{rev,date,by,note}], newest becomes project.rev; `nextRev()` A→B, 1→2).

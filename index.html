@@ -67,6 +67,7 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 #tblock .full{grid-column:1/-1}
 #tblock label{color:var(--mute);font-size:10px;flex:none}
 #tblock input{border:0;background:none;padding:1px 0;width:100%;font-weight:700;font-size:12px}
+#tblock .revbtn{border:1px solid var(--line);background:none;color:var(--mute);border-radius:6px;cursor:pointer;font-size:11px;padding:0 5px;flex:none}#tblock .revbtn:hover{color:var(--ink)}
 #tblock .min{position:absolute;right:-1px;top:-20px;border:1px solid var(--line);background:var(--panel);font-size:10px;padding:1px 6px;cursor:pointer}
 #tblock.hide>div{display:none}#tblock.hide{width:auto;border:0;background:none}
 #legend{position:absolute;left:12px;bottom:12px;z-index:2;background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:11px}
@@ -214,10 +215,10 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
     <div id="tblock">
       <span class="min" id="tbMin">title block</span>
       <div class="full"><label>Project</label><input id="tb_project"></div>
-      <div><label>Drawing</label><input id="tb_drawing" readonly></div>
+      <div><label>Drawing</label><input id="tb_drawing" title="Sheet name: edit to rename this sheet"></div>
       <div><label>Sheet</label><input id="tb_sheetno" readonly></div>
       <div><label>Drawn by</label><input id="tb_drawn"></div>
-      <div><label>Rev</label><input id="tb_rev"></div>
+      <div><label>Rev</label><input id="tb_rev"><button id="tb_revs" class="revbtn" title="Revision history">⟲</button></div>
       <div><label>Client</label><input id="tb_client"></div>
       <div><label>Date</label><input id="tb_date"></div>
     </div>
@@ -1040,7 +1041,18 @@ document.getElementById('legend').innerHTML=Object.entries(TYPES).map(([k,t])=>`
 function renameSheet(i){const t=document.querySelector(`#sheets [data-tab="${i}"]`);if(!t)return;const s=S.sheets[i],inp=document.createElement('input');inp.value=s.name;inp.setAttribute('aria-label','Sheet name');inp.style.cssText='width:'+Math.max(90,s.name.length*8+24)+'px;font:inherit;padding:0 4px';t.innerHTML='';t.appendChild(inp);inp.focus();inp.select();let done=false;const end=ok=>{if(done)return;done=true;if(ok&&inp.value.trim()&&inp.value.trim()!==s.name){s.name=inp.value.trim();commit()}else renderTabs()};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(true);else if(e.key==='Escape')end(false)};inp.onblur=()=>end(true);inp.onclick=e=>e.stopPropagation()}
 document.getElementById('sheets').addEventListener('contextmenu',e=>{const t=e.target.closest('[data-tab]');if(!t||t.dataset.tab==='add')return;e.preventDefault();const i=+t.dataset.tab;popMenu(e.clientX,e.clientY,[['Rename sheet',()=>setTimeout(()=>renameSheet(i),0)],['Sheet settings…',()=>sheetDialog(i)]],90)});
 document.getElementById('sheets').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;if(t.dataset.tab==='add'){e.stopPropagation();const r=t.getBoundingClientRect(),mk=kind=>()=>{S.sheets.push(blankSheet(S.sheets.length+1,kind));S.cur=S.sheets.length-1;sel.clear();commit();fit();renameSheet(S.cur)};popMenu(r.left,r.bottom+4,[['AV schematic sheet',mk()],['Flowchart sheet (no title block or cable numbers)',mk('flow')]],100);return}if(lastTab.i===+t.dataset.tab&&Date.now()-lastTab.t<450){lastTab={};renameSheet(+t.dataset.tab);return}lastTab={i:+t.dataset.tab,t:Date.now()};S.cur=+t.dataset.tab;sel.clear();pending=null;wiring=null;trace=null;render();fit()});
+function nextRev(r){r=String(r||'').trim();if(/^[A-Y]$/i.test(r)){const c=String.fromCharCode(r.charCodeAt(0)+1);return r===r.toLowerCase()?c.toLowerCase():c}if(/^\d+$/.test(r))return String(+r+1);const m=r.match(/^(.*?)(\d+)$/);return m?m[1]+(+m[2]+1):(r?r+'2':'A')}
+function revisionsDlg(){const p=S.project,today=new Date().toISOString().slice(0,10),list=(p.revs||[]).map(r=>({...r}));
+ const row=r=>`<tr><td><input data-k="rev" value="${esc(r.rev)}" style="width:60px"></td><td><input data-k="date" value="${esc(r.date)}" style="width:110px"></td><td><input data-k="by" value="${esc(r.by||'')}"></td><td><input data-k="note" value="${esc(r.note||'')}" placeholder="What changed"></td><td><button type="button" class="b" data-rm>✕</button></td></tr>`;
+ const m=modal('Revisions',`<p style="margin:0 0 8px;color:var(--mute)">Log each issue of the drawing. The newest revision becomes the Rev shown in the title block.</p><div class="scroll"><table class="ptab"><thead><tr><th>Rev</th><th>Date</th><th>By</th><th>Description</th><th></th></tr></thead><tbody id="rv_rows">${list.map(row).join('')}</tbody></table></div><div style="margin-top:8px"><button type="button" class="b" id="rv_add">+ New revision</button></div>`,[{t:'Cancel'},{t:'Save',pri:1,f:m=>{const rs=[...m.querySelectorAll('#rv_rows tr')].map(tr=>({rev:tr.querySelector('[data-k=rev]').value.trim(),date:tr.querySelector('[data-k=date]').value.trim(),by:tr.querySelector('[data-k=by]').value.trim(),note:tr.querySelector('[data-k=note]').value.trim()})).filter(r=>r.rev||r.note);p.revs=rs;if(rs.length)p.rev=rs[rs.length-1].rev;commit()}}]);
+ const tb=m.querySelector('#rv_rows');
+ m.querySelector('#rv_add').onclick=()=>{const last=[...tb.querySelectorAll('tr')].pop(),cur=last?last.querySelector('[data-k=rev]').value:p.rev;
+  if(!tb.children.length)tb.insertAdjacentHTML('beforeend',row({rev:p.rev||'A',date:p.date||today,by:p.drawn,note:'Initial issue'}));
+  tb.insertAdjacentHTML('beforeend',row({rev:nextRev(tb.children.length>1||last?cur:p.rev),date:today,by:p.drawn,note:''}));const n=tb.lastElementChild.querySelector('[data-k=note]');n.focus();n.scrollIntoView({block:'nearest'})};
+ tb.addEventListener('click',e=>{if(e.target.closest('[data-rm]'))e.target.closest('tr').remove()})}
 function sheetDialog(i){const s=S.sheets[i];const m=modal('Sheet',`<div class="fields"><label>Sheet name<input id="sn" value="${esc(s.name)}"></label><label>Sheet type<select id="sk"><option value="av"${s.kind==='flow'?'':' selected'}>AV schematic (title block, cable numbers)</option><option value="flow"${s.kind==='flow'?' selected':''}>Flowchart (plain canvas)</option></select></label></div>`,[{t:'Delete sheet',left:1,f:()=>{if(S.sheets.length<2){toast('A project needs at least one sheet');return false}S.sheets.splice(i,1);S.cur=0;commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{s.name=m.querySelector('#sn').value||s.name;if(m.querySelector('#sk').value==='flow')s.kind='flow';else delete s.kind;commit()}}])}
+document.getElementById('tb_drawing').addEventListener('change',e=>{const v=e.target.value.trim(),sh=sheet();if(v&&v!==sh.name){sh.name=v;commit()}else e.target.value=sh.name});
+document.getElementById('tb_revs').addEventListener('click',revisionsDlg);
 [['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
 
 // ---------- keyboard ----------
