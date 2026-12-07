@@ -87,7 +87,7 @@ body.float #sheets{left:262px;top:64px}body.float footer{grid-row:2}body.float #
 footer{display:flex;gap:16px;align-items:center;padding:4px max(10px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden}
 footer .hint{flex:1;overflow:hidden;text-overflow:ellipsis}
 footer .r{margin-left:auto;display:flex;gap:16px;flex:none}
-.menu{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.12);min-width:200px;padding:4px}
+.menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.12);min-width:200px;padding:4px}
 .menu button{display:flex;justify-content:space-between;gap:20px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;cursor:pointer;border-radius:2px}
 .menu button:hover{background:var(--panel2)}
 .menu kbd{color:var(--mute);font:inherit}
@@ -117,12 +117,40 @@ textarea{width:100%;min-height:220px;font-size:12px}
 svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 @media(max-width:760px){main{grid-template-columns:1fr}aside{position:absolute;z-index:10;top:0;bottom:0;left:0;width:min(280px,85vw);transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.15)}aside.open{transform:none}main{position:relative}#libbtn{display:inline-block}#tblock{width:240px;right:8px;bottom:8px}#tblock div:nth-child(n+5){display:none}footer .hint{display:none}#pname{width:130px}}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
+
+#home{position:fixed;inset:0;z-index:25;background:var(--paper);overflow:auto;display:flex;flex-direction:column}
+#home[hidden]{display:none}
+.hbar{display:flex;align-items:center;gap:8px;padding:14px 28px}.hbar .mark{cursor:pointer;margin-right:auto}
+.hwrap{width:min(1180px,100%);margin:0 auto;padding:6px 28px 40px}
+.hgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+.hero:hover,.pc:hover{border-color:var(--mute)}
+.hthumb{background:var(--paper);aspect-ratio:16/8;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
+.hthumb img{width:100%;height:100%;object-fit:contain;display:block}.hthumb span{color:var(--mute)}
+.hinfo{padding:16px 20px;display:flex;align-items:center;gap:14px}.hinfo>div{flex:1}
+.hinfo small{color:var(--mute);letter-spacing:.1em;font-size:10px}.hinfo h2{margin:2px 0 2px;font-size:20px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hinfo p{margin:0;color:var(--mute)}
+.hstats{display:grid;gap:16px;grid-template-rows:repeat(3,1fr)}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.sc small{color:var(--mute);letter-spacing:.1em;font-size:10px;text-transform:uppercase}
+.sc .row{display:flex;gap:22px;margin-top:6px}.sc b{font-size:24px;font-weight:800;display:block;line-height:1.1}.sc .row span{color:var(--mute);font-size:11px}
+.sc .chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.sc .chips i{font-style:normal;border-radius:999px;padding:2px 10px;border:1px solid var(--line);font-size:11px}
+.sc .chips i.w{color:#e0a100;border-color:#e0a100}.sc .chips i.e{color:#ff6b57;border-color:#ff6b57}.sc .chips i.o{color:#4cc38a;border-color:#4cc38a}
+.sc p{margin:6px 0 0;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home h4{margin:26px 0 10px;font-size:11px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.hplans{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;position:relative}
+.pc .hthumb{aspect-ratio:16/10}
+.pc .pi{padding:10px 12px}.pc b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc small{color:var(--mute)}
+.pc .more{position:absolute;right:8px;top:8px;min-height:0;padding:1px 8px;border-radius:999px;background:var(--panel);opacity:.9}
+.pc.new{border-style:dashed;display:grid;place-items:center;min-height:150px;color:var(--mute);background:none}
+@media(max-width:760px){.hgrid{grid-template-columns:1fr}.hstats{grid-template-rows:none}.hbar,.hwrap{padding-left:14px;padding-right:14px}}
 </style>
 </head>
 <body>
+<div id="home" hidden><div class="hbar"><div class="mark" title="All plans"><i></i>GEAR CONNECT</div><button class="b" id="hOpen">Open file…</button><button class="b pri" id="hNew">+ New project</button></div><div class="hwrap" id="homeBody"></div></div>
 <div id="app">
 <header>
-  <div class="mark"><i></i>GEAR CONNECT</div>
+  <div class="mark" id="homeMark" style="cursor:pointer" title="All plans"><i></i>GEAR CONNECT</div>
   <button class="b" id="libbtn">Library</button>
   <button class="b" data-menu="file">File ▾</button>
   <button class="b" data-menu="export">Export ▾</button>
@@ -491,7 +519,8 @@ function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.
 function renderTB(){const p=S.project,set=(id,v)=>{const e=document.getElementById(id);if(document.activeElement!==e)e.value=v};set('tb_project',p.name);set('pname',p.name);set('tb_drawn',p.drawn);set('tb_rev',p.rev);set('tb_client',p.client);set('tb_date',p.date);set('tb_drawing',sheet().name);set('tb_sheetno',(S.cur+1)+' / '+S.sheets.length)}
 
 // ---------- history / save ----------
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));document.getElementById('saved').textContent='Autosaved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saved').textContent='Not saved (storage blocked)'}}
+let refT=0;
+function save(){try{localStorage.setItem(PK(lib.cur),JSON.stringify(S));const e=entry();if(e){e.name=S.project.name;e.client=S.project.client;e.rev=S.project.rev;e.edited=Date.now();e.sheets=S.sheets.length;e.devices=S.sheets.reduce((n,x)=>n+x.devices.length,0);e.cables=S.sheets.reduce((n,x)=>n+x.cables.length,0);saveLib();clearTimeout(refT);refT=setTimeout(refreshEntry,1500)}document.getElementById('saved').textContent='Autosaved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saved').textContent='Not saved (storage blocked)'}}
 function commit(){UC=null;trace=null;hist.push(snapStr);if(hist.length>150)hist.shift();while(hist.length>10&&hist.reduce((n,x)=>n+x.length,0)>40e6)hist.shift();snapStr=JSON.stringify(S);fut=[];save();render()}
 function undo(){if(!hist.length)return;fut.push(snapStr);snapStr=hist.pop();S=JSON.parse(snapStr);sel.clear();trace=null;UC=null;save();render()}
 function redo(){if(!fut.length)return;hist.push(snapStr);snapStr=fut.pop();S=JSON.parse(snapStr);sel.clear();trace=null;UC=null;save();render()}
@@ -629,18 +658,21 @@ function removeKeys(keys){const sh=sheet(),k=new Set(keys);const devs=new Set(sh
 function duplicate(){const sh=sheet(),map={},add=[],iadd=[];(sh.items||[]).filter(o=>sel.has('i:'+o.id)).forEach(o=>{const n={...JSON.parse(JSON.stringify(o)),id:nid('i'),x:o.x+24,y:o.y+24};sh.items.splice(sh.items.indexOf(o)+1,0,n);iadd.push(n)});sh.devices.filter(d=>sel.has('d:'+d.id)).forEach(d=>{const n={...JSON.parse(JSON.stringify(d)),id:nid('d'),x:d.x+32,y:d.y+32,name:uniqName(d.name.replace(/ \d+$/,''))};map[d.id]=n.id;add.push(n)});if(!add.length){if(iadd.length){sel=new Set(iadd.map(o=>'i:'+o.id));commit()}return}sh.devices.push(...add);sh.cables.filter(c=>map[c.a.d]&&map[c.b.d]).forEach(c=>sh.cables.push({...c,id:nid('c'),a:{d:map[c.a.d],p:c.a.p},b:{d:map[c.b.d],p:c.b.p},no:nextNo(c.type)}));sel=new Set([...add.map(d=>'d:'+d.id),...iadd.map(o=>'i:'+o.id)]);commit()}
 
 // ---------- lists ----------
+function tieMap(){const t={};S.sheets.forEach(sh=>sh.devices.filter(d=>d.cat==='ties').forEach(d=>{(t[d.name]=t[d.name]||{sig:d.ports[0]&&d.ports[0].type,sh:new Set()}).sh.add(sh.name)}));return t}
+function checkRows(){const rows=[],all=S.sheets.flatMap(s=>s.devices.map(d=>({d,s})));
+ S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&dirOf(p)==='in'&&!/IN \d|PWR \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
+  const names={};all.forEach(({d,s})=>{if(d.cat==='ties')return;(names[d.name]=names[d.name]||[]).push(s.name)});Object.entries(names).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Warning','Duplicate device name '+n,v.join(', ')]));
+  const nos={};S.sheets.forEach(s=>s.cables.forEach(c=>{if(!c.no)rows.push(['Warning','Unnumbered cable '+portLabel(c,'a',s),s.name]);else (nos[c.no]=nos[c.no]||[]).push(s.name)}));Object.entries(nos).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Error','Duplicate cable number '+n,v.join(', ')]));
+  Object.entries(tieMap()).filter(([,v])=>v.sh.size<2).forEach(([n,v])=>rows.push(['Warning','Tie line '+n+' has no match on another sheet',[...v.sh].join(', ')]));
+  if(!rows.length)rows.push(['OK','No problems found','All sheets'])
+ return rows}
 function lists(tab='equip'){const rows=[],head={equip:['Qty','Model','Category','Instances','Power each (W)'],ties:['Tie line','Signal','Sheets','Status'],cables:['Cable','Type','From','To','Length (m)','Sheet'],power:['Distro / outlet','Feeds','Load (W)'],check:['Severity','Issue','Where']}[tab];
  const all=S.sheets.flatMap(s=>s.devices.map(d=>({d,s})));
  if(tab==='equip'){const g={};all.forEach(({d})=>{if(d.cat==='ties')return;const k=d.model;(g[k]=g[k]||{m:d.model,c:d.cat,n:[],w:d.w}).n.push(d.name)});Object.values(g).sort((a,b)=>a.c.localeCompare(b.c)).forEach(x=>rows.push([x.n.length,x.m,(CATS[x.c]||CATS.custom)[0],x.n.join(', '),x.w]))}
  if(tab==='cables'){S.sheets.forEach(s=>s.cables.forEach(c=>rows.push([c.no,TYPES[c.type].n,portLabel(c,'a',s),portLabel(c,'b',s),c.len,s.name]))) ;rows.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true}))}
  if(tab==='power'){S.sheets.forEach(s=>{const dist={};s.cables.filter(c=>c.type==='power').forEach(c=>{const src=devById(c.a.d,s),dst=devById(c.b.d,s);if(!src||!dst)return;(dist[src.name]=dist[src.name]||[]).push([portLabel(c,'a',s),dst.name,dst.w||0])});Object.entries(dist).forEach(([n,arr])=>{arr.forEach(r=>rows.push(r));const tot=arr.reduce((a,r)=>a+r[2],0);rows.push([n+' total',`${(tot/230).toFixed(1)} A at 230 V`,tot])})})}
- const tieMap=()=>{const t={};S.sheets.forEach(sh=>sh.devices.filter(d=>d.cat==='ties').forEach(d=>{(t[d.name]=t[d.name]||{sig:d.ports[0]&&d.ports[0].type,sh:new Set()}).sh.add(sh.name)}));return t};
  if(tab==='ties'){Object.entries(tieMap()).forEach(([n,v])=>rows.push([n,(TYPES[v.sig]||{}).n||'',[...v.sh].join(', '),v.sh.size>1?'Linked':'Unmatched']))}
- if(tab==='check'){S.sheets.forEach(s=>{const used=usedMap(s);s.cables.forEach(c=>{if(mismatch(c,s))rows.push(['Error','Signal type mismatch on '+c.no+' ('+portLabel(c,'a',s)+' → '+portLabel(c,'b',s)+')',s.name])});s.devices.forEach(d=>{d.ports.filter(p=>p.type==='power'&&dirOf(p)==='in'&&!/IN \d|PWR \d/.test(p.name)&&!used[d.id+'/'+p.id]&&d.w>0).forEach(p=>rows.push(['Warning',d.name+' · '+p.name+' has no power feed',s.name]))})});
-  const names={};all.forEach(({d,s})=>{if(d.cat==='ties')return;(names[d.name]=names[d.name]||[]).push(s.name)});Object.entries(names).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Warning','Duplicate device name '+n,v.join(', ')]));
-  const nos={};S.sheets.forEach(s=>s.cables.forEach(c=>{if(!c.no)rows.push(['Warning','Unnumbered cable '+portLabel(c,'a',s),s.name]);else (nos[c.no]=nos[c.no]||[]).push(s.name)}));Object.entries(nos).filter(([,v])=>v.length>1).forEach(([n,v])=>rows.push(['Error','Duplicate cable number '+n,v.join(', ')]));
-  Object.entries(tieMap()).filter(([,v])=>v.sh.size<2).forEach(([n,v])=>rows.push(['Warning','Tie line '+n+' has no match on another sheet',[...v.sh].join(', ')]));
-  if(!rows.length)rows.push(['OK','No problems found','All sheets'])}
+ if(tab==='check')rows.push(...checkRows())
  const tabs=[['equip','Equipment'],['cables','Cable schedule'],['power','Power'],['ties','Tie lines'],['check','System check']];
  const body=`<div class="tabs">${tabs.map(([k,n])=>`<button class="b${k===tab?' on':''}" data-lt="${k}">${n}</button>`).join('')}</div><div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${typeof v==='number'?'n':''}${tab==='check'&&i===0?(v==='OK'?' ok':' bad'):''}">${tab==='cables'&&i===1?`<i class="chip" style="background:${tColor(Object.keys(TYPES).find(k=>TYPES[k].n===v))}"></i>`:''}${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" style="color:var(--mute)">Nothing here yet.</td></tr>`}</tbody></table></div>`;
  const m=modal('Lists',body,[{t:'Export CSV',left:1,f:()=>{saveFile(fileBase()+'-'+tab+'.csv',[head,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');return false}},{t:'Close',pri:1}]);
@@ -660,7 +692,7 @@ function exportSVG(){const sh=sheet(),b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=
  const tb=`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(S.cur+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}</g>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${pad-b.x0} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${tb}</svg>`}
 function exportPNG(){const s=exportSVG(),img=new Image(),W=+s.match(/width="(\d+)"/)[1],H=+s.match(/height="(\d+)"/)[1];img.onload=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);c.toBlob(b=>saveFile(fileBase()+'-'+sheet().name.toLowerCase().replace(/\W+/g,'-')+'.png',b,'image/png'))};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
-document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{let o=JSON.parse(t);if(!o.sheets&&Array.isArray(o.devices))o=migrateV1(o);if(!o.sheets)throw 0;S=fixMains(o);S.cur=0;S.custom=S.custom||[];sel.clear();commit();renderLib();fit();toast('Opened '+f.name)}catch(err){toast('That file is not a Gear Connect project')}});e.target.value=''});
+document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{let o=JSON.parse(t);if(!o.sheets&&Array.isArray(o.devices))o=migrateV1(o);if(!o.sheets)throw 0;o.cur=0;o.custom=o.custom||[];adopt(fixMains(o));toast('Opened '+f.name)}catch(err){toast('That file is not a Gear Connect project')}});e.target.value=''});
 
 // ---------- signal path trace ----------
 function buildGraph(){const fw=new Map(),bw=new Map(),key=(i,d,p)=>i+'|'+d+'|'+p,ties={};
@@ -750,11 +782,11 @@ function legendSvg(types,x,y){const per=Math.min(6,types.length),cols=Math.ceil(
 function exportSVG(sh,idx,o){const b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=40,tbw=300,tbh=84,bw=b.x1-b.x0,bh=b.y1-b.y0;UC=null;
  const types=o.legend?Object.keys(TYPES).filter(k=>S.sheets.some(s=>s.cables.some(c=>c.type===k))):[],lg=types.length?legendSvg(types,0,0):null,band=Math.max(o.title?tbh:0,lg?lg.h:0);
  const W=Math.round(Math.max(bw+pad*2,(o.title?tbw:0)+(lg?lg.w:0)+pad*3)),H=Math.round(bh+pad*2+(band?band+20:0));
- const vars=':root{--paper:#fff;--grid:#eef1f3;--grid2:#dbe3e8;--ink:#11181c;--mute:#5d6b73;--panel:#fff;--head:#eef1f3;--sel:#0a62ff;--warn:#d4380d;--zone:#0a62ff;--note:#fff6c9;--line:#cdd6db}text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}';
+ const vars=(o.dark?':root{--paper:#232323;--grid:#2a2a2a;--grid2:#343434;--ink:#e6e6e6;--mute:#a8a8a8;--panel:#2b2b2b;--head:#3a3a3a;--sel:#5b86ff;--warn:#ff7a45;--zone:#a8a8a8;--note:#4a4630;--line:#4a4a4a}':':root{--paper:#fff;--grid:#eef1f3;--grid2:#dbe3e8;--ink:#11181c;--mute:#5d6b73;--panel:#fff;--head:#eef1f3;--sel:#0a62ff;--warn:#d4380d;--zone:#0a62ff;--note:#fff6c9;--line:#cdd6db}')+'text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}';
  const p=S.project,tx=W-tbw-pad/2,ty=H-tbh-pad/2,cell=(x,y,w,l,v)=>`<text x="${x+6}" y="${y+12}" font-size="7" fill="#5d6b73">${l}</text><text x="${x+6}" y="${y+24}" font-size="10" font-weight="700" fill="#11181c">${esc(v)}</text><rect x="${x}" y="${y}" width="${w}" height="28" fill="none" stroke="#11181c" stroke-width=".6"/>`;
  const tb=o.title?`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(idx+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}</g>`:'';
  const lgs=lg?`<g transform="translate(${pad/2} ${H-lg.h-pad/2})">${lg.svg}</g>`:'';
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${pad-b.x0+(W-pad*2-bw)/2} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${lgs}${tb}</svg>`}
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="${o.dark?'#232323':'#fff'}"/><g transform="translate(${pad-b.x0+(W-pad*2-bw)/2} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${lgs}${tb}</svg>`}
 function rasterize(svgStr,mime,q){return new Promise((res,rej)=>{const w=+svgStr.match(/width="(\d+)"/)[1],h=+svgStr.match(/height="(\d+)"/)[1],k=Math.max(1,Math.min(4,6000/Math.max(w,h))),img=new Image();
  img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res({blob:b,iw:c.width,ih:c.height,w,h}):rej(new Error('could not encode the image')),mime,q)};
  img.onerror=()=>rej(new Error('could not draw the sheet'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgStr)})}
@@ -781,9 +813,9 @@ async function doExport(m){const f=m.querySelector('#ex_f').value,all=m.querySel
  catch(e){toast('Export failed: '+e.message)}}
 
 // ---------- menus ----------
-function newProject(){S={project:{name:'Untitled project',drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:S.custom||[],cur:0,sheets:[blankSheet(1)]};sel.clear();commit();fit()}
+function newProject(){const n=blankSheet(1);adopt({project:{name:'Untitled project',drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:S.custom||[],cur:0,sheets:[n]})}
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
-const MENUS={file:[['New project',()=>modal('Start a new project?','<p style="margin:0">Save a project file first if you want to keep this one. You can also undo.</p>',[{t:'Cancel'},{t:'Start new',pri:1,f:newProject}])],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
+const MENUS={file:[['All plans…',showHome],['New project',newProject],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
  export:[['PDF…',()=>exportDlg('pdf')],['SVG…',()=>exportDlg('svg')],['PNG…',()=>exportDlg('png')],'-',['Cable schedule (.csv)',()=>lists('cables')]],
  tools:[['Trace signal path',startTrace,'T'],'-',
   ['Insert',[['Image…',pickImage],'-',['Rectangle',()=>addItem('rect')],['Ellipse',()=>addItem('ellipse')],['Triangle',()=>addItem('triangle')],['Line',()=>addItem('line')]]],
@@ -821,7 +853,7 @@ function sheetDialog(i){const s=S.sheets[i];const m=modal('Sheet',`<div class="f
 [['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
 
 // ---------- keyboard ----------
-document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;const mod=e.ctrlKey||e.metaKey;
+document.addEventListener('keydown',e=>{if(!homeEl.hidden){if(e.key==='Escape'&&!document.querySelector('.modal')&&!menuEl)hideHome();return}const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;const mod=e.ctrlKey||e.metaKey;
  if(e.key===' '){space=true;svg.style.cursor='grab';e.preventDefault();return}
  if(mod&&e.key==='0'){e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(1/view.k,r.width/2,r.height/2);return}
  if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
@@ -836,13 +868,52 @@ document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLower
  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(dir&&sel.size){e.preventDefault();const st=e.shiftKey?1:8,sh=sheet();[...sh.devices.map(o=>['d',o]),...sh.zones.map(o=>['z',o]),...sh.notes.map(o=>['n',o]),...(sh.items||[]).map(o=>['i',o])].forEach(([k,o])=>{if(sel.has(k+':'+o.id)&&!o.locked){o.x+=dir[0]*st;o.y+=dir[1]*st}});commit()}});
 document.addEventListener('keyup',e=>{if(e.key===' '){space=false;svg.style.cursor=''}});
 
+// ---------- plan library + home ----------
+const LIBK='gearconnect.lib',PK=id=>'gearconnect.p.'+id,TK=id=>'gearconnect.t.'+id,homeEl=document.getElementById('home');
+let lib={cur:null,list:[]};
+const entry=(id=lib.cur)=>lib.list.find(e=>e.id===id);
+const pid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ago=t=>{const s=(Date.now()-(t||0))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<172800?'yesterday':Math.floor(s/86400)+' days ago'};
+function saveLib(){try{localStorage.setItem(LIBK,JSON.stringify(lib))}catch(e){}}
+function loadP(id){try{const o=JSON.parse(localStorage.getItem(PK(id))||'null');if(o&&o.sheets&&o.sheets.length){fixMains(o);o.custom=o.custom||[];o.cur=Math.min(o.cur||0,o.sheets.length-1);return o}}catch(e){}return null}
+function makeThumb(){const s=exportSVG(S.sheets[S.cur]||S.sheets[0],S.cur,{legend:false,title:false,dark:true}).replace(/<image\b[^>]*>(<\/image>)?/g,'');return s.length<6e5?s:''}
+// Recompute the current plan's warnings, power and thumbnail (slow part, so it runs after a pause).
+function refreshEntry(){const e=entry();if(!e)return;clearTimeout(refT);try{const r=checkRows();e.warn=r.filter(x=>x[0]==='Warning').length;e.err=r.filter(x=>x[0]==='Error').length;e.watts=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);const t=makeThumb();if(t)localStorage.setItem(TK(e.id),t);else localStorage.removeItem(TK(e.id));saveLib()}catch(x){}}
+function thumbSrc(id){try{const t=localStorage.getItem(TK(id));return t?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t):''}catch(e){return''}}
+function resetState(){hist=[];fut=[];sel.clear();trace=null;pending=null;wiring=null;UC=null;snapStr=JSON.stringify(S)}
+function enter(){resetState();renderLib();hideHome();render();requestAnimationFrame(fit)}
+// Register obj as a new plan in the library and open it.
+function adopt(obj){if(lib.cur)refreshEntry();const id=pid();S=obj;lib.list.unshift({id});lib.cur=id;save();refreshEntry();enter()}
+function openProject(id){if(id!==lib.cur){const o=loadP(id);if(!o){toast('Could not open that plan');return}refreshEntry();S=o;lib.cur=id;saveLib()}enter()}
+function duplicateProject(id){if(id===lib.cur)refreshEntry();const o=loadP(id),e=entry(id);if(!o)return toast('Could not copy that plan');o.project.name+=' copy';const n=pid();localStorage.setItem(PK(n),JSON.stringify(o));const t=localStorage.getItem(TK(id));if(t)localStorage.setItem(TK(n),t);lib.list.splice(lib.list.indexOf(e)+1,0,{...e,id:n,name:o.project.name,edited:Date.now()});saveLib();renderHome()}
+function deleteProject(id){const e=entry(id);modal('Delete this plan?',`<p style="margin:0">“${esc(e.name||'Untitled project')}” will be removed from this browser. Save it as a file first if you want to keep it. This cannot be undone.</p>`,[{t:'Cancel'},{t:'Delete',pri:1,f:()=>{lib.list=lib.list.filter(x=>x.id!==id);try{localStorage.removeItem(PK(id));localStorage.removeItem(TK(id))}catch(x){}if(id===lib.cur){const nx=lib.list.find(x=>loadP(x.id));if(nx){lib.cur=nx.id;S=loadP(nx.id);resetState();saveLib();render()}else{lib.cur=null;newProject()}}else saveLib();renderHome()}}])}
+function showHome(){closeMenu();refreshEntry();renderHome();homeEl.hidden=false}
+function hideHome(){homeEl.hidden=true}
+function renderHome(){
+ const e=entry(),rows=checkRows().filter(r=>r[0]!=='OK'),err=rows.filter(r=>r[0]==='Error').length,warn=rows.length-err,w=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);
+ const card=(x,big)=>{const t=thumbSrc(x.id);return `<div class="${big?'hero':'pc'}" data-open="${x.id}"><div class="hthumb">${t?`<img alt="" src="${t}">`:'<span>No preview yet</span>'}</div>${big?`<div class="hinfo"><div><small>CONTINUE WHERE YOU LEFT OFF</small><h2>${esc(S.project.name||'Untitled project')}</h2><p>Sheet ${S.cur+1} of ${S.sheets.length} · edited ${ago(x.edited)}</p></div><button class="b pri">Open</button></div>`:`<button class="b more" data-more="${x.id}" aria-label="More">⋯</button><div class="pi"><b>${esc(x.name||'Untitled project')}</b><small>edited ${ago(x.edited)}</small></div>`}</div>`};
+ const stat=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
+ document.getElementById('homeBody').innerHTML=`<div class="hgrid">${card(e,true)}<div class="hstats">
+  <div class="sc"><small>This project</small><div class="row">${stat(S.sheets.reduce((n,x)=>n+x.devices.length,0),'devices')}${stat(S.sheets.reduce((n,x)=>n+x.cables.length,0),'cables')}${stat(S.sheets.length,'sheets')}</div></div>
+  <div class="sc"><small>System check</small><div class="chips">${rows.length?`<i class="e">${err} errors</i><i class="w">${warn} warnings</i>`:'<i class="o">All clear</i>'}</div><p>${rows.length?esc(rows[0][1]):'No problems found'}</p></div>
+  <div class="sc"><small>Power</small><div class="row">${stat((w/1000).toFixed(1)+' kW','total load')}</div></div></div></div>
+  <h4>More plans</h4><div class="hplans">${lib.list.filter(x=>x.id!==lib.cur).sort((a,b)=>(b.edited||0)-(a.edited||0)).map(x=>card(x)).join('')}<div class="pc new" data-new>+ New</div></div>`}
+document.getElementById('homeBody').addEventListener('click',ev=>{const m=ev.target.closest('[data-more]');if(m){ev.stopPropagation();const id=m.dataset.more,r=m.getBoundingClientRect();popMenu(r.left,r.bottom+4,[['Open',()=>openProject(id)],['Duplicate',()=>duplicateProject(id)],'-',['Delete…',()=>deleteProject(id)]],130);return}
+ if(ev.target.closest('[data-new]')){newProject();return}const c=ev.target.closest('[data-open]');if(c)openProject(c.dataset.open)});
+document.getElementById('hNew').onclick=newProject;document.getElementById('hOpen').onclick=()=>document.getElementById('fileIn').click();
+document.getElementById('homeMark').onclick=showHome;homeEl.querySelector('.mark').onclick=hideHome;
+
 // ---------- boot ----------
 let th='dark';try{th=localStorage.getItem('gearconnect.theme')||'dark'}catch(e){}document.documentElement.dataset.theme=th;try{document.body.classList.toggle('float',localStorage.getItem('gearconnect.float')==='1')}catch(e){}
-let loaded=null;try{loaded=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-if(!loaded){try{const old=JSON.parse(localStorage.getItem('gearconnect.v1')||'null');if(old&&Array.isArray(old.devices))loaded=migrateV1(old)}catch(e){}}
-if(loaded&&loaded.sheets&&loaded.sheets.length){S=fixMains(loaded);S.custom=S.custom||[];S.cur=Math.min(S.cur||0,S.sheets.length-1)}else sample();
+try{const l=JSON.parse(localStorage.getItem(LIBK)||'null');if(l&&Array.isArray(l.list))lib=l}catch(e){}
+lib.list=lib.list.filter(x=>x&&x.id&&localStorage.getItem(PK(x.id)));
+{let o=lib.cur&&loadP(lib.cur);if(!o){const x=lib.list.find(x=>loadP(x.id));if(x){lib.cur=x.id;o=loadP(x.id)}}
+if(o)S=o;else{let old=null;try{old=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ if(!old){try{const v=JSON.parse(localStorage.getItem('gearconnect.v1')||'null');if(v&&Array.isArray(v.devices))old=migrateV1(v)}catch(e){}}
+ if(old&&old.sheets&&old.sheets.length){S=fixMains(old);S.custom=S.custom||[];S.cur=Math.min(S.cur||0,S.sheets.length-1)}else sample();
+ const id=pid();lib.list.unshift({id});lib.cur=id;save()}}
 if(innerWidth<760)document.getElementById('tblock').classList.add('hide');
-snapStr=JSON.stringify(S);renderLib();render();requestAnimationFrame(fit);
+snapStr=JSON.stringify(S);renderLib();render();requestAnimationFrame(fit);showHome();
 }
 </script>
 </body>
