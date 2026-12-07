@@ -113,7 +113,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ok{color:#15803d}.bad{color:var(--warn)}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:3px;z-index:40;max-width:90vw;white-space:normal;transition:opacity .2s}
 #libbtn{display:inline-block}#aside h2{display:flex;justify-content:space-between;align-items:center}#libhide{border:0;background:none;cursor:pointer;color:var(--mute);font-size:16px;padding:0 4px}#libhide:hover{color:var(--ink)}
-@media(min-width:761px){body.libmin main{grid-template-columns:1fr}body.libmin aside{display:none}body.libmin.float #sheets{left:0}body.libmin.float #tools{left:12px}}
+@media(min-width:761px){body.libmin main{grid-template-columns:1fr}body.libmin aside{display:none}}
 textarea{width:100%;min-height:220px;font-size:12px}
 svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 @media(max-width:760px){main{grid-template-columns:1fr}aside{position:absolute;z-index:10;top:0;bottom:0;left:0;width:min(280px,85vw);transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.15)}aside.open{transform:none}main{position:relative}#libbtn{display:inline-block}#tblock{width:240px;right:8px;bottom:8px}#tblock div:nth-child(n+5){display:none}footer .hint{display:none}#pname{width:130px}}
@@ -156,7 +156,8 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 #alignbar{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:4;display:flex;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:calc(100% - 20px);overflow-x:auto}#alignbar[hidden]{display:none}
 #alignbar button{width:30px;height:30px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink);padding:0;flex:none}#alignbar button:hover{background:var(--panel2)}#alignbar button:disabled{opacity:.3;cursor:default}#alignbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#alignbar hr{border:0;border-left:1px solid var(--line);height:22px;margin:0 3px}
 #stage.flow #tblock,#stage.flow #legend{display:none!important}
-body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}body.libmin.float #alignbar{top:104px}body.placing #stage{cursor:crosshair}
+body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
+@media(min-width:761px){body.float #sheets{padding-left:0}body.libmin.float header{left:12px}body.libmin.float #sheets{left:12px}body.libmin.float #tools{left:12px}}body.placing #stage{cursor:crosshair}
 </style>
 </head>
 <body>
