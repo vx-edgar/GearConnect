@@ -28,3 +28,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Deleting symbols: Library settings has a two-step Delete per symbol. Custom ones are removed from `S.custom`; built-ins go in `libDel` (global `gearconnect.libdel`, 'Restore deleted' clears it).
 - Pan tool: `handMode`/`setHand()` (tool bar hand button under the pointer); in hand mode any left-drag pans, any other tool or Esc turns it off.
 - Sheet tabs: double-click renames inline (`renameSheet(i)`, also auto-started for a new sheet); right-click gives Rename / Sheet settings (`sheetDialog`: type, delete).
+- Cable list (Lists > Cable list, was 'Cable schedule'): `cableList(m,rows)` renders a filterable list, sortable by column header, grouped (type/sheet/none) with collapsible groups and counts + total length; `clState` keeps the choices; the CSV export uses the filtered, sorted rows.
