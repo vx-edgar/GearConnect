@@ -274,7 +274,7 @@ const SHORT={hdmi:'HDMI',sdi:'SDI',dp:'DP',fiber:'FIBER',lan:'LAN',audio:'AUDIO'
 // Known converters, keyed "from>to": [library template name, adapter label].
 const ADAPT={'dp>hdmi':['DP to HDMI converter','DP-HDMI'],'hdmi>dp':['HDMI to DP converter','HDMI-DP'],'sdi>hdmi':['SDI to HDMI converter','SDI-HDMI'],'hdmi>sdi':['HDMI to SDI converter','HDMI-SDI']};
 function adapterFor(pa,pb){if(pa.type===pb.type||dirOf(pa)===dirOf(pb))return null;const src=dirOf(pa)==='out'?pa:pb,dst=src===pa?pb:pa;return ADAPT[src.type+'>'+dst.type]||null}
-function opts(){if(!S.opts)S.opts={jump:'arc',overlap:true,legend:true,title:true};return S.opts}
+function opts(){if(!S.opts)S.opts={jump:'arc',overlap:true,legend:true,title:true};if(!S.opts.sym)S.opts.sym='card';return S.opts}
 function usedKey(did,pid){if(!UC){UC=new Set();S.sheets.forEach(sh=>sh.cables.forEach(c=>{UC.add(c.a.d+'/'+c.a.p);UC.add(c.b.d+'/'+c.b.p)}))}return UC.has(did+'/'+pid)}
 const sheet=()=>S.sheets[S.cur];
 const allTpl=()=>BUILTIN.concat(S.custom||[]);
