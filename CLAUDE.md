@@ -25,3 +25,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Dialogs: `.modal` is a one-cell grid with `minmax(0,1fr)` tracks so `.dlg` (max-height:100%) stays inside the window; `.body` scrolls, header and footer stay fixed. `popMenu` re-clamps to the viewport after measuring.
 - Library settings: `libSettings()` dialog (library panel button and Tools menu); hidden template ids live in `libHide`, stored globally in `gearconnect.libhide`, and `renderLib()` skips them (placed symbols are unaffected).
 - A symbol may be cabled to itself (output to input, `check()` allows it); `portPos` adds `dv`/`bot` and `route()` loops such a cable under the symbol.
+- Deleting symbols: Library settings has a two-step Delete per symbol. Custom ones are removed from `S.custom`; built-ins go in `libDel` (global `gearconnect.libdel`, 'Restore deleted' clears it).
