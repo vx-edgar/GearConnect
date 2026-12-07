@@ -93,10 +93,11 @@ footer .r{margin-left:auto;display:flex;gap:16px;flex:none}
 .menu kbd{color:var(--mute);font:inherit}
 .mi{position:relative}.menu.sub{display:none;position:absolute;left:100%;top:-5px;margin-left:1px}.mi.open>.menu.sub{display:block}.menu.sub.flip{left:auto;right:100%;margin:0 1px 0 0}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-.modal{position:fixed;inset:0;z-index:30;background:rgba(10,16,20,.35);display:grid;place-items:center;padding:16px}
-.dlg{background:var(--panel);border:1.5px solid var(--ink);width:min(760px,100%);max-height:calc(100% - 20px);display:flex;flex-direction:column}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(10,16,20,.35);display:grid;place-items:center;padding:16px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.dlg{background:var(--panel);border:1.5px solid var(--ink);width:min(760px,100%);max-height:100%;min-height:0;justify-self:center;display:flex;flex-direction:column}
 .dlg>h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;display:flex;justify-content:space-between;align-items:center}
-.dlg .body{padding:12px 14px;overflow:auto}
+.dlg .body{padding:12px 14px;overflow:auto;min-height:0;flex:1 1 auto}
+.dlg>h3,.dlg .foot{flex:none}
 .dlg .foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .dlg .foot .l{margin-right:auto}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -428,7 +429,7 @@ function spread(cs,all=sheet().cables){let n=0;
  for(let i=0;i<6;i++){const k=redistribute(cs,LANE),ext=new Set(cs);n+=k;cs.forEach(c=>overlapSet(c,all).forEach(o=>ext.add(o)));if(!k&&ext.size===cs.length)break;cs=[...ext]}return{n,cs}}
 function redistributeCmd(set){const all=sheet().cables,{n,cs}=spread(set.length>1?set:overlapSet(set[0],all),all);commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'Nothing to spread: these lines don\'t overlap, or they overlap only beside a shared connector')}
 function lockSyms(on,ds){const list=ds||sheet().devices.filter(d=>sel.has('d:'+d.id));if(!list.length){toast('Select symbols first');return}list.forEach(d=>{if(on)d.locked=true;else delete d.locked});commit();toast(list.length+(on?' symbol(s) locked: Arrange and dragging leave them alone':' symbol(s) unlocked'))}
-function popMenu(x,y,items,h=190){closeMenu();menuEl=document.createElement('div');menuEl.className='menu';menuEl.style.left=Math.min(x,innerWidth-230)+'px';menuEl.style.top=Math.min(y,innerHeight-h)+'px';buildMenu(menuEl,items);document.body.appendChild(menuEl)}
+function popMenu(x,y,items,h=190){closeMenu();menuEl=document.createElement('div');menuEl.className='menu';menuEl.style.left=Math.min(x,innerWidth-230)+'px';menuEl.style.top=Math.min(y,innerHeight-h)+'px';buildMenu(menuEl,items);document.body.appendChild(menuEl);const r=menuEl.getBoundingClientRect();menuEl.style.top=Math.max(6,Math.min(y,innerHeight-r.height-6))+'px';menuEl.style.left=Math.max(6,Math.min(x,innerWidth-r.width-6))+'px'}
 function deviceMenu(x,y,key){const sh=sheet(),d=sh.devices.find(o=>'d:'+o.id===key);
  popMenu(x,y,[['Edit symbol…',()=>editKey(key)],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
 function cableMenu(x,y,cs){const one=cs.length===1,c=cs[0],items=[
