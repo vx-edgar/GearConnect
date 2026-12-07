@@ -42,8 +42,9 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 #lib summary{cursor:pointer;padding:6px 12px;display:flex;justify-content:space-between;font-weight:500;list-style:none}
 #lib summary::-webkit-details-marker{display:none}
 #lib summary::before{content:"+";width:14px;color:var(--mute)}
-#lib details[open] summary::before{content:"−"}
+#lib details[open]>summary::before{content:"−"}
 #lib summary span:first-of-type{flex:1}
+#lib details.brand{border-top:0;margin-left:14px}#lib details.brand>summary{padding:4px 12px;font-weight:400;font-size:11px;color:var(--mute)}#lib details.brand .item{padding-left:20px}
 #lib summary em{font-style:normal;color:var(--mute)}
 .item{padding:5px 12px 5px 26px;cursor:grab;display:flex;justify-content:space-between;gap:8px}
 .item:hover{background:var(--panel2)}
@@ -409,7 +410,8 @@ const TPL_SRC=[
 ];
 let uid=1;const nid=p=>p+(Date.now().toString(36).slice(-4))+(uid++).toString(36);
 function parsePorts(spec){const out=[];spec.split(';').filter(Boolean).forEach(s=>{const [side,nm,type]=s.split(':');const m=nm.match(/^(.*?)\s+x(\d+)$/);if(m){for(let i=1;i<=+m[2];i++)out.push({id:'p'+out.length,name:m[1]+' '+i,type,side})}else out.push({id:'p'+out.length,name:nm,type,side})});return out}
-const BUILTIN=TPL_SRC.map((t,i)=>({id:'t'+i,cat:t[0],name:t[1],model:t[2],ports:parsePorts(t[3]),w:t[4]}));
+const BRANDS=['Analog Way','Panasonic','Lightware','NovaStar','PixelHue','Barco','Blackmagic Design','Brompton','Crestron','Extron','Epson','Sony','ROE Visual','Dataton','disguise','PIXERA','Resolume','Christie'];
+const BUILTIN=TPL_SRC.map((t,i)=>{const b=BRANDS.find(x=>t[1].startsWith(x+' '));return{id:'t'+i,cat:t[0],name:t[1],model:t[2],ports:parsePorts(t[3]),w:t[4],...(b?{brand:b}:{})}});
 
 // ---------- state ----------
 // Older projects named the power input MAINS; it is PWR now.
@@ -848,10 +850,12 @@ function centerWorld(){const r=svg.getBoundingClientRect();return{x:(r.width/2-v
 // ---------- library ----------
 const libOpen=new Set(['sources']);
 function renderLib(){const q=document.getElementById('search').value.trim().toLowerCase();const by={};allTpl().forEach(t=>{if(libHide.has(t.id)||libDel.has(t.id))return;if(q&&!(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(q))return;(by[t.cat]=by[t.cat]||[]).push(t)});
- document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details data-c="${c}"${q||libOpen.has(c)?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${by[c].map(t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.name)}</span><small>${t.ports.length}p</small><button class="ed" data-edit="${t.id}" title="Edit this symbol (nothing is placed)" aria-label="Edit ${esc(t.name)}">✎</button></div>`).join('')}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
+ const row=t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.brand&&t.name.startsWith(t.brand+' ')?t.name.slice(t.brand.length+1):t.name)}</span><small>${t.ports.length}p</small><button class="ed" data-edit="${t.id}" title="Edit this symbol (nothing is placed)" aria-label="Edit ${esc(t.name)}">✎</button></div>`,
+ body=(c,list)=>{const g={},flat=[];list.forEach(t=>t.brand?(g[t.brand]=g[t.brand]||[]).push(t):flat.push(t));return flat.map(row).join('')+Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(b=>`<details class="brand" data-b="${esc(c+'|'+b)}"${q||libOpen.has(c+'|'+b)?' open':''}><summary><span>${esc(b)}</span><em>${g[b].length}</em></summary>${g[b].map(row).join('')}</details>`).join('')};
+ document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details data-c="${c}"${q||libOpen.has(c)?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${body(c,by[c])}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
 document.getElementById('search').addEventListener('input',renderLib);
-document.getElementById('lib').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.c&&!document.getElementById('search').value.trim())d.open?libOpen.add(d.dataset.c):libOpen.delete(d.dataset.c)},true);
-document.getElementById('libOpen').onclick=()=>{Object.keys(CATS).forEach(c=>libOpen.add(c));renderLib()};document.getElementById('libClose').onclick=()=>{libOpen.clear();document.getElementById('search').value='';renderLib()};
+document.getElementById('lib').addEventListener('toggle',e=>{const d=e.target,k=d.dataset&&(d.dataset.c||d.dataset.b);if(k&&!document.getElementById('search').value.trim())d.open?libOpen.add(k):libOpen.delete(k)},true);
+document.getElementById('libOpen').onclick=()=>{Object.keys(CATS).forEach(c=>libOpen.add(c));allTpl().forEach(t=>{if(t.brand)libOpen.add(t.cat+'|'+t.brand)});renderLib()};document.getElementById('libClose').onclick=()=>{libOpen.clear();document.getElementById('search').value='';renderLib()};
 document.getElementById('lib').addEventListener('dragstart',e=>{const it=e.target.closest('[data-tpl]');if(it)e.dataTransfer.setData('text/plain',it.dataset.tpl)});
 document.getElementById('lib').addEventListener('click',e=>{const ed=e.target.closest('[data-edit]');if(ed){e.stopPropagation();const t=allTpl().find(x=>x.id===ed.dataset.edit);if(t)editSymbol(t);return}const it=e.target.closest('[data-tpl]');if(!it)return;const t=allTpl().find(x=>x.id===it.dataset.tpl),c=centerWorld();placeTpl(t,c.x-75+Math.random()*40,c.y-40+Math.random()*40)});
 
@@ -1101,7 +1105,7 @@ function parseProducts(text){const items=[],errs=[];let rows;text=text.trim();
   let ports=r.ports;if(typeof ports==='string')ports=parsePorts(ports);if(!Array.isArray(ports)||!ports.length)throw new Error('no ports');
   ports=ports.map((p,j)=>{if(!TYPES[p.type])throw new Error('unknown signal "'+p.type+'"');if(!SIDES.some(x=>x[0]===p.side))throw new Error('side must be L, R, BI or BO');return{id:'p'+j,name:String(p.name||'PORT').toUpperCase(),type:p.type,side:p.side}});
   const cat=r.category&&CATS[String(r.category).toLowerCase()]?String(r.category).toLowerCase():'custom';
-  items.push({id:nid('u'),cat,name,model:String(r.model||name),w:+(r.watts??r.w)||0,ports})}catch(e){errs.push('Row '+(i+1)+': '+e.message)}});return{items,errs}}
+  items.push({id:nid('u'),cat,name,model:String(r.model||name),w:+(r.watts??r.w)||0,ports,...(r.brand?{brand:String(r.brand).trim()}:{})})}catch(e){errs.push('Row '+(i+1)+': '+e.message)}});return{items,errs}}
 function importDlg(){const ex=JSON.stringify([{category:'processing',name:'Example scaler',model:'Example scaler 4x2',watts:30,ports:'L:HDMI IN x4:hdmi;L:PWR:power;R:HDMI OUT x2:hdmi'}],null,1);
  const m=modal('Import products',`<p style="margin:0 0 8px">Add manufacturer or house devices to the library. Paste a JSON list, or CSV with the columns <b>name, model, category, watts, ports</b>, or choose a file.</p><input type="file" id="ip_f" accept=".json,.csv,.txt" style="margin-bottom:8px"><textarea id="ip_t">${esc(ex)}</textarea><p style="color:var(--mute);margin:8px 0 0">Ports are written <b>side:NAME xN:signal</b> separated by semicolons. Sides: L, R, BI (bottom in), BO (bottom out). Signals: ${Object.keys(TYPES).join(', ')}. Categories: ${Object.keys(CATS).join(', ')}.</p>`,
  [{t:'Export my symbols',left:1,f:()=>{saveFile('gear-connect-symbols.json',JSON.stringify(S.custom.map(t=>({category:t.cat,name:t.name,model:t.model,watts:t.w,ports:t.ports.map(p=>p.side+':'+p.name.replace(/[:;]/g,' ')+':'+p.type).join(';')})),null,1),'application/json');return false}},{t:'Cancel'},
