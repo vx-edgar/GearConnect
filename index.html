@@ -112,7 +112,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .ok{color:#15803d}.bad{color:var(--warn)}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:3px;z-index:40;max-width:90vw;white-space:normal;transition:opacity .2s}
-#libbtn{display:none}
+#libbtn{display:inline-block}#aside h2{display:flex;justify-content:space-between;align-items:center}#libhide{border:0;background:none;cursor:pointer;color:var(--mute);font-size:16px;padding:0 4px}#libhide:hover{color:var(--ink)}
+@media(min-width:761px){body.libmin main{grid-template-columns:1fr}body.libmin aside{display:none}body.libmin.float #sheets{left:0}body.libmin.float #tools{left:12px}}
 textarea{width:100%;min-height:220px;font-size:12px}
 svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 @media(max-width:760px){main{grid-template-columns:1fr}aside{position:absolute;z-index:10;top:0;bottom:0;left:0;width:min(280px,85vw);transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 18px rgba(0,0,0,.15)}aside.open{transform:none}main{position:relative}#libbtn{display:inline-block}#tblock{width:240px;right:8px;bottom:8px}#tblock div:nth-child(n+5){display:none}footer .hint{display:none}#pname{width:130px}}
@@ -180,7 +181,7 @@ body.float #tools{left:262px;top:108px}body.placing #stage{cursor:crosshair}
 </header>
 <main>
   <aside id="aside">
-    <h2>Symbol library</h2>
+    <h2>Symbol library<button id="libhide" title="Collapse the symbol library" aria-label="Collapse the symbol library">‹</button></h2>
     <input id="search" placeholder="Search devices, ports" autocomplete="off">
     <div id="lib"></div>
     <div class="libfoot">
@@ -613,7 +614,7 @@ function insertAdapter(A,B,pa,pb){const sh=sheet(),ad=adapterFor(pa,pb),tpl=find
 function toWorld(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-view.tx)/view.k,y:(e.clientY-r.top-view.ty)/view.k}}
 function zoomAt(f,cx,cy){const k=Math.min(4,Math.max(.1,view.k*f));view.tx=cx-(cx-view.tx)*k/view.k;view.ty=cy-(cy-view.ty)*k/view.k;view.k=k;render()}
 function bbox(sh){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;sh.devices.forEach(d=>{const g=geo(d);x0=Math.min(x0,d.x-110);y0=Math.min(y0,d.y-(d.photo&&d.photo.pos==='top'?80:0));x1=Math.max(x1,d.x+g.W+110);y1=Math.max(y1,d.y+g.H)});sh.zones.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+o.h)});sh.notes.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+80)});(sh.items||[]).forEach(o=>{x0=Math.min(x0,o.x,o.x+o.w);y0=Math.min(y0,o.y,o.y+o.h);x1=Math.max(x1,o.x,o.x+o.w);y1=Math.max(y1,o.y,o.y+o.h);if(o.type==='callout'){x0=Math.min(x0,o.x+(o.tx??0));y0=Math.min(y0,o.y+(o.ty??0));x1=Math.max(x1,o.x+(o.tx??0));y1=Math.max(y1,o.y+(o.ty??o.h+30))}});return x0>x1?null:{x0,y0,x1,y1}}
-function fit(){const b=bbox(sheet()),r0=svg.getBoundingClientRect(),pl=document.body.classList.contains('float')&&innerWidth>=760?262:0,r={width:r0.width-pl,height:r0.height};if(!b){view={k:1,tx:40,ty:50};render();return}const k=Math.min(1.4,Math.max(.15,Math.min((r.width-60)/(b.x1-b.x0),(r.height-150)/(b.y1-b.y0))));view={k,tx:pl+(r.width-(b.x1-b.x0)*k)/2-b.x0*k,ty:44-b.y0*k+Math.max(0,(r.height-130-(b.y1-b.y0)*k)/2)};render()}
+function fit(){const b=bbox(sheet()),r0=svg.getBoundingClientRect(),pl=document.body.classList.contains('float')&&innerWidth>=760&&!document.body.classList.contains('libmin')?262:0,r={width:r0.width-pl,height:r0.height};if(!b){view={k:1,tx:40,ty:50};render();return}const k=Math.min(1.4,Math.max(.15,Math.min((r.width-60)/(b.x1-b.x0),(r.height-150)/(b.y1-b.y0))));view={k,tx:pl+(r.width-(b.x1-b.x0)*k)/2-b.x0*k,ty:44-b.y0*k+Math.max(0,(r.height-130-(b.y1-b.y0)*k)/2)};render()}
 const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 
 // ---------- pointer ----------
@@ -917,7 +918,8 @@ on('zIn',()=>{const r=svg.getBoundingClientRect();zoomAt(1.2,r.width/2,r.height/
 on('zoneBtn',()=>{const c=centerWorld(),z={id:nid('z'),x:sn(c.x-150),y:sn(c.y-100),w:304,h:200,label:'ZONE'};sheet().zones.push(z);sel.clear();sel.add('z:'+z.id);commit()});
 on('noteBtn',()=>{const c=centerWorld(),n={id:nid('n'),x:sn(c.x-90),y:sn(c.y-30),w:184,text:'Double-click to edit'};sheet().notes.push(n);sel.clear();sel.add('n:'+n.id);commit()});
 on('legendBtn',()=>{const l=document.getElementById('legend');l.hidden=!l.hidden;document.getElementById('legendBtn').classList.toggle('on',!l.hidden)});
-on('libbtn',()=>document.getElementById('aside').classList.toggle('open'));
+const libToggle=()=>{if(innerWidth<761){document.getElementById('aside').classList.toggle('open');return}const m=document.body.classList.toggle('libmin');try{localStorage.setItem('gearconnect.libmin',m?'1':'0')}catch(e){}document.getElementById('libbtn').title=m?'Show the symbol library':'Collapse the symbol library';requestAnimationFrame(()=>{render()})};
+on('libbtn',libToggle);document.getElementById('libhide').onclick=libToggle;try{if(localStorage.getItem('gearconnect.libmin')==='1')document.body.classList.add('libmin')}catch(e){}
 on('tbMin',()=>document.getElementById('tblock').classList.toggle('hide'));
 document.getElementById('legend').innerHTML=Object.entries(TYPES).map(([k,t])=>`<svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="2" stroke-dasharray="${t.d}"/></svg><span>${t.n} <span style="color:var(--mute)">${t.p}###</span></span>`).join('');
 document.getElementById('sheets').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;if(t.dataset.tab==='add'){S.sheets.push(blankSheet(S.sheets.length+1));S.cur=S.sheets.length-1;sel.clear();commit();return}if(lastTab.i===+t.dataset.tab&&Date.now()-lastTab.t<450){lastTab={};sheetDialog(+t.dataset.tab);return}lastTab={i:+t.dataset.tab,t:Date.now()};S.cur=+t.dataset.tab;sel.clear();pending=null;wiring=null;trace=null;render();fit()});
