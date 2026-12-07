@@ -35,3 +35,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - In the port table, changing Signal, Side or Show on a selected row applies to all selected rows (`tb` change listener).
 - Saving a device or library symbol edit opens `saveChooser()`: this instance only / new symbol (asks for a name) / update library symbol (built-ins can't be updated; the library editor offers 'replace with my edited copy' instead).
 - New symbols saved via `saveChooser` ask for Name (library name) and Model / description; updating a symbol keeps a custom name if it differs from the model.
+- Right-click a placed symbol > Find in library: `findInLib(d)` reopens the library if collapsed, expands the category, scrolls to the template (`d.tpl`, else model+category) and flashes `.item.found`; hidden templates only toast a hint.

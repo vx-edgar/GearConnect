@@ -52,6 +52,7 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 .clbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.clbar input{flex:1;min-width:140px}.clsum{margin:0 0 8px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}.clsum b{color:var(--ink)}.clchip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--ink)}.clgrp td{background:var(--panel2);border-top:1px solid var(--line)}.cltab thead th{position:sticky;top:0;background:var(--panel)}
 .item .ed{display:none;border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px;font-size:13px}.item:hover .ed,.item .ed:focus{display:inline}.item:hover small{display:none}.item .ed:hover{color:var(--ink)}
 @media(hover:none){.item .ed{display:inline}}
+.item.found{background:var(--sel);color:#fff;border-radius:6px;animation:found 1s ease-in-out 2}@keyframes found{50%{outline:2px solid var(--sel);outline-offset:-2px}}
 .libtog{display:flex;gap:6px;padding:0 10px 8px}.libtog .b{flex:1;border-radius:10px}
 .libfoot{border-top:1px solid var(--line);padding:10px;display:grid;gap:6px}
 #stage{position:relative;overflow:hidden;background:var(--paper);touch-action:none}
@@ -441,8 +442,14 @@ function spread(cs,all=sheet().cables){let n=0;
 function redistributeCmd(set){const all=sheet().cables,{n,cs}=spread(set.length>1?set:overlapSet(set[0],all),all);commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'Nothing to spread: these lines don\'t overlap, or they overlap only beside a shared connector')}
 function lockSyms(on,ds){const list=ds||sheet().devices.filter(d=>sel.has('d:'+d.id));if(!list.length){toast('Select symbols first');return}list.forEach(d=>{if(on)d.locked=true;else delete d.locked});commit();toast(list.length+(on?' symbol(s) locked: Arrange and dragging leave them alone':' symbol(s) unlocked'))}
 function popMenu(x,y,items,h=190){closeMenu();menuEl=document.createElement('div');menuEl.className='menu';menuEl.style.left=Math.min(x,innerWidth-230)+'px';menuEl.style.top=Math.min(y,innerHeight-h)+'px';buildMenu(menuEl,items);document.body.appendChild(menuEl);const r=menuEl.getBoundingClientRect();menuEl.style.top=Math.max(6,Math.min(y,innerHeight-r.height-6))+'px';menuEl.style.left=Math.max(6,Math.min(x,innerWidth-r.width-6))+'px'}
+function findInLib(d){const t=allTpl().find(x=>x.id===d.tpl)||allTpl().find(x=>x.model===d.model&&x.cat===d.cat);
+ if(!t||libDel.has(t.id)){toast('No matching symbol in the library');return}
+ if(libHide.has(t.id)){toast('"'+t.name+'" is hidden in Library settings. Tick it there to show it.');return}
+ if(innerWidth<761)document.getElementById('aside').classList.add('open');else if(document.body.classList.contains('libmin'))libToggle();
+ document.getElementById('search').value='';libOpen.add(t.cat);renderLib();
+ requestAnimationFrame(()=>{const el=document.querySelector(`#lib [data-tpl="${t.id}"]`);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('found');setTimeout(()=>el.classList.remove('found'),2600)})}
 function deviceMenu(x,y,key){const sh=sheet(),d=sh.devices.find(o=>'d:'+o.id===key);
- popMenu(x,y,[['Edit symbol…',()=>editKey(key)],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
+ popMenu(x,y,[['Edit symbol…',()=>editKey(key)],['Find in library',()=>findInLib(d)],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
 function cableMenu(x,y,cs){const one=cs.length===1,c=cs[0],items=[
  [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
  ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
