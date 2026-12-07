@@ -147,7 +147,7 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 </style>
 </head>
 <body>
-<div id="home" hidden><div class="hbar"><div class="mark" title="All plans"><i></i>GEAR CONNECT</div><button class="b" id="hOpen">Open file…</button><button class="b pri" id="hNew">+ New project</button></div><div class="hwrap" id="homeBody"></div></div>
+<div id="home" hidden><div class="hbar"><div class="mark" title="All plans"><i></i>GEAR CONNECT</div><button class="b" id="hLink"></button><button class="b" id="hOpen">Open file…</button><button class="b pri" id="hNew">+ New project</button></div><div class="hwrap" id="homeBody"></div></div>
 <div id="app">
 <header>
   <div class="mark" id="homeMark" style="cursor:pointer" title="All plans"><i></i>GEAR CONNECT</div>
@@ -815,7 +815,7 @@ async function doExport(m){const f=m.querySelector('#ex_f').value,all=m.querySel
 // ---------- menus ----------
 function newProject(){const n=blankSheet(1);adopt({project:{name:'Untitled project',drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:S.custom||[],cur:0,sheets:[n]})}
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
-const MENUS={file:[['All plans…',showHome],['New project',newProject],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
+const MENUS={file:[['All plans…',showHome],['Link Drive folder…',()=>{showHome();dirH?renderSync():linkFolder()}],['New project',newProject],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
  export:[['PDF…',()=>exportDlg('pdf')],['SVG…',()=>exportDlg('svg')],['PNG…',()=>exportDlg('png')],'-',['Cable schedule (.csv)',()=>lists('cables')]],
  tools:[['Trace signal path',startTrace,'T'],'-',
   ['Insert',[['Image…',pickImage],'-',['Rectangle',()=>addItem('rect')],['Ellipse',()=>addItem('ellipse')],['Triangle',()=>addItem('triangle')],['Line',()=>addItem('line')]]],
@@ -878,15 +878,16 @@ function saveLib(){try{localStorage.setItem(LIBK,JSON.stringify(lib))}catch(e){}
 function loadP(id){try{const o=JSON.parse(localStorage.getItem(PK(id))||'null');if(o&&o.sheets&&o.sheets.length){fixMains(o);o.custom=o.custom||[];o.cur=Math.min(o.cur||0,o.sheets.length-1);return o}}catch(e){}return null}
 function makeThumb(){const s=exportSVG(S.sheets[S.cur]||S.sheets[0],S.cur,{legend:false,title:false,dark:true}).replace(/<image\b[^>]*>(<\/image>)?/g,'');return s.length<6e5?s:''}
 // Recompute the current plan's warnings, power and thumbnail (slow part, so it runs after a pause).
-function refreshEntry(){const e=entry();if(!e)return;clearTimeout(refT);try{const r=checkRows();e.warn=r.filter(x=>x[0]==='Warning').length;e.err=r.filter(x=>x[0]==='Error').length;e.watts=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);const t=makeThumb();if(t)localStorage.setItem(TK(e.id),t);else localStorage.removeItem(TK(e.id));saveLib()}catch(x){}}
+function fillEntry(e,o){const keep=S;S=o;try{const r=checkRows();e.warn=r.filter(x=>x[0]==='Warning').length;e.err=r.filter(x=>x[0]==='Error').length;e.watts=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);e.sheets=S.sheets.length;e.devices=S.sheets.reduce((n,x)=>n+x.devices.length,0);e.cables=S.sheets.reduce((n,x)=>n+x.cables.length,0);const t=makeThumb();if(t)localStorage.setItem(TK(e.id),t);else localStorage.removeItem(TK(e.id))}finally{S=keep}}
+function refreshEntry(){const e=entry();if(!e)return;clearTimeout(refT);try{fillEntry(e,S);saveLib()}catch(x){}pushDirty(e)}
 function thumbSrc(id){try{const t=localStorage.getItem(TK(id));return t?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t):''}catch(e){return''}}
 function resetState(){hist=[];fut=[];sel.clear();trace=null;pending=null;wiring=null;UC=null;snapStr=JSON.stringify(S)}
 function enter(){resetState();renderLib();hideHome();render();requestAnimationFrame(fit)}
 // Register obj as a new plan in the library and open it.
 function adopt(obj){if(lib.cur)refreshEntry();const id=pid();S=obj;lib.list.unshift({id});lib.cur=id;save();refreshEntry();enter()}
 function openProject(id){if(id!==lib.cur){const o=loadP(id);if(!o){toast('Could not open that plan');return}refreshEntry();S=o;lib.cur=id;saveLib()}enter()}
-function duplicateProject(id){if(id===lib.cur)refreshEntry();const o=loadP(id),e=entry(id);if(!o)return toast('Could not copy that plan');o.project.name+=' copy';const n=pid();localStorage.setItem(PK(n),JSON.stringify(o));const t=localStorage.getItem(TK(id));if(t)localStorage.setItem(TK(n),t);lib.list.splice(lib.list.indexOf(e)+1,0,{...e,id:n,name:o.project.name,edited:Date.now()});saveLib();renderHome()}
-function deleteProject(id){const e=entry(id);modal('Delete this plan?',`<p style="margin:0">“${esc(e.name||'Untitled project')}” will be removed from this browser. Save it as a file first if you want to keep it. This cannot be undone.</p>`,[{t:'Cancel'},{t:'Delete',pri:1,f:()=>{lib.list=lib.list.filter(x=>x.id!==id);try{localStorage.removeItem(PK(id));localStorage.removeItem(TK(id))}catch(x){}if(id===lib.cur){const nx=lib.list.find(x=>loadP(x.id));if(nx){lib.cur=nx.id;S=loadP(nx.id);resetState();saveLib();render()}else{lib.cur=null;newProject()}}else saveLib();renderHome()}}])}
+function duplicateProject(id){if(id===lib.cur)refreshEntry();const o=loadP(id),e=entry(id);if(!o)return toast('Could not copy that plan');o.project.name+=' copy';const n=pid();localStorage.setItem(PK(n),JSON.stringify(o));const t=localStorage.getItem(TK(id));if(t)localStorage.setItem(TK(n),t);lib.list.splice(lib.list.indexOf(e)+1,0,{...e,id:n,name:o.project.name,edited:Date.now(),file:'',synced:0});saveLib();renderHome()}
+function deleteProject(id){const e=entry(id);modal('Delete this plan?',`<p style="margin:0">“${esc(e.name||'Untitled project')}” will be removed from this browser${dirH?' and from the linked folder (Drive keeps it in the bin for a while)':''}. Save it as a file first if you want to keep it. This cannot be undone.</p>`,[{t:'Cancel'},{t:'Delete',pri:1,f:()=>{dropFile(e);lib.list=lib.list.filter(x=>x.id!==id);try{localStorage.removeItem(PK(id));localStorage.removeItem(TK(id))}catch(x){}if(id===lib.cur){const nx=lib.list.find(x=>loadP(x.id));if(nx){lib.cur=nx.id;S=loadP(nx.id);resetState();saveLib();render()}else{lib.cur=null;newProject()}}else saveLib();renderHome()}}])}
 function showHome(){closeMenu();refreshEntry();renderHome();homeEl.hidden=false}
 function hideHome(){homeEl.hidden=true}
 function renderHome(){
@@ -902,6 +903,37 @@ document.getElementById('homeBody').addEventListener('click',ev=>{const m=ev.tar
  if(ev.target.closest('[data-new]')){newProject();return}const c=ev.target.closest('[data-open]');if(c)openProject(c.dataset.open)});
 document.getElementById('hNew').onclick=newProject;document.getElementById('hOpen').onclick=()=>document.getElementById('fileIn').click();
 document.getElementById('homeMark').onclick=showHome;homeEl.querySelector('.mark').onclick=hideHome;
+// ---------- linked folder (Google Drive for desktop, or any folder) ----------
+// One <name>--<id>.json per plan. Needs the File System Access API (Chromium, top-level page).
+let dirH=null,dirOk=false,syncBusy=false,syncAgain=false,lastSync=0;
+const kv=(m,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open('gearconnect',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>rej(r.error);r.onsuccess=()=>{const st=r.result.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv'),q=m==='get'?st.get(k):m==='set'?st.put(v,k):st.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}});
+const fslug=n=>(n||'plan').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan';
+function renderSync(){const b=document.getElementById('hLink');b.textContent=!dirH?'Link Drive folder':dirOk?`☁ ${dirH.name} · ${lastSync?'synced '+ago(lastSync):'linked'}`:'Reconnect folder ('+dirH.name+')';b.title=dirH?'Plans are saved as .json files in this folder':'Save every plan into a folder, for example one inside Google Drive for desktop'}
+async function initDir(){try{dirH=(await kv('get','dir'))||null}catch(e){}if(dirH){try{dirOk=(await dirH.queryPermission({mode:'readwrite'}))==='granted'}catch(e){dirOk=false}if(dirOk)syncAll()}renderSync()}
+async function linkFolder(){if(!window.showDirectoryPicker)return void modal('Folder linking is not available here','<p style="margin:0">Linking a folder needs Chrome, Edge or another Chromium browser, with Gear Connect opened as its own page. It does not work inside an embedded preview or in Firefox and Safari.</p>',[{t:'OK',pri:1}]);
+ let h;try{h=await showDirectoryPicker({id:'gearconnect',mode:'readwrite'})}catch(e){if(e.name!=='AbortError')toast('Could not open the folder picker here: '+(e.message||e.name));return}
+ dirH=h;dirOk=true;try{await kv('set','dir',h)}catch(e){toast('Linked for this visit only; the browser would not remember the folder')}await syncAll()}
+async function reconnect(){try{dirOk=(await dirH.requestPermission({mode:'readwrite'}))==='granted'}catch(e){dirOk=false}if(dirOk)syncAll();else renderSync()}
+async function unlinkFolder(){dirH=null;dirOk=false;try{await kv('del','dir')}catch(e){}lib.list.forEach(e=>{e.file='';e.synced=0});saveLib();renderSync();toast('Folder unlinked. Files already in it were left alone')}
+async function writePlan(e){const o=e.id===lib.cur?S:loadP(e.id);if(!o||!dirOk)return;const name=fslug(e.name)+'--'+e.id+'.json';
+ const w=await(await dirH.getFileHandle(name,{create:true})).createWritable();await w.write(JSON.stringify({...o,_gc:{id:e.id,edited:e.edited||Date.now()}},null,1));await w.close();
+ if(e.file&&e.file!==name){try{await dirH.removeEntry(e.file)}catch(x){}}e.file=name;e.synced=e.edited||0;saveLib()}
+async function pushDirty(e){if(!dirH||!dirOk||(e.edited||0)<=(e.synced||0))return;try{await writePlan(e);lastSync=Date.now();renderSync()}catch(x){toast('Could not save to the linked folder: '+(x.message||x.name))}}
+async function dropFile(e){if(dirH&&dirOk&&e.file){try{await dirH.removeEntry(e.file)}catch(x){}}}
+// Newest copy wins, plan by plan: files newer than the browser copy are loaded, older ones are overwritten.
+async function syncAll(){if(!dirH||!dirOk)return;if(syncBusy){syncAgain=true;return}syncBusy=true;let n=0;
+ try{const seen=new Set();for await(const [name,h] of dirH.entries()){if(h.kind!=='file'||!/\.json$/i.test(name))continue;let o;try{o=JSON.parse(await(await h.getFile()).text())}catch(x){continue}
+   if(!o||!o._gc||!o._gc.id||!Array.isArray(o.sheets)||!o.sheets.length)continue;const id=o._gc.id,fe=+o._gc.edited||0;delete o._gc;seen.add(id);let e=entry(id);
+   if(e&&(e.edited||0)>=fe){e.file=name;continue}
+   fixMains(o);o.custom=o.custom||[];o.cur=Math.min(o.cur||0,o.sheets.length-1);
+   if(!e){e={id};lib.list.push(e)}
+   e.name=o.project.name;e.client=o.project.client;e.rev=o.project.rev;e.edited=fe;e.file=name;e.synced=fe;localStorage.setItem(PK(id),JSON.stringify(o));
+   if(id===lib.cur){S=o;resetState();render()}fillEntry(e,o);n++}
+  saveLib();for(const e of lib.list)if((e.edited||0)>(e.synced||0)||!e.file||!e.file)await writePlan(e);
+  lastSync=Date.now();saveLib();if(n)toast(n+' plan'+(n>1?'s':'')+' updated from the folder')}
+ catch(x){toast('Folder sync failed: '+(x.message||x.name))}
+ syncBusy=false;renderSync();if(!homeEl.hidden)renderHome();if(syncAgain){syncAgain=false;syncAll()}}
+document.getElementById('hLink').onclick=ev=>{ev.stopPropagation();if(!dirH)linkFolder();else if(!dirOk)reconnect();else{const r=ev.currentTarget.getBoundingClientRect();popMenu(r.left,r.bottom+4,[['Sync now',syncAll],['Change folder…',linkFolder],'-',['Unlink folder',unlinkFolder]],150)}};
 
 // ---------- boot ----------
 let th='dark';try{th=localStorage.getItem('gearconnect.theme')||'dark'}catch(e){}document.documentElement.dataset.theme=th;try{document.body.classList.toggle('float',localStorage.getItem('gearconnect.float')==='1')}catch(e){}
@@ -913,7 +945,7 @@ if(o)S=o;else{let old=null;try{old=JSON.parse(localStorage.getItem(KEY)||'null')
  if(old&&old.sheets&&old.sheets.length){S=fixMains(old);S.custom=S.custom||[];S.cur=Math.min(S.cur||0,S.sheets.length-1)}else sample();
  const id=pid();lib.list.unshift({id});lib.cur=id;save()}}
 if(innerWidth<760)document.getElementById('tblock').classList.add('hide');
-snapStr=JSON.stringify(S);renderLib();render();requestAnimationFrame(fit);showHome();
+snapStr=JSON.stringify(S);renderLib();render();requestAnimationFrame(fit);showHome();initDir();
 }
 </script>
 </body>
