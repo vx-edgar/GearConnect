@@ -434,7 +434,7 @@ const TPL_SRC=[
 let uid=1;const nid=p=>p+(Date.now().toString(36).slice(-4))+(uid++).toString(36);
 function parsePorts(spec){const out=[];spec.split(';').filter(Boolean).forEach(s=>{const [side,nm,type]=s.split(':');const m=nm.match(/^(.*?)\s+x(\d+)$/);if(m){for(let i=1;i<=+m[2];i++)out.push({id:'p'+out.length,name:m[1]+' '+i,type,side})}else out.push({id:'p'+out.length,name:nm,type,side})});return out}
 const BRANDS=['Analog Way','Panasonic','Lightware','NovaStar','PixelHue','Barco','Blackmagic Design','Brompton','Crestron','Extron','Epson','Sony','ROE Visual','Dataton','disguise','PIXERA','Resolume','Christie'];
-const BUILTIN=TPL_SRC.map((t,i)=>{const b=BRANDS.find(x=>t[1].startsWith(x+' '));return{id:'t'+i,cat:t[0],name:t[1],model:t[2],ports:parsePorts(t[3]),w:t[4],...(b?{brand:b}:{})}});
+const BUILTIN=TPL_SRC.map((t,i)=>{const b=BRANDS.find(x=>t[1].startsWith(x+' '));return{id:'t'+i,cat:t[0],name:t[1],model:t[2],ports:parsePorts(t[3]),w:t[4],...(b?{brand:b}:{})}}).filter(t=>t.brand!=='ROE Visual');
 
 // ---------- state ----------
 // Older projects named the power input MAINS; it is PWR now.
