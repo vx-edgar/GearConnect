@@ -495,7 +495,7 @@ function sheetMarkup(sh,forExport){
  if(!forExport)cabs.forEach(k=>{if(!sel.has('c:'+k.c.id))return;const n=k.pts.length;
   k.pts.forEach((p,j)=>{if(j===0||j>=n-2)return;const q=k.pts[j+1];if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<14)return;const x=(p.x+q.x)/2,y=(p.y+q.y)/2;
    cab+=`<rect data-mid="${k.c.id}" data-x="${x}" data-y="${y}" x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--paper)" stroke="var(--sel)" stroke-width="1.5" style="cursor:crosshair"><title>Drag to add a bend</title></rect>`});
-  (k.c.via||[]).forEach((w,i)=>{cab+=`<circle data-wp="${k.c.id}:${i}" cx="${w.x}" cy="${w.y}" r="5" fill="var(--sel)" stroke="var(--paper)" stroke-width="1.5" style="cursor:move"><title>Drag to move, double-click to remove</title></circle>`})});
+  (k.c.via||k.pts.slice(2,-2)).forEach((w,i)=>{cab+=`<circle data-wp="${k.c.id}:${i}" cx="${w.x}" cy="${w.y}" r="5" fill="var(--sel)" stroke="var(--paper)" stroke-width="1.5" style="cursor:move"><title>Drag to move, double-click to remove</title></circle>`})});
  sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
   const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="${(SYM[opts().sym]||SYM.classic).ps}" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
@@ -565,7 +565,7 @@ svg.addEventListener('pointerdown',e=>{
  const ihEl=t.closest('[data-ihandle]');if(ihEl&&e.button===0){const it=sheet().items.find(o=>o.id===ihEl.dataset.ihandle);svg.setPointerCapture(e.pointerId);drag={k:'iresize',it,p,w:it.w,h:it.h,moved:false};return}
  const midEl=t.closest('[data-mid]'),wpEl=t.closest('[data-wp]');
  if(midEl&&e.button===0){svg.setPointerCapture(e.pointerId);drag={k:'mid',c:sheet().cables.find(x=>x.id===midEl.dataset.mid),x:+midEl.dataset.x,y:+midEl.dataset.y,sx:e.clientX,sy:e.clientY};return}
- if(wpEl&&e.button===0){const [cid,wi]=wpEl.dataset.wp.split(':'),c=sheet().cables.find(x=>x.id===cid),now=Date.now(),key='wp:'+wpEl.dataset.wp;
+ if(wpEl&&e.button===0){const [cid,wi]=wpEl.dataset.wp.split(':'),c=sheet().cables.find(x=>x.id===cid),now=Date.now(),key='wp:'+wpEl.dataset.wp;{const [pa,pb]=endsOf(c);ensureVia(c,pa,pb)}
   if(lastTap.key===key&&now-lastTap.t<400){lastTap={};c.via.splice(+wi,1);commit();return}
   lastTap={key,t:now};svg.setPointerCapture(e.pointerId);drag={k:'wp',c,i:+wi,moved:false};return}
  if(e.button===1)e.preventDefault();
