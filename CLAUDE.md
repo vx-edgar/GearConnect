@@ -39,3 +39,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Symbol right-click also has Select similar symbols (same `tpl` or model) and Select similar category (same `cat`), via `selSimilar(d,by)`, on the current sheet.
 - Selected symbols get a neon-blue glow: `.neon` rect drawn on top in `sheetMarkup` (never in exports, since `s` is false for forExport).
 - Title block: the Drawing field edits the sheet name; the ⟲ button beside Rev opens `revisionsDlg()` (project.revs = [{rev,date,by,note}], newest becomes project.rev; `nextRev()` A→B, 1→2).
+- Revisions keep snapshots: a new revision stores `snap` (JSON of the plan without revs) when the dialog is saved; `revisionsDlg` row buttons Open copy (`adopt`) and Restore (replaces `S` via `commit()`, so Ctrl+Z undoes it). Snapshots live inside the project JSON, so big plans with photos grow.
