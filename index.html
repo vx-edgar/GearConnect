@@ -843,10 +843,29 @@ function lists(tab='equip'){const rows=[],head={equip:['Qty','Model','Category',
  const tabs=[['equip','Equipment'],['cables','Cable list'],['power','Power'],['ties','Tie lines'],['check','System check']];
  const tabsHtml=`<div class="tabs">${tabs.map(([k,n])=>`<button class="b${k===tab?' on':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
  const tbl=`<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${typeof v==='number'?'n':''}${tab==='check'&&i===0?(v==='OK'?' ok':' bad'):''}">${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" style="color:var(--mute)">Nothing here yet.</td></tr>`}</tbody></table></div>`;
- const body=tabsHtml+(tab==='cables'?'<div id="cl"></div>':tbl);
+ const body=tabsHtml+(tab==='cables'||tab==='equip'?'<div id="cl"></div>':tbl);
  const m=modal('Lists',body,[{t:'Export CSV',left:1,f:()=>{saveFile(fileBase()+'-'+tab+'.csv',[head,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');return false}},{t:'Close',pri:1}]);
- m.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{m.remove();lists(b.dataset.lt)});if(tab==='cables')cableList(m,rows)}
+ m.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{m.remove();lists(b.dataset.lt)});if(tab==='cables')cableList(m,rows);if(tab==='equip')equipList(m,rows)}
 
+const eqState={sort:'cat',dir:1,group:'cat',q:'',open:null};
+function equipList(m,rows){const el=m.querySelector('#cl'),st=eqState,cols=[['qty','Qty'],['model','Model'],['cat','Category'],['inst','Instances'],['w','Power each (W)'],['tot','Total (W)']];
+ const data=rows.map(r=>({qty:r[0],model:r[1],cat:r[2],inst:r[3],w:+r[4]||0,tot:(+r[4]||0)*r[0]}));
+ const cmp=(a,b)=>{const x=a[st.sort],y=b[st.sort];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true}))*st.dir};
+ const draw=()=>{const q=st.q.toLowerCase(),v=data.filter(r=>!q||(r.model+' '+r.cat+' '+r.inst).toLowerCase().includes(q)).sort(cmp),sum=(a,k)=>a.reduce((t,r)=>t+r[k],0);
+  const groups=st.group==='none'?[['',v]]:[...new Set(v.map(r=>r.cat))].sort().map(k=>[k,v.filter(r=>r.cat===k)]);if(!st.open)st.open=new Set(groups.map(g=>g[0]));
+  const row=r=>`<tr><td class="n">${r.qty}</td><td>${esc(r.model)}</td><td>${esc(r.cat)}</td><td>${esc(r.inst)}</td><td class="n">${r.w}</td><td class="n">${r.tot}</td></tr>`;
+  const chips=[...new Set(v.map(r=>r.cat))].sort().map(c=>`<span class="clchip">${esc(c)} <b>${sum(v.filter(r=>r.cat===c),'qty')}</b></span>`).join('');
+  const kw=sum(v,'tot')/1000;
+  el.innerHTML=`<div class="clbar"><input id="cl_q" placeholder="Filter equipment" value="${esc(st.q)}" autocomplete="off"><label>Group by <select id="cl_g"><option value="cat"${st.group==='cat'?' selected':''}>Category</option><option value="none"${st.group==='none'?' selected':''}>None</option></select></label><button class="b" id="cl_o">Open all</button><button class="b" id="cl_c">Close all</button></div>
+  <div class="clsum"><b>${sum(v,'qty')}</b> device${sum(v,'qty')===1?'':'s'} · <b>${v.length}</b> model${v.length===1?'':'s'}${q?` (filtered)`:''} · <b>${kw.toFixed(kw<10?2:1)}</b> kW · <b>${(sum(v,'tot')/230).toFixed(1)}</b> A at 230 V${chips?' · ':''}${chips}</div>
+  <div class="scroll"><table class="cltab"><thead><tr>${cols.map(([k,n])=>`<th data-s="${k}" style="cursor:pointer;user-select:none">${n}${st.sort===k?(st.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead>${v.length?groups.map(([k,g])=>st.group==='none'?`<tbody>${g.map(row).join('')}</tbody>`:`<tbody><tr class="clgrp" data-g="${esc(k)}" style="cursor:pointer"><td colspan="6"><span>${st.open.has(k)?'▾':'▸'}</span> <b>${esc(k)}</b> <small>${sum(g,'qty')} device${sum(g,'qty')===1?'':'s'} · ${g.length} model${g.length===1?'':'s'} · ${sum(g,'tot')} W</small></td></tr>${st.open.has(k)?g.map(row).join(''):''}</tbody>`).join(''):`<tbody><tr><td colspan="6" style="color:var(--mute)">No equipment${q?' matches':' yet'}.</td></tr></tbody>`}</table></div>`;
+  rows.length=0;v.forEach(r=>rows.push([r.qty,r.model,r.cat,r.inst,r.w]));
+  const qi=el.querySelector('#cl_q');qi.oninput=()=>{st.q=qi.value;const p=qi.selectionStart;draw();const n=el.querySelector('#cl_q');n.focus();n.setSelectionRange(p,p)};
+  el.querySelector('#cl_g').onchange=e=>{st.group=e.target.value;st.open=null;draw()};
+  el.querySelector('#cl_o').onclick=()=>{groups.forEach(g=>st.open.add(g[0]));draw()};el.querySelector('#cl_c').onclick=()=>{st.open.clear();draw()};
+  el.querySelectorAll('[data-s]').forEach(h=>h.onclick=()=>{const k=h.dataset.s;if(st.sort===k)st.dir=-st.dir;else{st.sort=k;st.dir=1}draw()});
+  el.querySelectorAll('[data-g]').forEach(h=>h.onclick=()=>{const k=h.dataset.g;st.open.has(k)?st.open.delete(k):st.open.add(k);draw()})};
+ draw()}
 const clState={sort:'no',dir:1,group:'type',q:'',open:null};
 function cableList(m,rows){const el=m.querySelector('#cl'),st=clState,cols=[['no','Cable'],['type','Type'],['from','From'],['to','To'],['len','Length (m)'],['sheet','Sheet']];
  const data=rows.map(r=>({no:r[0],type:r[1],from:r[2],to:r[3],len:r[4],sheet:r[5]})),num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
