@@ -144,14 +144,14 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 .pc .more{position:absolute;right:8px;top:8px;min-height:0;padding:1px 8px;border-radius:999px;background:var(--panel);opacity:.9}
 .pc.new{border-style:dashed;display:grid;place-items:center;min-height:150px;color:var(--mute);background:none}
 @media(max-width:760px){.hgrid{grid-template-columns:1fr}.hstats{grid-template-rows:none}.hbar,.hwrap{padding-left:14px;padding-right:14px}}
-#tools{position:absolute;left:50%;transform:translateX(-50%);top:8px;max-width:calc(100% - 20px);overflow-x:auto;z-index:4;display:flex;flex-direction:row;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#tools{position:absolute;left:10px;top:60px;max-height:calc(100% - 72px);overflow-y:auto;scrollbar-width:none;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #tools button{width:34px;height:34px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink);padding:0}
 #tools button:hover{background:var(--panel2)}#tools button.on{background:var(--sel);color:#fff}
 #tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#tools hr{border:0;border-left:1px solid var(--line);margin:4px 3px;height:26px;width:0}
-#tools .tc{width:22px;height:34px;color:var(--mute)}#tools .tc svg{width:14px;height:14px;transition:transform .15s}
+#tools hr{border:0;border-top:1px solid var(--line);margin:3px 4px;width:26px;height:0;flex:none}
+#tools button{flex:none}#tools .tc{width:34px;height:22px;color:var(--mute)}#tools .tc svg{width:14px;height:14px;transition:transform .15s}
 #tools.min{padding:2px}#tools.min>:not(.tc){display:none}#tools.min .tc svg{transform:rotate(180deg)}
-body.placing #stage{cursor:crosshair}
+body.float #tools{left:262px;top:108px}body.placing #stage{cursor:crosshair}
 </style>
 </head>
 <body>
@@ -1016,9 +1016,9 @@ const TOOLS=[['select','Select (Esc)',I('<path d="M6 3l11 8-5 1.4 3 6-2.4 1.2-3-
  ['sticky','Sticky note (pick a colour)',I('<path d="M5 5h14v10l-4 4H5z" fill="#ffe66d" stroke="currentColor"/><path d="M19 15h-4v4"/>'),null],['callout','Callout',I('<path d="M4 5h16v10h-8l-4 4v-4H4z"/>'),'callout']];
 function armTool(type,fill,btn){placing=type?{type,fill}:null;document.body.classList.toggle('placing',!!placing);document.querySelectorAll('#tools button[data-tool]').forEach(b=>b.classList.toggle('on',!!placing&&b===btn));if(placing)toast('Click or drag on the sheet to place it. Hold Shift to keep the tool. Esc cancels.')}
 function buildTools(){const el=document.getElementById('tools');
- el.innerHTML=`<button class="tc" id="toolsTog" title="Collapse or expand the tool bar" aria-label="Collapse tool bar">${I('<path d="M15 6l-6 6 6 6"/>')}</button>`+TOOLS.map(t=>t==='-'?'<hr>':`<button data-tool="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${t[2]}</button>`).join('');
+ el.innerHTML=`<button class="tc" id="toolsTog" title="Collapse or expand the tool bar" aria-label="Collapse tool bar">${I('<path d="M6 15l6-6 6 6"/>')}</button>`+TOOLS.map(t=>t==='-'?'<hr>':`<button data-tool="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${t[2]}</button>`).join('');
  el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='toolsTog'){el.classList.toggle('min');try{localStorage.setItem('gearconnect.tools',el.classList.contains('min')?'0':'1')}catch(e){}b.title=el.classList.contains('min')?'Show the tool bar':'Collapse the tool bar';return}
-  const t=TOOLS.find(x=>x[0]===b.dataset.tool);if(t[0]==='sticky'){const r=b.getBoundingClientRect();popMenu(r.left,r.bottom+6,[['Yellow','#ffe66d'],['Pink','#ff9ec4'],['Green','#a8e6a1'],['Blue','#9ad0ff'],['Orange','#ffb86b']].map(([n,c])=>[n,()=>armTool('sticky',c,b)]),180);ev.stopPropagation();return}
+  const t=TOOLS.find(x=>x[0]===b.dataset.tool);if(t[0]==='sticky'){const r=b.getBoundingClientRect();popMenu(r.right+6,r.top,[['Yellow','#ffe66d'],['Pink','#ff9ec4'],['Green','#a8e6a1'],['Blue','#9ad0ff'],['Orange','#ffb86b']].map(([n,c])=>[n,()=>armTool('sticky',c,b)]),180);ev.stopPropagation();return}
   if(typeof t[3]==='function'){t[3]();return}armTool(t[3],null,b)};
  try{if(localStorage.getItem('gearconnect.tools')==='0'){el.classList.add('min');document.getElementById('toolsTog').title='Show the tool bar'}}catch(e){}}
 buildTools();
