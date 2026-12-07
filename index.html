@@ -155,7 +155,7 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 #alignbar{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:4;display:flex;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:calc(100% - 20px);overflow-x:auto}#alignbar[hidden]{display:none}
 #alignbar button{width:30px;height:30px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink);padding:0;flex:none}#alignbar button:hover{background:var(--panel2)}#alignbar button:disabled{opacity:.3;cursor:default}#alignbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#alignbar hr{border:0;border-left:1px solid var(--line);height:22px;margin:0 3px}
 #stage.flow #tblock,#stage.flow #legend{display:none!important}
-body.float #tools{left:262px;top:108px}body.placing #stage{cursor:crosshair}
+body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}body.libmin.float #alignbar{top:104px}body.placing #stage{cursor:crosshair}
 </style>
 </head>
 <body>
@@ -1019,10 +1019,13 @@ document.getElementById('hLink').onclick=ev=>{ev.stopPropagation();if(!dirH)link
 // ---------- copy / paste, align / distribute, groups ----------
 let clip=null,pasteN=0;
 const selIds=k=>[...sel].filter(x=>x[0]===k).map(x=>x.slice(2));
-function movables(){const sh=sheet(),out=[];sh.devices.forEach(d=>{if(sel.has('d:'+d.id)&&!d.locked){const g=geo(d);out.push({o:d,x:d.x,y:d.y,w:g.W,h:g.H})}});sh.notes.forEach(o=>{if(sel.has('n:'+o.id))out.push({o,x:o.x,y:o.y,w:o.w,h:o.h||60})});(sh.items||[]).forEach(o=>{if(sel.has('i:'+o.id))out.push({o,x:Math.min(o.x,o.x+o.w),y:Math.min(o.y,o.y+o.h),w:Math.abs(o.w),h:Math.abs(o.h)})});return out}
-function alignSel(op){const m=movables();if(m.length<2)return;const L=Math.min(...m.map(a=>a.x)),R=Math.max(...m.map(a=>a.x+a.w)),T=Math.min(...m.map(a=>a.y)),B=Math.max(...m.map(a=>a.y+a.h));
- if(op==='dh'||op==='dv'){if(m.length<3)return;const h=op==='dh',k=h?'x':'y',z=h?'w':'h',sorted=[...m].sort((a,b)=>a[k]-b[k]),span=(h?R-L:B-T),gap=(span-sorted.reduce((n,a)=>n+a[z],0))/(sorted.length-1);let pos=h?L:T;sorted.forEach(a=>{const d=Math.round(pos-a[k]);a.o[k]+=d;pos+=a[z]+gap})}
- else m.forEach(a=>{if(op==='l')a.o.x+=L-a.x;if(op==='r')a.o.x+=R-a.x-a.w;if(op==='c')a.o.x+=Math.round((L+R)/2-a.x-a.w/2);if(op==='t')a.o.y+=T-a.y;if(op==='b')a.o.y+=B-a.y-a.h;if(op==='m')a.o.y+=Math.round((T+B)/2-a.y-a.h/2)});commit()}
+function movables(){const sh=sheet(),out=[];sh.devices.forEach(d=>{if(sel.has('d:'+d.id)&&!d.locked){const g=geo(d);out.push({o:d,x:d.x,y:d.y,w:g.W,h:g.H})}});sh.notes.forEach(o=>{if(sel.has('n:'+o.id))out.push({o,x:o.x,y:o.y,w:o.w,h:o.h||60})});(sh.items||[]).forEach(o=>{if(sel.has('i:'+o.id))out.push({o,x:Math.min(o.x,o.x+o.w),y:Math.min(o.y,o.y+o.h),w:Math.abs(o.w),h:Math.abs(o.h)})});sh.zones.forEach(o=>{if(sel.has('z:'+o.id))out.push({o,x:o.x,y:o.y,w:o.w,h:o.h,zone:1})});return out}
+function alignSel(op){const m=movables();if(m.length<2){toast('Select two or more unlocked symbols, shapes, notes or zones to align. Locked symbols stay put.');return}const L=Math.min(...m.map(a=>a.x)),R=Math.max(...m.map(a=>a.x+a.w)),T=Math.min(...m.map(a=>a.y)),B=Math.max(...m.map(a=>a.y+a.h)),D=new Map();
+ if(op==='dh'||op==='dv'){if(m.length<3){toast('Distribute needs three or more things');return}const h=op==='dh',k=h?'x':'y',z=h?'w':'h',sorted=[...m].sort((a,b)=>a[k]-b[k]),gap=((h?R-L:B-T)-sorted.reduce((n,a)=>n+a[z],0))/(sorted.length-1);let pos=h?L:T;sorted.forEach(a=>{const d=Math.round(pos-a[k]);D.set(a,h?[d,0]:[0,d]);pos+=a[z]+gap})}
+ else m.forEach(a=>{D.set(a,[op==='l'?L-a.x:op==='r'?R-a.x-a.w:op==='c'?Math.round((L+R)/2-a.x-a.w/2):0,op==='t'?T-a.y:op==='b'?B-a.y-a.h:op==='m'?Math.round((T+B)/2-a.y-a.h/2):0])});
+ // a locked zone carries the symbols and notes inside it, as when it is dragged
+ const moved=new Set(m.map(a=>a.o)),inside=new Map(m.filter(a=>a.zone&&a.o.locked!==false).map(a=>[a,zoneContents(a.o)]));
+ D.forEach(([dx,dy],a)=>{a.o.x+=dx;a.o.y+=dy;const c=inside.get(a);if(c)[...c.d,...c.n].forEach(o=>{if(!moved.has(o)&&!o.locked){o.x+=dx;o.y+=dy}})});commit()}
 function groupables(){const sh=sheet();return[...sh.devices.filter(o=>sel.has('d:'+o.id)),...sh.notes.filter(o=>sel.has('n:'+o.id)),...(sh.items||[]).filter(o=>sel.has('i:'+o.id)),...sh.zones.filter(o=>sel.has('z:'+o.id))]}
 function groupSel(on){const g=groupables();if(on){if(g.length<2)return;const id=nid('g');g.forEach(o=>o.grp=id);toast('Grouped. Select one and the whole group moves.')}else g.forEach(o=>delete o.grp);commit()}
 // Selecting any member of a group selects the whole group.
@@ -1041,7 +1044,7 @@ const ALIGN=[['l','Align left',AI('<path d="M4 4v16"/><rect x="7" y="6" width="1
  ['dh','Distribute horizontally (3 or more)',AI('<path d="M4 4v16M20 4v16"/><rect x="10" y="7" width="4" height="10"/>')],['dv','Distribute vertically (3 or more)',AI('<path d="M4 4h16M4 20h16"/><rect x="7" y="10" width="10" height="4"/>')],'-',
  ['g','Group (Ctrl+G)',AI('<rect x="4" y="4" width="10" height="10" stroke-dasharray="3 2"/><rect x="10" y="10" width="10" height="10"/>')],['u','Ungroup (Ctrl+Shift+G)',AI('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>')]];
 (function(){const b=document.getElementById('alignbar');b.innerHTML=ALIGN.map(a=>a==='-'?'<hr>':`<button data-al="${a[0]}" title="${a[1]}" aria-label="${a[1]}">${a[2]}</button>`).join('');b.onclick=e=>{const x=e.target.closest('[data-al]');if(!x)return;const k=x.dataset.al;k==='g'?groupSel(true):k==='u'?groupSel(false):alignSel(k)}})();
-function updateAlignBar(){const b=document.getElementById('alignbar'),n=movables().length,g=groupables();b.hidden=n<2&&!(g.length&&g.some(o=>o.grp));b.querySelectorAll('[data-al]').forEach(x=>{const k=x.dataset.al;x.disabled=(k==='dh'||k==='dv')?n<3:k==='g'?g.length<2:k==='u'?!g.some(o=>o.grp):n<2})}
+function updateAlignBar(){const b=document.getElementById('alignbar'),n=movables().length,g=groupables();b.hidden=g.length<2&&!g.some(o=>o.grp);b.querySelectorAll('[data-al]').forEach(x=>{const k=x.dataset.al;x.disabled=(k==='dh'||k==='dv')?n<3:k==='g'?g.length<2:k==='u'?!g.some(o=>o.grp):n<2})}
 // ---------- draw tool bar (collapsible) ----------
 let placing=null;
 const I=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
