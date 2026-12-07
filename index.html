@@ -49,6 +49,7 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 .item:hover{background:var(--panel2)}
 .item small{color:var(--mute);white-space:nowrap}
 .cat-dot{display:inline-block;width:3px;height:12px;margin-right:6px;vertical-align:-2px}
+.libtog{display:flex;gap:6px;padding:0 10px 8px}.libtog .b{flex:1;border-radius:10px}
 .libfoot{border-top:1px solid var(--line);padding:10px;display:grid;gap:6px}
 #stage{position:relative;overflow:hidden;background:var(--paper);touch-action:none}
 #svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
@@ -189,6 +190,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
   <aside id="aside">
     <h2>Symbol library<button id="libhide" title="Collapse the symbol library" aria-label="Collapse the symbol library">‹</button></h2>
     <input id="search" placeholder="Search devices, ports" autocomplete="off">
+    <div class="libtog"><button class="b" id="libOpen">Open all</button><button class="b" id="libClose">Close all</button></div>
     <div id="lib"></div>
     <div class="libfoot">
       <button class="b pri" id="newSymBtn">+ New symbol</button>
@@ -706,9 +708,12 @@ function placeTpl(t,x,y){const d=mkDev(t,sn(x),sn(y));sheet().devices.push(d);se
 function centerWorld(){const r=svg.getBoundingClientRect();return{x:(r.width/2-view.tx)/view.k,y:(r.height/2-view.ty)/view.k}}
 
 // ---------- library ----------
+const libOpen=new Set(['sources']);
 function renderLib(){const q=document.getElementById('search').value.trim().toLowerCase();const by={};allTpl().forEach(t=>{if(libHide.has(t.id))return;if(q&&!(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(q))return;(by[t.cat]=by[t.cat]||[]).push(t)});
- document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details${q||c==='sources'?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${by[c].map(t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.name)}</span><small>${t.ports.length}p</small></div>`).join('')}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
+ document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details data-c="${c}"${q||libOpen.has(c)?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${by[c].map(t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.name)}</span><small>${t.ports.length}p</small></div>`).join('')}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
 document.getElementById('search').addEventListener('input',renderLib);
+document.getElementById('lib').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.c&&!document.getElementById('search').value.trim())d.open?libOpen.add(d.dataset.c):libOpen.delete(d.dataset.c)},true);
+document.getElementById('libOpen').onclick=()=>{Object.keys(CATS).forEach(c=>libOpen.add(c));renderLib()};document.getElementById('libClose').onclick=()=>{libOpen.clear();document.getElementById('search').value='';renderLib()};
 document.getElementById('lib').addEventListener('dragstart',e=>{const it=e.target.closest('[data-tpl]');if(it)e.dataTransfer.setData('text/plain',it.dataset.tpl)});
 document.getElementById('lib').addEventListener('click',e=>{const it=e.target.closest('[data-tpl]');if(!it)return;const t=allTpl().find(x=>x.id===it.dataset.tpl),c=centerWorld();placeTpl(t,c.x-75+Math.random()*40,c.y-40+Math.random()*40)});
 
