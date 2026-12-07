@@ -34,3 +34,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Port table extras: the `.pbar` is sticky, has Reset (restores the ports as when the dialog opened) and a right-click menu on selected rows (signal, side, show/hide, delete, reset). Top bar `#themeBtn` runs `toggleTheme()` (sun/moon icon, saved in `gearconnect.theme`).
 - In the port table, changing Signal, Side or Show on a selected row applies to all selected rows (`tb` change listener).
 - Saving a device or library symbol edit opens `saveChooser()`: this instance only / new symbol (asks for a name) / update library symbol (built-ins can't be updated; the library editor offers 'replace with my edited copy' instead).
+- New symbols saved via `saveChooser` carry `brand` + `model`; the library name is 'Brand Model'. Updating a symbol that has a brand keeps the brand prefix.
