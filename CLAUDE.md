@@ -29,3 +29,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Pan tool: `handMode`/`setHand()` (tool bar hand button under the pointer); in hand mode any left-drag pans, any other tool or Esc turns it off.
 - Sheet tabs: double-click renames inline (`renameSheet(i)`, also auto-started for a new sheet); right-click gives Rename / Sheet settings (`sheetDialog`: type, delete).
 - Cable list (Lists > Cable list, was 'Cable schedule'): `cableList(m,rows)` renders a filterable list, sortable by column header, grouped (type/sheet/none) with collapsible groups and counts + total length; `clState` keeps the choices; the CSV export uses the filtered, sorted rows.
+- Library edit: hover a library row for the pencil (`data-edit`); `editSymbol(t)` edits a custom template in place, or for a built-in saves a custom copy and hides the original. Nothing is placed on the sheet; existing placed symbols are unchanged.
