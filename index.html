@@ -173,7 +173,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
 </style>
 </head>
 <body>
-<div id="home" hidden><div class="hbar"><div class="mark" title="All plans"><i></i>GEAR CONNECT</div><button class="b" id="hLink"></button><button class="b" id="hOpen">Open file…</button><button class="b pri" id="hNew">+ New project</button></div><div class="hwrap" id="homeBody"></div></div>
+<div id="home" hidden><div class="hbar"><div class="mark" title="All plans"><i></i>GEAR CONNECT</div><button class="b" id="hLink"></button><button class="b" id="hOpen">Open file…</button><button class="b" id="hDef" title="Default IP range and looks for new projects">Defaults</button><button class="b pri" id="hNew">+ New project</button></div><div class="hwrap" id="homeBody"></div></div>
 <div id="app">
 <header>
   <div class="mark" id="homeMark" style="cursor:pointer" title="All plans"><i></i>GEAR CONNECT</div>
@@ -192,6 +192,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
   <button class="b" id="arrBtn" title="Auto-arrange symbols">Arrange</button>
   <button class="b" data-menu="tools">Tools ▾</button>
   <button class="b" id="legendBtn">Legend</button>
+  <button class="b" id="defBtn" title="Default IP range and looks for new projects">Defaults</button>
   <button class="b" id="themeBtn" aria-label="Switch between light and dark mode"></button>
   <input id="pname" aria-label="Project name" value="">
 </header>
@@ -1093,7 +1094,7 @@ const MENUS={file:[['All plans…',showHome],['Link Drive folder…',()=>{showHo
    [()=>(opts().round!==false?'✓ ':'  ')+'Rounded corners',()=>{opts().round=opts().round===false;commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],[()=>(showNums?'✓ ':'  ')+'Cable ID',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}]]],
   ['Symbols',[...Object.entries(SYM).map(([k,v])=>[()=>((opts().sym||'classic')===k?'✓ ':'  ')+v.n,()=>{opts().sym=k;commit()}]),'-',['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],['Duplicate selection',duplicate,'Ctrl+D']]],
   ['View',[[()=>(document.documentElement.dataset.theme==='dark'?'✓ ':'  ')+'Dark mode',toggleTheme],[()=>(document.body.classList.contains('float')?'✓ ':'  ')+'Floating panels',()=>{const on=document.body.classList.toggle('float');try{localStorage.setItem('gearconnect.float',on?'1':'0')}catch(e){}requestAnimationFrame(()=>{fit();render()})}],[()=>(snap?'✓ ':'  ')+'Snap to grid',()=>{snap=!snap}],[()=>(opts().touchpad?'✓ ':'  ')+'Two-finger scroll pans (touchpad)',()=>{opts().touchpad=!opts().touchpad;commit();toast(opts().touchpad?'Touchpad mode: two-finger scroll pans, pinch zooms, a mouse wheel still zooms':'Scroll wheel always zooms at the cursor')}]]],
-  '-',['System check',()=>lists('check')],['LED wall calculator…',ledWall],['Colors & lines…',styleDlg],['Defaults…',defaultsDlg],['Library settings…',libSettings],['Import products…',importDlg],['Keyboard shortcuts',shortcuts,'?']]};
+  '-',['System check',()=>lists('check')],['LED wall calculator…',ledWall],['Colors & lines…',styleDlg],['Library settings…',libSettings],['Import products…',importDlg],['Keyboard shortcuts',shortcuts,'?']]};
 // Menu items: '-' is a divider, [label,fn,shortcut] runs fn, [label,[items]] opens a submenu. A label may be a function (for ✓ states).
 function buildMenu(el,items){items.forEach(it=>{if(it==='-'){el.appendChild(document.createElement('hr'));return}const lab=esc(typeof it[0]==='function'?it[0]():it[0]),x=document.createElement('button');
  if(Array.isArray(it[1])){const w=document.createElement('div'),sub=document.createElement('div');w.className='mi';sub.className='menu sub';x.innerHTML=`<span>${lab}</span><kbd>▸</kbd>`;buildMenu(sub,it[1]);
@@ -1194,7 +1195,7 @@ function renderHome(){
   <h4>More plans</h4><div class="hplans">${lib.list.filter(x=>x.id!==lib.cur).sort((a,b)=>(b.edited||0)-(a.edited||0)).map(x=>card(x)).join('')}<div class="pc new" data-new>+ New</div></div>`}
 document.getElementById('homeBody').addEventListener('click',ev=>{const m=ev.target.closest('[data-more]');if(m){ev.stopPropagation();const id=m.dataset.more,r=m.getBoundingClientRect();popMenu(r.left,r.bottom+4,[['Open',()=>openProject(id)],['Duplicate',()=>duplicateProject(id)],'-',['Delete…',()=>deleteProject(id)]],130);return}
  if(ev.target.closest('[data-new]')){newProject();return}const c=ev.target.closest('[data-open]');if(c)openProject(c.dataset.open)});
-document.getElementById('hNew').onclick=newProject;document.getElementById('hOpen').onclick=()=>document.getElementById('fileIn').click();
+document.getElementById('hNew').onclick=newProject;document.getElementById('hDef').onclick=document.getElementById('defBtn').onclick=defaultsDlg;document.getElementById('hOpen').onclick=()=>document.getElementById('fileIn').click();
 document.getElementById('homeMark').onclick=showHome;homeEl.querySelector('.mark').onclick=hideHome;
 // ---------- linked folder (Google Drive for desktop, or any folder) ----------
 // One <name>--<id>.json per plan. Needs the File System Access API (Chromium, top-level page).
