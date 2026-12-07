@@ -226,6 +226,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
       <div><label>Rev</label><input id="tb_rev"><button id="tb_revs" class="revbtn" title="Revision history">⟲</button></div>
       <div><label>Client</label><input id="tb_client"></div>
       <div><label>Date</label><input id="tb_date"></div>
+      <div class="full"><label>Location</label><input id="tb_location"></div>
     </div>
   </div>
 </main>
@@ -643,7 +644,7 @@ function render(){applyStyle();
 }
 const TABIC={av:'<svg class="ti" viewBox="0 0 16 16" aria-label="Schematic sheet"><rect x="1" y="3" width="5" height="4" rx="1"/><rect x="10" y="9" width="5" height="4" rx="1"/><path d="M6 5h2.5v6H10"/></svg>',flow:'<svg class="ti" viewBox="0 0 16 16" aria-label="Flowchart sheet"><path d="M8 1.5l5.5 5.5L8 12.5 2.5 7z"/></svg>'};
 function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.sheets.map((s,i)=>`<span class="tab${i===S.cur?' on':''}" data-tab="${i}" title="Double-click to rename, right-click for more">${TABIC[s.kind==='flow'?'flow':'av']}${esc(s.name)}</span>`).join('')+`<span class="tab" data-tab="add" title="Add sheet">+</span>`}
-function renderTB(){const p=S.project,set=(id,v)=>{const e=document.getElementById(id);if(document.activeElement!==e)e.value=v};set('tb_project',p.name);set('pname',p.name);set('tb_drawn',p.drawn);set('tb_rev',p.rev);set('tb_client',p.client);set('tb_date',p.date);set('tb_drawing',sheet().name);set('tb_sheetno',(S.cur+1)+' / '+S.sheets.length)}
+function renderTB(){const p=S.project,set=(id,v)=>{const e=document.getElementById(id);if(document.activeElement!==e)e.value=v};set('tb_project',p.name);set('pname',p.name);set('tb_drawn',p.drawn);set('tb_rev',p.rev);set('tb_client',p.client);set('tb_location',p.location||'');set('tb_date',p.date);set('tb_drawing',sheet().name);set('tb_sheetno',(S.cur+1)+' / '+S.sheets.length)}
 
 // ---------- history / save ----------
 let refT=0;
@@ -1059,12 +1060,12 @@ function legendSvg(types,x,y){const per=Math.min(6,types.length),cols=Math.ceil(
  let o=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#11181c"/><text x="${x+8}" y="${y+13}" font-size="9" font-weight="800" fill="#11181c">LEGEND</text>`;
  types.forEach((k,i)=>{const cx=x+8+Math.floor(i/per)*cw,cy=y+26+(i%per)*14,t=TYPES[k];o+=`<line x1="${cx}" x2="${cx+28}" y1="${cy-3}" y2="${cy-3}" stroke="${k==='hdmi'&&!t.o?'#11181c':t.c}" stroke-width="${1.8*(t.w||1)}" stroke-dasharray="${t.d}"/><text x="${cx+34}" y="${cy}" font-size="8.5" fill="#11181c">${esc(t.n)} (${t.p}###)</text>`});
  return{svg:o+'</g>',w,h}}
-function exportSVG(sh,idx,o){if(sh.kind==='flow')o={...o,legend:false,title:false};const b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=40,tbw=300,tbh=84,bw=b.x1-b.x0,bh=b.y1-b.y0;UC=null;
+function exportSVG(sh,idx,o){if(sh.kind==='flow')o={...o,legend:false,title:false};const b=bbox(sh)||{x0:0,y0:0,x1:600,y1:400},pad=40,tbw=300,tbh=112,bw=b.x1-b.x0,bh=b.y1-b.y0;UC=null;
  const types=o.legend?Object.keys(TYPES).filter(k=>S.sheets.some(s=>s.cables.some(c=>c.type===k))):[],lg=types.length?legendSvg(types,0,0):null,band=Math.max(o.title?tbh:0,lg?lg.h:0);
  const W=Math.round(Math.max(bw+pad*2,(o.title?tbw:0)+(lg?lg.w:0)+pad*3)),H=Math.round(bh+pad*2+(band?band+20:0));
  const vars=(o.dark?':root{--paper:#232323;--grid:#2a2a2a;--grid2:#343434;--ink:#e6e6e6;--mute:#a8a8a8;--panel:#2b2b2b;--head:#3a3a3a;--sel:#5b86ff;--warn:#ff7a45;--zone:#a8a8a8;--note:#4a4630;--line:#4a4a4a}':':root{--paper:#fff;--grid:#eef1f3;--grid2:#dbe3e8;--ink:#11181c;--mute:#5d6b73;--panel:#fff;--head:#eef1f3;--sel:#0a62ff;--warn:#d4380d;--zone:#0a62ff;--note:#fff6c9;--line:#cdd6db}')+'text{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}';
  const p=S.project,tx=W-tbw-pad/2,ty=H-tbh-pad/2,cell=(x,y,w,l,v)=>`<text x="${x+6}" y="${y+12}" font-size="7" fill="#5d6b73">${l}</text><text x="${x+6}" y="${y+24}" font-size="10" font-weight="700" fill="#11181c">${esc(v)}</text><rect x="${x}" y="${y}" width="${w}" height="28" fill="none" stroke="#11181c" stroke-width=".6"/>`;
- const tb=o.title?`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(idx+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}</g>`:'';
+ const tb=o.title?`<g><rect x="${tx}" y="${ty}" width="${tbw}" height="${tbh}" fill="#fff" stroke="#11181c" stroke-width="1.5"/>${cell(tx,ty,tbw,'PROJECT',p.name)}${cell(tx,ty+28,tbw/2,'DRAWING',sh.name)}${cell(tx+tbw/2,ty+28,tbw/2,'SHEET',(idx+1)+' / '+S.sheets.length)}${cell(tx,ty+56,tbw/3,'DRAWN BY',p.drawn)}${cell(tx+tbw/3,ty+56,tbw/3,'REV',p.rev)}${cell(tx+tbw*2/3,ty+56,tbw/3,'DATE',p.date)}${cell(tx,ty+84,tbw/2,'CLIENT',p.client||'')}${cell(tx+tbw/2,ty+84,tbw/2,'LOCATION',p.location||'')}</g>`:'';
  const lgs=lg?`<g transform="translate(${pad/2} ${H-lg.h-pad/2})">${lg.svg}</g>`:'';
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${vars}</style><rect width="${W}" height="${H}" fill="${o.dark?'#232323':'#fff'}"/><g transform="translate(${pad-b.x0+(W-pad*2-bw)/2} ${pad-b.y0})">${sheetMarkup(sh,true)}</g>${lgs}${tb}</svg>`}
 function rasterize(svgStr,mime,q){return new Promise((res,rej)=>{const w=+svgStr.match(/width="(\d+)"/)[1],h=+svgStr.match(/height="(\d+)"/)[1],k=Math.max(1,Math.min(4,6000/Math.max(w,h))),img=new Image();
@@ -1094,7 +1095,7 @@ async function doExport(m){const f=m.querySelector('#ex_f').value,all=m.querySel
 
 // ---------- menus ----------
 function projectDlg(){const p=S.project,f=(id,l,v,ph='')=>`<label>${l}<input id="${id}" value="${esc(v||'')}" placeholder="${ph}"></label>`;
- modal('Project details',`<p style="margin:0 0 8px;color:var(--mute)">These fill the title block on every sheet and in exports. Skip it and fill them in later from the title block.</p><div class="fields">${f('pd_name','Project',p.name)}${f('pd_client','Client',p.client)}${f('pd_drawn','Drawn by',p.drawn)}${f('pd_rev','Revision',p.rev)}${f('pd_date','Date',p.date)}</div>`,[{t:'Skip'},{t:'Start planning',pri:1,f:m=>{const g=i=>m.querySelector('#'+i).value.trim();Object.assign(p,{name:g('pd_name')||p.name,client:g('pd_client'),drawn:g('pd_drawn'),rev:g('pd_rev')||p.rev,date:g('pd_date')||p.date});commit()}}])}
+ modal('Project details',`<p style="margin:0 0 8px;color:var(--mute)">These fill the title block on every sheet and in exports. Skip it and fill them in later from the title block.</p><div class="fields">${f('pd_name','Project',p.name)}${f('pd_client','Client',p.client)}${f('pd_location','Location',p.location,'Venue, city')}${f('pd_drawn','Drawn by',p.drawn)}${f('pd_rev','Revision',p.rev)}${f('pd_date','Date',p.date)}</div>`,[{t:'Skip'},{t:'Start planning',pri:1,f:m=>{const g=i=>m.querySelector('#'+i).value.trim();Object.assign(p,{name:g('pd_name')||p.name,client:g('pd_client'),location:g('pd_location'),drawn:g('pd_drawn'),rev:g('pd_rev')||p.rev,date:g('pd_date')||p.date});commit()}}])}
 function newProject(){const n=blankSheet(1);const v=DEF.view;applyView(v);adopt({project:{name:'Untitled project',drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:S.custom||[],cur:0,sheets:[n],opts:{jump:v.jump,round:v.round,overlap:v.overlap,legend:true,title:true,sym:v.sym,touchpad:v.touchpad}});render();setTimeout(projectDlg,0)}
 let menuEl=null;function closeMenu(){menuEl&&menuEl.remove();menuEl=null}
 const MENUS={file:[['All plans…',showHome],['Link Drive folder…',()=>{showHome();dirH?renderSync():linkFolder()}],['New project',newProject],['Open project (.json)…',()=>document.getElementById('fileIn').click()],['Save project (.json)',()=>saveFile(fileBase()+'.json',JSON.stringify(S,null,1),'application/json')],'-',['Load example system',()=>{sample();sel.clear();commit();renderLib();fit()}]],
@@ -1153,7 +1154,7 @@ function revisionsDlg(){const p=S.project,today=new Date().toISOString().slice(0
 function sheetDialog(i){const s=S.sheets[i];const m=modal('Sheet',`<div class="fields"><label>Sheet name<input id="sn" value="${esc(s.name)}"></label><label>Sheet type<select id="sk"><option value="av"${s.kind==='flow'?'':' selected'}>AV schematic (title block, cable IDs)</option><option value="flow"${s.kind==='flow'?' selected':''}>Flowchart (plain canvas)</option></select></label></div>`,[{t:'Delete sheet',left:1,f:()=>{if(S.sheets.length<2){toast('A project needs at least one sheet');return false}S.sheets.splice(i,1);S.cur=0;commit()}},{t:'Cancel'},{t:'Save',pri:1,f:m=>{s.name=m.querySelector('#sn').value||s.name;if(m.querySelector('#sk').value==='flow')s.kind='flow';else delete s.kind;commit()}}])}
 document.getElementById('tb_drawing').addEventListener('change',e=>{const v=e.target.value.trim(),sh=sheet();if(v&&v!==sh.name){sh.name=v;commit()}else e.target.value=sh.name});
 document.getElementById('tb_revs').addEventListener('click',revisionsDlg);
-[['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
+[['tb_project','name'],['pname','name'],['tb_drawn','drawn'],['tb_rev','rev'],['tb_client','client'],['tb_location','location'],['tb_date','date']].forEach(([id,k])=>{const e=document.getElementById(id);e.addEventListener('change',()=>{S.project[k]=e.value;commit()})});
 
 // ---------- keyboard ----------
 document.addEventListener('keydown',e=>{if(!homeEl.hidden){if(e.key==='Escape'&&!document.querySelector('.modal')&&!menuEl)hideHome();return}const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select')return;const mod=e.ctrlKey||e.metaKey;
