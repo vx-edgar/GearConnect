@@ -448,8 +448,9 @@ function findInLib(d){const t=allTpl().find(x=>x.id===d.tpl)||allTpl().find(x=>x
  if(innerWidth<761)document.getElementById('aside').classList.add('open');else if(document.body.classList.contains('libmin'))libToggle();
  document.getElementById('search').value='';libOpen.add(t.cat);renderLib();
  requestAnimationFrame(()=>{const el=document.querySelector(`#lib [data-tpl="${t.id}"]`);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('found');setTimeout(()=>el.classList.remove('found'),2600)})}
+function selSimilar(d,by){const sh=sheet(),hit=sh.devices.filter(o=>by==='cat'?o.cat===d.cat:((d.tpl&&o.tpl===d.tpl)||o.model===d.model));sel.clear();hit.forEach(o=>sel.add('d:'+o.id));render();toast(hit.length+(by==='cat'?' symbols in the '+(CATS[d.cat]||CATS.custom)[0]+' category':' similar symbol'+(hit.length===1?'':'s'))+' selected on this sheet')}
 function deviceMenu(x,y,key){const sh=sheet(),d=sh.devices.find(o=>'d:'+o.id===key);
- popMenu(x,y,[['Edit symbol…',()=>editKey(key)],['Find in library',()=>findInLib(d)],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
+ popMenu(x,y,[['Edit symbol…',()=>editKey(key)],['Find in library',()=>findInLib(d)],['Select similar symbols',()=>selSimilar(d,'sym')],['Select similar category',()=>selSimilar(d,'cat')],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
 function cableMenu(x,y,cs){const one=cs.length===1,c=cs[0],items=[
  [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
  ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
