@@ -377,8 +377,8 @@ function spread(cs,all=sheet().cables){let n=0;
 function redistributeCmd(set){const all=sheet().cables,{n,cs}=spread(set.length>1?set:overlapSet(set[0],all),all);commit();toast(n?'Spread '+cs.length+' cables into separate lanes. Ctrl+Z undoes it.':'Nothing to spread: these lines don\'t overlap, or they overlap only beside a shared connector')}
 function lockSyms(on,ds){const list=ds||sheet().devices.filter(d=>sel.has('d:'+d.id));if(!list.length){toast('Select symbols first');return}list.forEach(d=>{if(on)d.locked=true;else delete d.locked});commit();toast(list.length+(on?' symbol(s) locked: Arrange and dragging leave them alone':' symbol(s) unlocked'))}
 function popMenu(x,y,items,h=190){closeMenu();menuEl=document.createElement('div');menuEl.className='menu';menuEl.style.left=Math.min(x,innerWidth-230)+'px';menuEl.style.top=Math.min(y,innerHeight-h)+'px';buildMenu(menuEl,items);document.body.appendChild(menuEl)}
-function deviceMenu(x,y,key){const sh=sheet(),d=sh.devices.find(o=>'d:'+o.id===key),ds=sel.has(key)?sh.devices.filter(o=>sel.has('d:'+o.id)):[d],lockedAll=ds.every(o=>o.locked);
- popMenu(x,y,[[lockedAll?'Unlock symbol'+(ds.length>1?'s':''):'Lock symbol'+(ds.length>1?'s':''),()=>lockSyms(!lockedAll,ds)],['Edit symbol…',()=>editKey(key)],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],130)}
+function deviceMenu(x,y,key){const sh=sheet(),d=sh.devices.find(o=>'d:'+o.id===key);
+ popMenu(x,y,[['Edit symbol…',()=>editKey(key)],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
 function cableMenu(x,y,cs){const one=cs.length===1,c=cs[0],items=[
  [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
  ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
@@ -439,7 +439,7 @@ function sheetMarkup(sh,forExport){
  sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
   const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="${(SYM[opts().sym]||SYM.classic).ps}" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
-  let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"${dimd?' opacity=".35"':''}>${symBody(d,g,s,cc,SYM[opts().sym]||SYM.classic)}${d.locked&&!forExport?`<g transform="translate(${g.W-15} 4)" opacity=".85"><rect y="5" width="9" height="6.5" rx="1.2" fill="var(--mute)"/><path d="M1.7 5V3.6a2.8 2.8 0 0 1 5.6 0V5" fill="none" stroke="var(--mute)" stroke-width="1.3"/></g>`:''}`;
+  let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"${dimd?' opacity=".35"':''}>${symBody(d,g,s,cc,SYM[opts().sym]||SYM.classic)}${forExport?'':`<g transform="translate(${g.W-17} 3)" data-dlock="${d.id}" style="cursor:pointer"><title>${d.locked?'Locked: click to unlock':'Click to lock this symbol in place'}</title><rect x="-3" y="-1" width="17" height="17" fill="transparent"/><g opacity="${d.locked?.95:.3}"><rect x="0" y="6" width="9" height="6.5" rx="1.2" fill="${d.locked?'var(--sel)':'var(--mute)'}"/><path d="${d.locked?'M1.7 6V4.6a2.8 2.8 0 0 1 5.6 0V6':'M7.3 6V4.6a2.8 2.8 0 0 0-5.4-1.1'}" fill="none" stroke="${d.locked?'var(--sel)':'var(--mute)'}" stroke-width="1.3"/></g></g>`}`;
   [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x,dir])=>arr.forEach((p,i)=>{const y=HD+i*RH+RH/2+2;r+=mk(p,x,y,`<text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text>`)}));
   g.B.forEach((p,i)=>{const x=g.W/2+(i-(g.B.length-1)/2)*16;r+=mk(p,x,g.H,`<text transform="translate(${x+3} ${g.H-8}) rotate(-90)" font-size="8.5" fill="var(--ink)">${esc(p.name)}</text>`)});
   const hc=d.ports.filter(p=>p.hidden&&!usedKey(d.id,p.id)).length;if(!forExport&&hc)r+=`<text x="${g.W}" y="${g.H+10}" font-size="7.5" text-anchor="end" fill="var(--mute)">+${hc} hidden</text>`;
@@ -499,6 +499,7 @@ const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 // ---------- pointer ----------
 svg.addEventListener('pointerdown',e=>{
  closeMenu();const t=e.target,p=toWorld(e),portEl=t.closest('[data-port]'),handle=t.closest('[data-handle]'),obj=t.closest('[data-sel]');
+ const dl=t.closest('[data-dlock]');if(dl&&e.button===0){const d=sheet().devices.find(o=>o.id===dl.dataset.dlock);if(d.locked)delete d.locked;else d.locked=true;commit();toast(d.locked?'Symbol locked: Arrange and dragging leave it alone':'Symbol unlocked');return}
  const lockEl=t.closest('[data-lock]');if(lockEl&&e.button===0){const z=sheet().zones.find(o=>o.id===lockEl.dataset.lock);z.locked=z.locked===false;commit();toast(z.locked!==false?'Zone locked: symbols inside move with it':'Zone unlocked: it moves on its own');return}
  const midEl=t.closest('[data-mid]'),wpEl=t.closest('[data-wp]');
  if(midEl&&e.button===0){svg.setPointerCapture(e.pointerId);drag={k:'mid',c:sheet().cables.find(x=>x.id===midEl.dataset.mid),x:+midEl.dataset.x,y:+midEl.dataset.y,sx:e.clientX,sy:e.clientY};return}
