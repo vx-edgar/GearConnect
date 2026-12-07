@@ -579,7 +579,7 @@ function render(){
  document.getElementById('zoomv').textContent=Math.round(view.k*100)+'%';
  document.getElementById('counts').textContent=`${sh.devices.length} devices · ${sh.cables.length} cables on this sheet · ${S.sheets.reduce((n,s)=>n+s.cables.length,0)} total`;
  document.getElementById('undoBtn').disabled=!hist.length;document.getElementById('redoBtn').disabled=!fut.length;document.getElementById('delBtn').disabled=!sel.size;
- renderTabs();renderTB();document.getElementById('stage').classList.toggle('flow',sheet().kind==='flow');updateAlignBar();
+ renderTabs();renderTB();document.getElementById('stage').classList.toggle('flow',sheet().kind==='flow');updateAlignBar();layoutFloat();
 }
 const TABIC={av:'<svg class="ti" viewBox="0 0 16 16" aria-label="Schematic sheet"><rect x="1" y="3" width="5" height="4" rx="1"/><rect x="10" y="9" width="5" height="4" rx="1"/><path d="M6 5h2.5v6H10"/></svg>',flow:'<svg class="ti" viewBox="0 0 16 16" aria-label="Flowchart sheet"><path d="M8 1.5l5.5 5.5L8 12.5 2.5 7z"/></svg>'};
 function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.sheets.map((s,i)=>`<span class="tab${i===S.cur?' on':''}" data-tab="${i}" title="Double-click for sheet settings">${TABIC[s.kind==='flow'?'flow':'av']}${esc(s.name)}</span>`).join('')+`<span class="tab" data-tab="add" title="Add sheet">+</span>`}
@@ -1047,6 +1047,11 @@ const ALIGN=[['l','Align left',AI('<path d="M4 4v16"/><rect x="7" y="6" width="1
  ['dh','Distribute horizontally (3 or more)',AI('<path d="M4 4v16M20 4v16"/><rect x="10" y="7" width="4" height="10"/>')],['dv','Distribute vertically (3 or more)',AI('<path d="M4 4h16M4 20h16"/><rect x="7" y="10" width="10" height="4"/>')],'-',
  ['g','Group (Ctrl+G)',AI('<rect x="4" y="4" width="10" height="10" stroke-dasharray="3 2"/><rect x="10" y="10" width="10" height="10"/>')],['u','Ungroup (Ctrl+Shift+G)',AI('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>')]];
 (function(){const b=document.getElementById('alignbar');b.innerHTML=ALIGN.map(a=>a==='-'?'<hr>':`<button data-al="${a[0]}" title="${a[1]}" aria-label="${a[1]}">${a[2]}</button>`).join('');b.onclick=e=>{const x=e.target.closest('[data-al]');if(!x)return;const k=x.dataset.al;k==='g'?groupSel(true):k==='u'?groupSel(false):alignSel(k)}})();
+// Floating view: stack header, sheet tabs, tool bar and align bar with one equal gap (12px) whatever the header height is.
+function layoutFloat(){const t=document.getElementById('tools'),sh=document.getElementById('sheets'),ab=document.getElementById('alignbar'),fl=document.body.classList.contains('float')&&innerWidth>=761;
+ if(!fl){sh.style.top=t.style.top=ab.style.top='';return}
+ const st=document.getElementById('stage').getBoundingClientRect().top,hb=document.querySelector('header').getBoundingClientRect().bottom-st,G=12;sh.style.top=(hb+G)+'px';const tabs=sh.querySelector('.tab');if(tabs)sh.style.top=(hb+G-(tabs.getBoundingClientRect().top-st-(hb+G)))+'px';const tb=(tabs?tabs.getBoundingClientRect().bottom-st:hb+G+28);t.style.top=ab.style.top=(tb+G)+'px'}
+addEventListener('resize',layoutFloat);if(window.ResizeObserver)new ResizeObserver(layoutFloat).observe(document.querySelector('header'));
 function updateAlignBar(){const b=document.getElementById('alignbar'),n=movables().length,g=groupables();b.hidden=g.length<2&&!g.some(o=>o.grp);b.querySelectorAll('[data-al]').forEach(x=>{const k=x.dataset.al;x.disabled=(k==='dh'||k==='dv')?n<3:k==='g'?g.length<2:k==='u'?!g.some(o=>o.grp):n<2})}
 // ---------- draw tool bar (collapsible) ----------
 let placing=null;
