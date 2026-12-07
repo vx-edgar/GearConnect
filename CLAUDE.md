@@ -9,7 +9,7 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - The power input port is named `PWR` (older projects said `MAINS`; `fixMains()` renames on load).
 - Signal types, colors and cable-number prefixes live in `TYPES`; `BIDIR` lists signals that may cable from either side.
 - Connection rules are in `check()`; cable numbering in `nextNo()` / `renumber()`.
-- State is saved to localStorage under `gearconnect.v2`; project files are the same JSON. `migrateV1()` converts the first prototype's `gearconnect.v1` data.
+- Project files are JSON (see the plan library note below). `migrateV1()` converts the first prototype's `gearconnect.v1` data.
 - Downloads use the `window.claude` downloads capability when hosted as an artifact, and a normal browser download otherwise.
 - Symbols have a `locked` flag (Arrange and drag skip them; a zone containing one stays put). Menus are built by `buildMenu()`: an item `[label,[items]]` is a submenu.
 - Sheet `items` (images and shapes) are drawn by `itemMarkup()`; `behind` items sit under the schematic and the array is kept behind-items-first, so array order is stacking order. `layer()` implements front/forward/backward/back.
