@@ -38,14 +38,14 @@ aside{border-right:1px solid var(--line);background:var(--panel);display:flex;fl
 aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04em}
 #search{margin:0 10px 8px;padding:7px 9px;border:1px solid var(--line);border-radius:3px;background:var(--paper);font-size:14px}
 #lib{overflow:auto;flex:1;padding-bottom:10px}
-#lib details{border-top:1px solid var(--grid2)}
-#lib summary{cursor:pointer;padding:6px 12px;display:flex;justify-content:space-between;font-weight:500;list-style:none}
-#lib summary::-webkit-details-marker{display:none}
-#lib summary::before{content:"+";width:14px;color:var(--mute)}
-#lib details[open]>summary::before{content:"−"}
-#lib summary span:first-of-type{flex:1}
-#lib details.brand{border-top:0;margin-left:14px}#lib details.brand>summary{padding:5px 12px;font-weight:400;font-size:inherit;color:var(--ink)}#lib details.brand .item{padding-left:20px}
-#lib summary em{font-style:normal;color:var(--mute)}
+.libtree details{border-top:1px solid var(--grid2)}
+.libtree summary{cursor:pointer;padding:6px 12px;display:flex;justify-content:space-between;font-weight:500;list-style:none}
+.libtree summary::-webkit-details-marker{display:none}
+.libtree summary::before{content:"+";width:14px;color:var(--mute)}
+.libtree details[open]>summary::before{content:"−"}
+.libtree summary span:first-of-type{flex:1}
+.libtree details.brand{border-top:0;margin-left:14px}.libtree details.brand>summary{padding:5px 12px;font-weight:400;font-size:inherit;color:var(--ink)}.libtree details.brand .item{padding-left:20px}
+.libtree summary em{font-style:normal;color:var(--mute)}
 .item{padding:5px 12px 5px 26px;cursor:grab;display:flex;justify-content:space-between;gap:8px}
 .item:hover{background:var(--panel2)}
 .item small{color:var(--mute);white-space:nowrap}
@@ -214,7 +214,7 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
     <h2>Symbol library<button id="libhide" title="Collapse the symbol library" aria-label="Collapse the symbol library">‹</button></h2>
     <input id="search" placeholder="Search devices, ports" autocomplete="off">
     <div class="libtog"><button class="b" id="libOpen">Open all</button><button class="b" id="libClose">Close all</button></div>
-    <div id="lib"></div>
+    <div id="lib" class="libtree"></div>
     <div class="libfoot">
       <button class="b pri" id="newSymBtn">+ New symbol</button>
       <button class="b" id="importBtn">Import products…</button>
@@ -937,9 +937,11 @@ function centerWorld(){const r=svg.getBoundingClientRect();return{x:(r.width/2-v
 // ---------- library ----------
 const libOpen=new Set(['sources']);
 function renderLib(){const q=document.getElementById('search').value.trim().toLowerCase();const by={};allTpl().forEach(t=>{if(libHide.has(t.id)||libDel.has(t.id))return;if(q&&!(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(q))return;(by[t.cat]=by[t.cat]||[]).push(t)});
- const row=t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.brand&&t.name.startsWith(t.brand+' ')?t.name.slice(t.brand.length+1):t.name)}</span><small>${t.ports.length}p</small><button class="ed" data-edit="${t.id}" title="Edit this symbol (nothing is placed)" aria-label="Edit ${esc(t.name)}">✎</button></div>`,
- body=(c,list)=>{const g={},flat=[];list.forEach(t=>t.brand?(g[t.brand]=g[t.brand]||[]).push(t):flat.push(t));return flat.map(row).join('')+Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(b=>`<details class="brand" data-b="${esc(c+'|'+b)}"${q||libOpen.has(c+'|'+b)?' open':''}><summary><span>${esc(b)}</span><em>${g[b].length}</em></summary>${g[b].map(row).join('')}</details>`).join('')};
- document.getElementById('lib').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<details data-c="${c}"${q||libOpen.has(c)?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${body(c,by[c])}</details>`).join('')||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
+ const row=t=>`<div class="item" draggable="true" data-tpl="${t.id}" title="${esc(t.model)}"><span>${esc(t.brand&&t.name.startsWith(t.brand+' ')?t.name.slice(t.brand.length+1):t.name)}</span><small>${t.ports.length}p</small><button class="ed" data-edit="${t.id}" title="Edit this symbol (nothing is placed)" aria-label="Edit ${esc(t.name)}">✎</button></div>`;
+ document.getElementById('lib').innerHTML=libTree(by,q,libOpen,row)||'<div style="padding:12px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'}
+// Category > brand tree shared by the library panel and the Replace symbol dialog.
+function libTree(by,q,open,row){const body=(c,list)=>{const g={},flat=[];list.forEach(t=>t.brand?(g[t.brand]=g[t.brand]||[]).push(t):flat.push(t));return flat.map(row).join('')+Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(b=>`<details class="brand" data-b="${esc(c+'|'+b)}"${q||open.has(c+'|'+b)?' open':''}><summary><span>${esc(b)}</span><em>${g[b].length}</em></summary>${g[b].map(row).join('')}</details>`).join('')};
+ return Object.keys(CATS).filter(c=>by[c]).map(c=>`<details data-c="${c}"${q||open.has(c)?' open':''}><summary><span><i class="cat-dot" style="background:${CATS[c][1]}"></i>${CATS[c][0]}</span><em>${by[c].length}</em></summary>${body(c,by[c])}</details>`).join('')}
 document.getElementById('search').addEventListener('input',renderLib);
 document.getElementById('lib').addEventListener('toggle',e=>{const d=e.target,k=d.dataset&&(d.dataset.c||d.dataset.b);if(k&&!document.getElementById('search').value.trim())d.open?libOpen.add(k):libOpen.delete(k)},true);
 document.getElementById('libOpen').onclick=()=>{Object.keys(CATS).forEach(c=>libOpen.add(c));allTpl().forEach(t=>{if(t.brand)libOpen.add(t.cat+'|'+t.brand)});renderLib()};document.getElementById('libClose').onclick=()=>{libOpen.clear();document.getElementById('search').value='';renderLib()};
@@ -1018,12 +1020,14 @@ function replacePlan(d,t){const ends=[];S.sheets.forEach(sh=>sh.cables.forEach(c
  return ends.map(x=>({...x,to:x.old&&map[x.old.id]}))}
 function endTxt(x){const f=x.c[x.e==='a'?'b':'a'],od=devById(f.d),op=od&&od.ports.find(p=>p.id===f.p);return (x.c.no?x.c.no+' · ':'')+(x.old?x.old.name:'?')+' ↔ '+(od?dname(od):'?')+' '+(op?op.name:'')}
 function replaceDlg(d){let pick=null;const list=()=>allTpl().filter(t=>!libHide.has(t.id)&&!libDel.has(t.id));
- const m=modal('Replace '+dname(d),`<div class="fields"><label style="grid-column:1/-1">Find a symbol<input id="rp_q" placeholder="Name, model or port"></label></div><div id="rp_list" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0"></div><div id="rp_plan" style="font-size:12.5px;line-height:1.6"></div>`,[{t:'Cancel'},{t:'Replace',pri:1,f:()=>{if(!pick){toast('Pick a symbol first');return false}doReplace(d,pick)}}]);
+ const m=modal('Replace '+dname(d),`<div class="fields"><label style="grid-column:1/-1">Find a symbol<input id="rp_q" placeholder="Name, model or port"></label></div><div id="rp_list" class="libtree" style="height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:4px 0"></div><div id="rp_plan" style="font-size:12.5px;line-height:1.6"></div>`,[{t:'Cancel'},{t:'Replace',pri:1,f:()=>{if(!pick){toast('Pick a symbol first');return false}doReplace(d,pick)}}]);
  const q=m.querySelector('#rp_q'),L=m.querySelector('#rp_list'),P=m.querySelector('#rp_plan');
  const show=()=>{if(!pick){P.innerHTML='<span style="color:var(--mute)">Pick the symbol to put in its place. Cables move to matching ports (same signal and direction).</span>';return}const pl=replacePlan(d,pick),keep=pl.filter(x=>x.to),lost=pl.filter(x=>!x.to);
   P.innerHTML=`<b>${keep.length} of ${pl.length} connections kept</b>${keep.map(x=>`<div style="color:var(--ok,#2fa36b)">✓ ${esc(endTxt(x))} → ${esc(x.to.name)}</div>`).join('')}${lost.length?`<div style="margin-top:6px;color:#e5484d"><b>⚠ ${lost.length} connection${lost.length>1?'s':''} will be lost</b></div>${lost.map(x=>`<div style="color:#e5484d">✕ ${esc(endTxt(x))}</div>`).join('')}`:''}`};
- const draw=()=>{const s=q.value.trim().toLowerCase(),r=list().filter(t=>!s||(t.name+' '+t.model+' '+t.ports.map(p=>p.name).join(' ')).toLowerCase().includes(s)).slice(0,200);
-  L.innerHTML=r.map(t=>`<div class="item" data-rp="${t.id}" style="cursor:pointer;${pick&&pick.id===t.id?'background:var(--sel,rgba(80,140,255,.18))':''}"><span>${esc(t.name)}</span><small>${esc(CATS[t.cat]?CATS[t.cat][0]:t.cat)} · ${t.ports.length}p</small></div>`).join('')||'<div style="padding:10px;color:var(--mute)">No symbols match.</div>'};
+ const ct=allTpl().find(t=>t.id===d.tpl),open=new Set([d.cat].concat(ct&&ct.brand?[ct.cat+'|'+ct.brand]:[])),draw=()=>{const s=q.value.trim().toLowerCase(),by={};list().forEach(t=>{if(!s||(t.name+' '+t.model+' '+t.ports.map(p=>p.name+' '+p.type).join(' ')).toLowerCase().includes(s))(by[t.cat]=by[t.cat]||[]).push(t)});
+  const row=t=>`<div class="item${pick&&pick.id===t.id?' found':''}" data-rp="${t.id}" style="cursor:pointer;animation:none" title="${esc(t.model)}"><span>${esc(t.brand&&t.name.startsWith(t.brand+' ')?t.name.slice(t.brand.length+1):t.name)}</span><small>${t.ports.length}p</small></div>`;
+  L.innerHTML=libTree(by,s,open,row)||'<div style="padding:10px;color:var(--mute)">No symbols match. Try a port name like "SDI".</div>'};
+ L.addEventListener('toggle',e=>{const x=e.target,k=x.dataset&&(x.dataset.c||x.dataset.b);if(k&&!q.value.trim())x.open?open.add(k):open.delete(k)},true);
  L.onclick=e=>{const it=e.target.closest('[data-rp]');if(!it)return;pick=allTpl().find(t=>t.id===it.dataset.rp);draw();show()};
  q.oninput=draw;draw();show();q.focus()}
 function doReplace(d,t){const pl=replacePlan(d,t),lost=pl.filter(x=>!x.to),oldAuto=d.tpl&&allTpl().find(x=>x.id===d.tpl),lostTxt=lost.map(endTxt);
