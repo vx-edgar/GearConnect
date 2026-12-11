@@ -545,24 +545,36 @@ function uniqName(base){const names=new Set(S.sheets.flatMap(s=>s.devices.map(d=
 function findTpl(name){return BUILTIN.find(t=>t.name===name)}
 
 function sample(){
- S={project:{name:'Main stage AV system',drawn:'',rev:'A',client:'Sample client',date:new Date().toISOString().slice(0,10)},custom:[],cur:0,sheets:[blankSheet(1)]};
- const sh=S.sheets[0];const add=(t,x,y,n)=>{const d=mkDev(findTpl(t),x,y,n);sh.devices.push(d);return d};
- const srv=add('Media server',40,120,'MEDIA SERVER A'),cv=add('DP to HDMI converter',300,100,'DP-HDMI 1'),cv2=add('DP to HDMI converter',300,190,'DP-HDMI 2');
- const mx=add('Matrix switcher 8×8',520,60,'MATRIX 8×8'),tx=add('Fiber transmitter',840,70,'FOH FIBER TX'),rx=add('Fiber receiver',1080,70,'STAGE FIBER RX');
- const pj=add('Projector',1320,60,'PJ 1'),lcd=add('Confidence monitor',1080,250,'DSM 1'),sw=add('Switch 8-port',520,430,'SHOW NET'),dis=add('Power distro 12-way',840,400,'DISTRO A'),ctl=add('Control processor',260,420,'CONTROL');
- const P=(d,n)=>d.ports.find(p=>p.name===n).id;
- const C=(a,ap,b,bp)=>sh.cables.push({id:nid('c'),a:{d:a.id,p:P(a,ap)},b:{d:b.id,p:P(b,bp)},type:a.ports.find(p=>p.name===ap).type,no:'',len:''});
- C(srv,'DP OUT 1',cv,'DP IN');C(srv,'DP OUT 2',cv2,'DP IN');C(cv,'HDMI OUT',mx,'HDMI IN 1');C(cv2,'HDMI OUT',mx,'HDMI IN 2');
- C(mx,'HDMI OUT 1',tx,'HDMI IN');C(tx,'FIBER OUT',rx,'FIBER IN');C(rx,'HDMI OUT',pj,'HDMI IN');C(mx,'HDMI OUT 2',lcd,'HDMI IN');
- C(sw,'PORT 5-8 1',mx,'LAN');C(sw,'PORT 5-8 2',tx,'LAN');C(rx,'LAN',pj,'LAN');C(sw,'PORT 1-4 1',srv,'LAN 1');C(ctl,'RS-232 1',mx,'RS-232');C(sw,'PORT 1-4 2',ctl,'LAN');
- C(dis,'OUT 1',mx,'PWR');C(dis,'OUT 2',tx,'PWR');C(dis,'OUT 3',sw,'PWR');C(dis,'OUT 4',srv,'PWR');C(dis,'OUT 5',rx,'PWR');
- sh.zones.push({id:nid('z'),x:810,y:30,w:200,h:150,label:'FOH RACK'},{id:nid('z'),x:1050,y:30,w:480,h:340,label:'STAGE'});
- sh.notes.push({id:nid('n'),x:40,y:330,w:190,text:'Server outputs 2-4 reserved\nfor LED wall (sheet 2).'});
- S.sheets.forEach(s=>s.cables.forEach(c=>c.len=c.type==='fiber'?'80':c.type==='power'?'5':'3'));
+ S={project:{name:'Main stage AV system',drawn:'',rev:'A',client:'Sample client',location:'Main hall',date:new Date().toISOString().slice(0,10)},custom:[],cur:0,sheets:[blankSheet(1)]};
+ const sh=S.sheets[0],add=(t,x,y,n,ip,mask)=>{const d=mkDev(findTpl(t),x,y,n);if(ip){d.ip=ip;d.mask=mask||'255.255.255.0'}sh.devices.push(d);return d};
+ // sources
+ const wop=add('Playback PC',40,40,'WATCHOUT PRODUCTION','10.0.10.10'),wpx=add('Dataton WATCHPAX 62S',40,190,'WATCHPAX 1','10.0.10.11'),lap=add('Laptop input',40,400,'PRESENTER LAPTOP'),cam=add('Panasonic AW-UE150 4K PTZ camera',40,620,'CAM 1','192.168.1.50');
+ // processing
+ const pls=add('Analog Way Pulse 4K',470,40,'PULSE 4K','192.168.1.20'),mx=add('NovaStar MX40 Pro LED controller',470,440,'MX40 PRO','192.168.1.30');
+ // transport and displays
+ const tx1=add('Lightware HDMI-TPS-TX97 HDBaseT transmitter',900,40,'TPS TX L'),tx2=add('Lightware HDMI-TPS-TX97 HDBaseT transmitter',900,170,'TPS TX R'),mv=add('Confidence monitor',900,300,'MULTIVIEW'),cvt=add('NovaStar CVT10 fiber converter',1240,620,'CVT10 STAGE');
+ const pjl=add('Panasonic PT-RQ35K laser projector',1240,40,'PJ LEFT','192.168.1.41'),pjr=add('Panasonic PT-RQ35K laser projector',1240,330,'PJ RIGHT','192.168.1.42');
+ const wl={id:'ledarray',cat:'display',name:'LED wall',model:'8×4 cabinets · 1536×768 px',w:4800,ports:[]},led=mkDev(wl,1560,600,'LED WALL 8×4');led.lct={c:8,r:4,flow:'snake-h',corner:'TL',dn:16,pn:8,cw:34,ch:34,pw:192,ph:192,sp:false};led.ports=lctPorts(led);sh.devices.push(led);
+ // network, control, power
+ const net=add('Switch 24-port PoE',470,1000,'SHOW NETWORK','192.168.1.2'),ctl=add('Control processor',40,1000,'CONTROL','192.168.1.10'),dF=add('Power distro 12-way',900,1000,'DISTRO FOH'),dS=add('Power distro 12-way',1240,1000,'DISTRO STAGE');
+ const P=(d,n)=>{const p=d.ports.find(p=>p.name===n);if(!p)throw new Error('sample: no port '+n+' on '+d.name);return p.id},SP=(d,side,i)=>({id:d.ports.filter(p=>p.side===side)[i].id});
+ const C=(a,ap,b,bp,len)=>{const pa=typeof ap==='string'?P(a,ap):ap.id,pb=typeof bp==='string'?P(b,bp):bp.id;sh.cables.push({id:nid('c'),a:{d:a.id,p:pa},b:{d:b.id,p:pb},type:a.ports.find(p=>p.id===pa).type,no:'',len:String(len)})};
+ // video
+ C(wpx,'DP 1.4 OUT 1',pls,'DP IN 1',2);C(wpx,'DP 1.4 OUT 2',pls,'DP IN 2',2);C(wpx,'DP 1.4 OUT 3',mx,'DP 1.2 IN',3);C(wop,'HDMI OUT 1',pls,'HDMI IN 2',2);C(lap,'HDMI 2.1 OUT',pls,'HDMI IN 1',10);C(cam,'12G-SDI OUT',pls,'12G-SDI IN 1',40);
+ C(pls,'HDMI OUT 1',tx1,'HDMI IN',1);C(pls,'HDMI OUT 2',tx2,'HDMI IN',1);C(pls,'MV HDMI OUT',mv,'HDMI IN',3);C(pls,'12G-SDI OUT 1',mx,'12G-SDI IN',2);
+ C(tx1,'TPS OUT',pjl,'DIGITAL LINK',60);C(tx2,'TPS OUT',pjr,'DIGITAL LINK',60);
+ C(mx,'OPT 1',cvt,'OPT 1',80);C(cvt,'DATA 1',led,'DATA 1',3);C(cvt,'DATA 2',led,'DATA 2',3);
+ // network: media VLAN 10 (10.0.10.0/24) and control VLAN 20 (192.168.1.0/24) on one PoE switch
+ [[wop,'LAN'],[wpx,'LAN 10G 1'],[pls,'LAN'],[mx,'LAN 1'],[ctl,'LAN'],[lap,'LAN 2.5G']].forEach(([d,n],i)=>C(net,SP(net,'L',i),d,n,i<2?5:3));
+ [[pjl,'LAN'],[pjr,'LAN'],[cam,'LAN PoE++']].forEach(([d,n],i)=>C(net,SP(net,'R',i),d,n,60));
+ C(ctl,'RS-232 1',pjl,'SERIAL IN',60);C(ctl,'RS-232 2',pjr,'SERIAL IN',60);
+ // power
+ [[wop,'PWR'],[wpx,'PWR'],[pls,'PWR'],[mx,'PWR'],[net,'PWR'],[ctl,'POWER'],[mv,'PWR'],[tx1,'DC 12V IN'],[tx2,'DC 12V IN'],[lap,'PWR'],[cam,'DC 12V IN']].forEach(([d,n],i)=>C(dF,'OUT '+(i+1),d,n,3));
+ [[pjl,'PWR'],[pjr,'PWR'],[cvt,'PWR'],[led,'PWR 1'],[led,'PWR 2'],[led,'PWR 3'],[led,'PWR 4']].forEach(([d,n],i)=>C(dS,'OUT '+(i+1),d,n,5));
+ sh.zones.push({id:nid('z'),x:20,y:0,w:820,h:940,label:'FOH RACK'},{id:nid('z'),x:1210,y:0,w:740,h:940,label:'STAGE'});
+ sh.notes.push({id:nid('n'),x:40,y:860,w:300,text:'Media VLAN 10: 10.0.10.0/24\nControl VLAN 20: 192.168.1.0/24\nSwitch mgmt 192.168.1.2'});
  renumber(true);
- const s2=blankSheet(2);s2.name='LED wall';S.sheets.push(s2);
 }
-
 // ---------- geometry ----------
 const RH=16,HD=34;
 // A device photo: fitted into a box and shown inside the symbol (center) or above it (top).
