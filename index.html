@@ -999,7 +999,7 @@ function saveChooser(title,opts,defName,cb){const m=modal(title,`<div style="dis
 const ipOk=v=>!v||/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(v)||/^[0-9a-f:]+$/i.test(v)&&v.includes(':'),maskOk=v=>!v||/^\/?(\d|[12]\d|3[0-2])$/.test(v)||/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(v);
 function editDevice(d){const usedSet=new Set();S.sheets.forEach(sh=>sh.cables.forEach(c=>{if(c.a.d===d.id)usedSet.add(c.a.p);if(c.b.d===d.id)usedSet.add(c.b.p)}));
  const m=modal('Edit device',deviceForm(d,false,usedSet),[
- {t:'Delete device',left:1,f:()=>{removeKeys(['d:'+d.id])}},
+ {t:'Delete device',left:1,f:()=>{removeKeys(['d:'+d.id])}},{t:'Replace symbol…',left:1,f:()=>{replaceDlg(d)}},
  {t:'Cancel'},{t:'Save…',pri:1,f:m1=>{const v=readForm(m1),t=S.custom.find(x=>x.id===d.tpl);v.ip=fullIp(v.ip);if(v.ip&&!v.mask&&!v.ip.includes(':'))v.mask=DEF.ip.mask;if(!ipOk(v.ip)){toast('That IP address is not valid');m1.querySelector('#f_ip').focus();return false}if(!maskOk(v.mask)){toast('Use a subnet mask like 255.255.255.0 or /24');m1.querySelector('#f_mask').focus();return false}
   saveChooser('Save changes to this device',[{id:'inst',label:'This instance only',desc:'Only this device on the sheet changes. The library stays as it is.'},{id:'new',label:'New symbol in the library',desc:'Keeps the library symbol as it is and adds a new one. This device then uses it.'},{id:'upd',label:'Update symbol in the library',desc:t?'Changes the library symbol "'+t.name+'". New placements use it. Devices already on sheets keep their own ports.':'Not available: this device comes from a built-in symbol, which stays as it is. Choose New symbol instead.',off:!t}],v.model||v.name,(id,nm)=>{
    if(id==='inst'){applyDevice(d,v);commit()}
@@ -1009,6 +1009,29 @@ function editDevice(d){const usedSet=new Set();S.sheets.forEach(sh=>sh.cables.fo
  const sync=()=>{const has=!!m._photo,im=m.querySelector('#ph_img');im.style.display=has?'block':'none';if(has)im.src=m._photo.src;m.querySelector('#ph_del').style.display=m.querySelector('#ph_pos').style.display=has?'inline-block':'none';m.querySelector('#ph_add').textContent=has?'Change photo…':'Add photo…'};
  m.querySelector('#ph_add').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/gif,image/webp';i.onchange=()=>i.files[0]&&readPhoto(i.files[0],q=>{m._photo=q;sync()});i.click()};
  m.querySelector('#ph_del').onclick=()=>{m._photo=null;sync()}}
+// Replace a placed symbol with a library template, keeping each cable whose port has a match (same signal and direction; name first, then order).
+function replacePlan(d,t){const ends=[];S.sheets.forEach(sh=>sh.cables.forEach(c=>['a','b'].forEach(e=>{if(c[e].d===d.id)ends.push({sh,c,e,old:d.ports.find(p=>p.id===c[e].p)})})));
+ const norm=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,''),ok=(o,p)=>o&&p.type===o.type&&(BIDIR.has(o.type)||dirOf(p)===dirOf(o)),map={},taken=new Set();
+ const olds=[...new Map(ends.filter(x=>x.old).map(x=>[x.old.id,x.old])).values()];
+ olds.forEach(o=>{const p=t.ports.find(p=>!taken.has(p.id)&&ok(o,p)&&p.name===o.name)||t.ports.find(p=>!taken.has(p.id)&&ok(o,p)&&norm(p.name)===norm(o.name));if(p){map[o.id]=p;taken.add(p.id)}});
+ olds.forEach(o=>{if(map[o.id])return;const p=t.ports.find(p=>!taken.has(p.id)&&ok(o,p));if(p){map[o.id]=p;taken.add(p.id)}});
+ return ends.map(x=>({...x,to:x.old&&map[x.old.id]}))}
+function endTxt(x){const f=x.c[x.e==='a'?'b':'a'],od=devById(f.d),op=od&&od.ports.find(p=>p.id===f.p);return (x.c.no?x.c.no+' · ':'')+(x.old?x.old.name:'?')+' ↔ '+(od?dname(od):'?')+' '+(op?op.name:'')}
+function replaceDlg(d){let pick=null;const list=()=>allTpl().filter(t=>!libHide.has(t.id)&&!libDel.has(t.id));
+ const m=modal('Replace '+dname(d),`<div class="fields"><label style="grid-column:1/-1">Find a symbol<input id="rp_q" placeholder="Name, model or port"></label></div><div id="rp_list" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0"></div><div id="rp_plan" style="font-size:12.5px;line-height:1.6"></div>`,[{t:'Cancel'},{t:'Replace',pri:1,f:()=>{if(!pick){toast('Pick a symbol first');return false}doReplace(d,pick)}}]);
+ const q=m.querySelector('#rp_q'),L=m.querySelector('#rp_list'),P=m.querySelector('#rp_plan');
+ const show=()=>{if(!pick){P.innerHTML='<span style="color:var(--mute)">Pick the symbol to put in its place. Cables move to matching ports (same signal and direction).</span>';return}const pl=replacePlan(d,pick),keep=pl.filter(x=>x.to),lost=pl.filter(x=>!x.to);
+  P.innerHTML=`<b>${keep.length} of ${pl.length} connections kept</b>${keep.map(x=>`<div style="color:var(--ok,#2fa36b)">✓ ${esc(endTxt(x))} → ${esc(x.to.name)}</div>`).join('')}${lost.length?`<div style="margin-top:6px;color:#e5484d"><b>⚠ ${lost.length} connection${lost.length>1?'s':''} will be lost</b></div>${lost.map(x=>`<div style="color:#e5484d">✕ ${esc(endTxt(x))}</div>`).join('')}`:''}`};
+ const draw=()=>{const s=q.value.trim().toLowerCase(),r=list().filter(t=>!s||(t.name+' '+t.model+' '+t.ports.map(p=>p.name).join(' ')).toLowerCase().includes(s)).slice(0,200);
+  L.innerHTML=r.map(t=>`<div class="item" data-rp="${t.id}" style="cursor:pointer;${pick&&pick.id===t.id?'background:var(--sel,rgba(80,140,255,.18))':''}"><span>${esc(t.name)}</span><small>${esc(CATS[t.cat]?CATS[t.cat][0]:t.cat)} · ${t.ports.length}p</small></div>`).join('')||'<div style="padding:10px;color:var(--mute)">No symbols match.</div>'};
+ L.onclick=e=>{const it=e.target.closest('[data-rp]');if(!it)return;pick=allTpl().find(t=>t.id===it.dataset.rp);draw();show()};
+ q.oninput=draw;draw();show();q.focus()}
+function doReplace(d,t){const pl=replacePlan(d,t),lost=pl.filter(x=>!x.to),oldAuto=d.tpl&&allTpl().find(x=>x.id===d.tpl),lostTxt=lost.map(endTxt);
+ pl.forEach(x=>{if(x.to)x.c[x.e].p=x.to.id});const gone=new Set(lost.map(x=>x.c));S.sheets.forEach(sh=>sh.cables=sh.cables.filter(c=>!gone.has(c)));
+ if(!oldAuto||d.name.replace(/ \d+$/,'')===oldAuto.name.toUpperCase())d.name=uniqName(t.name.toUpperCase());
+ Object.assign(d,{tpl:t.id,cat:t.cat,model:t.model,w:t.w||0,ports:t.ports.map(p=>({...p}))});['photo','rw','rh','lct','adapter','led'].forEach(k=>delete d[k]);commit();
+ if(lost.length)modal('Connections lost',`<p style="margin:0 0 8px">${esc(dname(d))} has no matching port for ${lost.length} cable${lost.length>1?'s':''}, so ${lost.length>1?'they were':'it was'} removed. Ctrl+Z undoes the replace.</p>${lostTxt.map(s=>`<div style="color:#e5484d">✕ ${esc(s)}</div>`).join('')}`,[{t:'OK',pri:1}]);
+ else toast('Replaced. All '+pl.length+' connections kept.')}
 // Downscale a device photo to at most 480px so projects stay small.
 function readPhoto(file,cb){const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,480/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.naturalWidth*k));cv.height=Math.max(1,Math.round(img.naturalHeight*k));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb({src:cv.toDataURL(/png|gif|webp/.test(file.type)?'image/png':'image/jpeg',.85),w:cv.width,h:cv.height})};img.onerror=()=>toast('That file could not be read as an image');img.src=fr.result};fr.readAsDataURL(file)}
 const DEFC={},DEFT={};
