@@ -585,11 +585,19 @@ function geo(d){const vp=d.ports.filter(p=>!p.hidden||usedKey(d.id,p.id)),L=vp.f
 // Images and shapes can carry connectors (it.ports); they cable like device ports. Edges: left (in), right (out), bottom.
 function itemPortPos(o,pid){const p=o.ports.find(q=>q.id===pid);if(!p)return{x:o.x,y:o.y,dir:0};const x0=Math.min(o.x,o.x+o.w),y0=Math.min(o.y,o.y+o.h),w=Math.abs(o.w),h=Math.abs(o.h),t=Math.max(0,Math.min(1,p.t??.5));
  return p.side==='L'?{x:x0,y:y0+h*t,dir:-1}:p.side==='R'?{x:x0+w,y:y0+h*t,dir:1}:{x:x0+w*t,y:y0+h,dir:0}}
-function portPos(d,pid){if(!d.cat)return itemPortPos(d,pid);const g=geo(d);let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+(g.ad?g.H/2:HD+i*RH+RH/2+2),dir:-1,dv:d.id,bot:d.y+g.H};i=g.R.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x+g.W,y:d.y+(g.ad?g.H/2:HD+i*RH+RH/2+2),dir:1,dv:d.id,bot:d.y+g.H};i=g.B.findIndex(p=>p.id===pid);return{x:d.x+g.W/2+(i-(g.B.length-1)/2)*16,y:d.y+g.H,dir:0}}
+// Converter pills turn to follow the signal: 'lr' (default), 'rl', 'tb' or 'bt', from where the source and destination sit.
+function adOri(d){const sh=S.sheets.find(x=>x.devices.includes(d));if(!sh)return'lr';const g=geo(d),c0={x:d.x+g.W/2,y:d.y+g.H/2},isIn=pid=>g.L.some(p=>p.id===pid);let src=null,dst=null;
+ sh.cables.forEach(c=>['a','b'].forEach(e=>{if(c[e].d!==d.id)return;const o=c[e==='a'?'b':'a'],od=sh.devices.find(x=>x.id===o.d)||(sh.items||[]).find(x=>x.id===o.d);if(!od||od===d)return;
+  const og=od.cat&&geo(od),q=og&&og.ad?{x:od.x+og.W/2,y:od.y+og.H/2}:portPos(od,o.p);isIn(c[e].p)?src=src||q:dst=dst||q}));
+ const a=src||c0,b=dst||c0,vx=b.x-a.x,vy=b.y-a.y;if(!src&&!dst)return'lr';return Math.abs(vx)>=Math.abs(vy)?(vx>=0?'lr':'rl'):(vy>0?'tb':'bt')}
+function adPort(d,g,pid){const o=adOri(d),inp=g.L.some(p=>p.id===pid),L={x:0,y:g.H/2,dir:-1},R={x:g.W,y:g.H/2,dir:1},T={x:g.W/2,y:0,dir:0,vy:-1},B={x:g.W/2,y:g.H,dir:0,vy:1};
+ const m={lr:[L,R],rl:[R,L],tb:[T,B],bt:[B,T]}[o][inp?0:1];return{...m,x:d.x+m.x,y:d.y+m.y}}
+function portPos(d,pid){if(!d.cat)return itemPortPos(d,pid);const g=geo(d);if(g.ad&&(g.L.some(p=>p.id===pid)||g.R.some(p=>p.id===pid)))return{...adPort(d,g,pid),dv:d.id,bot:d.y+g.H};let i=g.L.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x,y:d.y+(g.ad?g.H/2:HD+i*RH+RH/2+2),dir:-1,dv:d.id,bot:d.y+g.H};i=g.R.findIndex(p=>p.id===pid);if(i>=0)return{x:d.x+g.W,y:d.y+(g.ad?g.H/2:HD+i*RH+RH/2+2),dir:1,dv:d.id,bot:d.y+g.H};i=g.B.findIndex(p=>p.id===pid);return{x:d.x+g.W/2+(i-(g.B.length-1)/2)*16,y:d.y+g.H,dir:0}}
 function route(a,b,adj={}){const s=18;
  if(a.dir===0||b.dir===0){
-  if(a.dir===0&&b.dir===0){const my=adj.y??Math.max(a.y,b.y)+s;return[a,{x:a.x,y:my},{x:b.x,y:my},b]}
-  const bot=a.dir===0?a:b,oth=a.dir===0?b:a,O={x:oth.x+oth.dir*s,y:oth.y},by=adj.y??bot.y+s,pts=[bot,{x:bot.x,y:by},{x:O.x,y:by},O,oth];return a.dir===0?pts:pts.reverse()}
+  if(a.dir===0&&b.dir===0){const va=a.vy||1,vb=b.vy||1;if(va!==vb&&(b.y-a.y)*va>2*s){const my=adj.y??Math.round((a.y+b.y)/2);return[a,{x:a.x,y:my},{x:b.x,y:my},b]}const my=adj.y??(va>0?Math.max(a.y,b.y)+s:Math.min(a.y,b.y)-s);return[a,{x:a.x,y:my},{x:b.x,y:my},b]}
+  const bot=a.dir===0?a:b,oth=a.dir===0?b:a,v=bot.vy||1,O={x:oth.x+oth.dir*s,y:oth.y};let pts;
+  if(adj.y==null&&(oth.y-bot.y)*v>s&&(bot.x-oth.x)*oth.dir>=s)pts=[bot,{x:bot.x,y:oth.y},oth];else{const by=adj.y??bot.y+v*s;pts=[bot,{x:bot.x,y:by},{x:O.x,y:by},O,oth]}return a.dir===0?pts:pts.reverse()}
  const A={x:a.x+a.dir*s,y:a.y},B={x:b.x+b.dir*s,y:b.y};let pts;
  if(a.dir!==b.dir){const fwd=a.dir===1?A.x<=B.x:A.x>=B.x;if(fwd){const mx=adj.x??Math.round((A.x+B.x)/2);pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}else if(a.dv&&a.dv===b.dv){const by=adj.y??a.bot+s;pts=[a,A,{x:A.x,y:by},{x:B.x,y:by},B,b]}else{const my=adj.y??Math.round((a.y+b.y)/2);pts=[a,A,{x:A.x,y:my},{x:B.x,y:my},B,b]}}
  else{const mx=adj.x??(a.dir===1?Math.max(A.x,B.x):Math.min(A.x,B.x));pts=[a,A,{x:mx,y:A.y},{x:mx,y:B.y},B,b]}
@@ -597,12 +605,12 @@ function route(a,b,adj={}){const s=18;
 // Manual routing: c.via is a list of waypoints {x,y,h}; each is joined to the previous point by an elbow whose first leg is
 // horizontal when h is true. c.vend is the same flag for the final elbow into the target port.
 function routeOf(c,a,b){if(!c.via)return{pts:route(a,b,c.adj),meta:null};
- const st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+18},A=st(a),B=st(b),pts=[a,A],meta=[null];let cur=A;
+ const st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+(p.vy||1)*18},A=st(a),B=st(b),pts=[a,A],meta=[null];let cur=A;
  [...c.via,{x:B.x,y:B.y,h:c.vend}].forEach((w,k)=>{const push=(p,leg)=>{const q=pts[pts.length-1];if(q.x===p.x&&q.y===p.y)return;pts.push(p);meta.push({k,leg})};
   push(w.h?{x:w.x,y:cur.y}:{x:cur.x,y:w.y},1);push({x:w.x,y:w.y},2);cur={x:w.x,y:w.y}});
  pts.push(b);meta.push(null);return{pts,meta}}
 // Turn the automatic route into editable waypoints without changing its shape.
-function ensureVia(c,a,b){if(c.via)return;const pts=route(a,b,c.adj),st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+18},flag=(u,w)=>w.y===u.y||w.x!==u.x;
+function ensureVia(c,a,b){if(c.via)return;const pts=route(a,b,c.adj),st=p=>p.dir?{x:p.x+p.dir*18,y:p.y}:{x:p.x,y:p.y+(p.vy||1)*18},flag=(u,w)=>w.y===u.y||w.x!==u.x;
  let prev=st(a);c.via=pts.slice(2,-2).map(w=>{const o={x:w.x,y:w.y,h:flag(prev,w)};prev=w;return o});c.vend=flag(prev,st(b))}
 // Cable geometry helpers. qOf gives a cable's cleaned orthogonal path from the stub end A to stub end B (port stubs stay fixed);
 // setQ stores such a path back as waypoints. simplifyRoute also collapses short jogs (<=20px).
@@ -792,7 +800,7 @@ function sheetMarkup(sh,forExport){
  cabs.forEach(k=>{const {c,a,b,pts}=k,d=pathD(k),t=TYPES[c.type]||TYPES.hdmi,s=!forExport&&sel.has('c:'+c.id),bad=mismatch(c,sh),on=tr&&tr.cabs.has(c.id);
   cab+=`<g data-sel="c:${c.id}"${tr&&!on?' opacity=".18"':''}>${forExport?'':`<path d="${d}" stroke="transparent" stroke-width="10" fill="none" class="hit"/>`}${on?`<path d="${d}" stroke="#ff9f1a" stroke-opacity=".55" stroke-width="6" fill="none"/>`:''}${s?`<path d="${d}" stroke="var(--sel)" stroke-opacity=".25" stroke-width="6" fill="none"/>`:''}<path d="${d}" stroke="${tColor(c.type)}" stroke-width="${(s||on?1.6:1)*(t.w||1)}" stroke-dasharray="${t.d}" fill="none" stroke-linejoin="round"/>${on?`<path class="pulse${pulseFwd(c,sh)?'':' rev'}" d="${d}" fill="none" pointer-events="none"/>`:''}`;
   if((numOn(c)&&c.no)||c.txt){const m=lblPos(c,pts),txt=[numOn(c)?c.no:'',c.txt].filter(Boolean).join('  '),tw=txt.length*6+8;cab+=`<g data-clbl="${c.id}" style="cursor:grab"><title>Drag to move the label along the cable. Double-click to edit.</title><rect x="${m.x-tw/2}" y="${m.y-6.5}" width="${tw}" height="13" fill="var(--paper)" stroke="${bad?'var(--warn)':tColor(c.type)}" stroke-width="${bad?1.5:.8}" rx="2"/><text x="${m.x}" y="${m.y+3.2}" font-size="9" text-anchor="middle" font-weight="700" fill="${bad?'var(--warn)':'var(--ink)'}">${esc(txt)}</text></g>`}
-  if(endOn(c)){[[a,'b'],[b,'a']].forEach(([p,o])=>{cab+=`<text x="${p.x+(p.dir?p.dir*8:4)}" y="${p.dir?p.y-3.5:p.y+11}" font-size="7" fill="var(--mute)" text-anchor="${p.dir===-1?'end':'start'}">${esc(portLabel(c,o,sh))}</text>`})}
+  if(endOn(c)){[[a,'b'],[b,'a']].forEach(([p,o])=>{cab+=`<text x="${p.x+(p.dir?p.dir*8:4)}" y="${p.dir?p.y-3.5:(p.vy<0?p.y-5:p.y+11)}" font-size="7" fill="var(--mute)" text-anchor="${p.dir===-1?'end':'start'}">${esc(portLabel(c,o,sh))}</text>`})}
   cab+='</g>'});
  if(opts().overlap){const grp={};SH.forEach(v=>(grp['h'+v.y]=grp['h'+v.y]||[]).push({...v,o:'h',f:v.y}));SV.forEach(v=>(grp['v'+v.x]=grp['v'+v.x]||[]).push({...v,o:'v',f:v.x}));
   Object.values(grp).forEach(g=>{if(g.length<2)return;const cuts=[...new Set(g.flatMap(v=>[v.lo,v.hi]))].sort((u,w)=>u-w);let cur=null;
@@ -808,7 +816,7 @@ function sheetMarkup(sh,forExport){
   const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="${(SYM[opts().sym]||SYM.classic).ps}" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
   let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"${dimd?' opacity=".35"':''}>${symBody(d,g,s,cc,SYM[opts().sym]||SYM.classic)}${photoMarkup(d,g)}${s?`<rect class="neon" x="0" y="0" width="${g.W}" height="${g.H}" rx="${d.tpl==='ledtile'?1.5:(SYM[opts().sym]||SYM.classic).rx}" fill="none" pointer-events="none"/>`:''}${forExport||g.ad?'':`<g transform="translate(${g.W-17} 3)" data-dlock="${d.id}" style="cursor:pointer"><title>${d.locked?'Locked: click to unlock':'Click to lock this symbol in place'}</title><rect x="-3" y="-1" width="17" height="17" fill="transparent"/><g opacity="${d.locked?.95:.3}"><rect x="0" y="6" width="9" height="6.5" rx="1.2" fill="${d.locked?'var(--sel)':'var(--mute)'}"/><path d="${d.locked?'M1.7 6V4.6a2.8 2.8 0 0 1 5.6 0V6':'M7.3 6V4.6a2.8 2.8 0 0 0-5.4-1.1'}" fill="none" stroke="${d.locked?'var(--sel)':'var(--mute)'}" stroke-width="1.3"/></g></g>`}`;
-  [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x,dir])=>arr.forEach((p,i)=>{const y=g.ad?g.H/2:HD+i*RH+RH/2+2;r+=mk(p,x,y,g.ad?'':`<text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text>`)}));
+  [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x0,dir])=>arr.forEach((p,i)=>{const ap=g.ad&&adPort(d,g,p.id),x=ap?ap.x-d.x:x0,y=ap?ap.y-d.y:HD+i*RH+RH/2+2;r+=mk(p,x,y,g.ad?'':`<text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text>`)}));
   g.B.forEach((p,i)=>{const x=g.W/2+(i-(g.B.length-1)/2)*16;r+=mk(p,x,g.H,`<text transform="translate(${x+3} ${g.H-8}) rotate(-90)" font-size="8.5" fill="var(--ink)">${esc(p.name)}</text>`)});
   {const ln=[];if(d.ip)ln.push(d.ip+(d.mask?(/^\/?\d+$/.test(d.mask)?(d.mask[0]==='/'?'':'/')+d.mask:' / '+d.mask):''));if(d.notes&&d.notes.trim())ln.push(d.notes.trim().replace(/\s+/g,' '));
  const mx=Math.max(8,Math.floor(g.W/4.4));ln.forEach((t,i)=>{r+=`<text x="0" y="${g.H+10+i*9}" font-size="7.5" fill="var(--mute)" font-family="var(--mono,monospace)">${esc(t.length>mx?t.slice(0,mx-1)+'…':t)}<title>${esc(t)}</title></text>`})}
