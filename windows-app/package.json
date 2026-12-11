@@ -1,0 +1,51 @@
+{
+  "name": "gear-connect",
+  "productName": "Gear Connect",
+  "version": "1.2.0",
+  "description": "Gear Connect signal-flow and cable planner",
+  "author": "Edgar",
+  "main": "main.js",
+  "build": {
+    "appId": "com.gearconnect.app",
+    "files": [
+      "main.js",
+      "index.html",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "GearConnect-${version}-portable.exe"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Gear Connect",
+      "artifactName": "GearConnect-${version}-setup.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}
