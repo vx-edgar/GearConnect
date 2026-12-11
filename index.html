@@ -472,7 +472,12 @@ const TPL_SRC=[
  ["display", "Panasonic PT-VMZ71 LCD laser projector", "PT-VMZ71", "L:HDMI IN x2:hdmi;L:COMPUTER IN x2:hdmi;L:AUDIO IN x2:audio;R:AUDIO OUT:audio;L:SERIAL IN:serial;L:DIGITAL LINK:lan;L:LAN:lan;L:USB:usb;L:PWR:power", 410],
  ["display", "Panasonic PT-VMZ61 LCD laser projector", "PT-VMZ61", "L:HDMI IN x2:hdmi;L:COMPUTER IN x2:hdmi;L:AUDIO IN x2:audio;R:AUDIO OUT:audio;L:SERIAL IN:serial;L:DIGITAL LINK:lan;L:LAN:lan;L:USB:usb;L:PWR:power", 360],
  ["display", "Panasonic PT-VMZ51 LCD laser projector", "PT-VMZ51", "L:HDMI IN x2:hdmi;L:COMPUTER IN x2:hdmi;L:AUDIO IN x2:audio;R:AUDIO OUT:audio;L:SERIAL IN:serial;L:DIGITAL LINK:lan;L:LAN:lan;L:USB:usb;L:PWR:power", 295],
- ["display", "Panasonic PT-VMZ51S LCD laser projector", "PT-VMZ51S", "L:HDMI IN x2:hdmi;L:COMPUTER IN x2:hdmi;L:AUDIO IN x2:audio;R:AUDIO OUT:audio;L:SERIAL IN:serial;L:LAN:lan;L:USB:usb;L:PWR:power", 290]
+ ["display", "Panasonic PT-VMZ51S LCD laser projector", "PT-VMZ51S", "L:HDMI IN x2:hdmi;L:COMPUTER IN x2:hdmi;L:AUDIO IN x2:audio;R:AUDIO OUT:audio;L:SERIAL IN:serial;L:LAN:lan;L:USB:usb;L:PWR:power", 290],
+ ["sources", "NovaStar ET1S-G media server", "ET1S-G", "L:LAN:lan;L:USB x4:usb;L:MIC IN:audio;L:PWR:power;R:HDMI 2.0 OUT:hdmi;R:DP 1.2 OUT:dp;R:HDMI 1.3 OUT x4:hdmi;R:LINE OUT:audio", 80],
+ ["sources", "NovaStar ET2S-G media server", "ET2S-G", "L:LAN 2.5G:lan;L:USB x4:usb;L:LINE IN:audio;L:MIC IN:audio;L:PWR:power;R:DP 1.2 OUT:dp;R:HDMI 2.0 OUT x2:hdmi;R:UI HDMI:hdmi;R:LINE OUT:audio", 400],
+ ["sources", "NovaStar ET4S-G media server", "ET4S-G (P2 / A4)", "L:LAN 2.5G:lan;L:USB x4:usb;L:LINE IN:audio;L:MIC IN:audio;L:PWR:power;R:DP 1.4 OUT x4:dp;R:UI HDMI:hdmi;R:AUDIO OUT L/R:audio", 500],
+ ["sources", "NovaStar ET16S-G media server (2A4, 8 outputs)", "ET16S-G(2A4)", "L:LAN x2:lan;L:USB x4:usb;L:LINE IN:audio;L:MIC IN:audio;L:PWR:power;R:DP 1.4 OUT x8:dp;R:UI MINI DP x3:dp;R:LINE OUT x3:audio", 1100],
+ ["sources", "NovaStar ET16S-G media server (3A4, 12 outputs)", "ET16S-G(3A4)", "L:LAN x2:lan;L:USB x4:usb;L:LINE IN:audio;L:MIC IN:audio;L:PWR:power;R:DP 1.4 OUT x12:dp;R:UI MINI DP x3:dp;R:LINE OUT x3:audio", 1100]
 ];
 let uid=1;const nid=p=>p+(Date.now().toString(36).slice(-4))+(uid++).toString(36);
 function parsePorts(spec){const out=[];spec.split(';').filter(Boolean).forEach(s=>{const [side,nm,type]=s.split(':');const m=nm.match(/^(.*?)\s+x(\d+)$/);if(m){for(let i=1;i<=+m[2];i++)out.push({id:'p'+out.length,name:m[1]+' '+i,type,side})}else out.push({id:'p'+out.length,name:nm,type,side})});return out}
