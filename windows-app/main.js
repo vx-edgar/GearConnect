@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
 
 function createWindow() {
-  const win = new BrowserWindow({ width: 1440, height: 900, title: 'Gear Connect', autoHideMenuBar: true });
+  const win = new BrowserWindow({ width: 1440, height: 900, title: 'Gear Connect', icon: path.join(__dirname, 'build', 'icon.png'), autoHideMenuBar: true });
   win.maximize();
   win.loadFile(path.join(__dirname, 'index.html'));
   // open external links in the default browser instead of a new app window

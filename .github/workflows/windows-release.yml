@@ -2,30 +2,43 @@ name: Windows release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/windows-release-workflow]
+    paths: ['windows-app/**', '.github/workflows/windows-release.yml']
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # a Windows runner, so electron-builder can stamp the app icon and version into the .exe files
+    runs-on: windows-latest
     defaults:
       run:
         working-directory: windows-app
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install
-      # signAndEditExecutable is false in package.json, so this cross-builds on Linux without wine
-      - run: npx electron-builder --win portable --x64 --publish never
+      - run: npx electron-builder --win --x64 --publish never
       - name: Publish to the GearConnect release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          V=$(node -p "require('./package.json').version")
+          NOTES="Gear Connect $V for Windows (64-bit).
+
+          - **GearConnect-$V-setup.exe**: installer. Adds Start menu and desktop shortcuts and an uninstaller.
+          - **GearConnect-$V-portable.exe**: no install. Download and run it from any folder or USB stick.
+
+          The files are not code-signed yet, so Windows SmartScreen may warn the first time: choose More info > Run anyway."
           if gh release view GearConnect >/dev/null 2>&1; then
-            gh release upload GearConnect dist/*.exe --clobber
+            for a in $(gh release view GearConnect --json assets -q '.assets[].name'); do gh release delete-asset GearConnect "$a" -y; done
+            gh release edit GearConnect --title "Gear Connect $V for Windows" --notes "$NOTES" --latest
           else
-            gh release create GearConnect dist/*.exe --target "$GITHUB_SHA" --title "Gear Connect for Windows" --notes "Portable Windows build. Download the .exe and run it; no install needed."
+            gh release create GearConnect --target "$GITHUB_SHA" --title "Gear Connect $V for Windows" --notes "$NOTES"
           fi
+          gh release upload GearConnect dist/GearConnect-$V-setup.exe dist/GearConnect-$V-portable.exe --clobber

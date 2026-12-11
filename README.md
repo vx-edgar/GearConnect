@@ -23,4 +23,4 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 
 ## Windows app
 
-`windows-app/` holds the Electron wrapper. To publish a new Windows build, open the **Actions** tab, pick **Windows release**, and press **Run workflow**. The portable `.exe` lands on the `GearConnect` release.
+`windows-app/` holds the Electron wrapper. To publish a new Windows build, open the **Actions** tab, pick **Windows release**, and press **Run workflow**. Pushing a change under `windows-app/` to this branch also runs it. The installer (`-setup.exe`) and portable (`-portable.exe`) land on the `GearConnect` release.
