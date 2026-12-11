@@ -37,7 +37,7 @@ jobs:
           The files are not code-signed yet, so Windows SmartScreen may warn the first time: choose More info > Run anyway."
           if gh release view GearConnect >/dev/null 2>&1; then
             for a in $(gh release view GearConnect --json assets -q '.assets[].name'); do gh release delete-asset GearConnect "$a" -y; done
-            gh release edit GearConnect --title "Gear Connect $V for Windows" --notes "$NOTES" --latest
+            gh release edit GearConnect --title "Gear Connect $V for Windows" --notes "$NOTES" --prerelease=false --latest
           else
             gh release create GearConnect --target "$GITHUB_SHA" --title "Gear Connect $V for Windows" --notes "$NOTES"
           fi
