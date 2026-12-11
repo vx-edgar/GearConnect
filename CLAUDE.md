@@ -97,3 +97,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Snap: top-bar `#snapBtn` (blue `.on` when active) and the G key run `toggleSnap()`; `snapUI()` syncs the button (also from `applyView`). View menu 'Snap to grid' uses the same toggle.
 - A pinned zone or paper frame (`z.pin`) is never picked up by a drag: pressing on it starts a box selection (`drag.zkey`) that leaves it out; a plain click without dragging selects it (pointerup adds `zkey` when no box was drawn). Double-click still edits it.
 - Symbol styles in `symBody0` draw the outline as a last `fill="none"` rect, so header fills and colour bars sit under the stroke and the top edge keeps its full width.
+- The top-bar and All plans logo (`.mark i`) shows the app icon as a background image, set by `themeBtn()` to `ICON_D`/`ICON_L` with the theme.
