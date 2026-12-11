@@ -69,3 +69,4 @@ Single-file HTML app: everything (markup, CSS, JS) lives in `index.html`. Keep i
 - Converters (`d.adapter`, or a placed converter template listed in `ADAPT_T`) are drawn as a small dashed pill (`geo()` returns `ad:1`, 18px high, ports on the middle line, no port labels or lock badge) instead of a full symbol; `portPos`, the port loop in `sheetMarkup` and `symBody` check `g.ad`.
 - NovaStar ET Series media servers (ET1S-G, ET2S-G, ET4S-G, ET16S-G 2A4/3A4) are appended under Sources; sources in `/mnt/project-files/libraries/novastar-et-library.json`. Capture/sync cards are optional and not included.
 - Symbols resize from a diagonal-grip corner handle (`data-dhandle`, shown on a selected unlocked symbol, not on converters): `d.rw`/`d.rh` are minimum overrides in `geo()` (never smaller than the content needs); ports stay at the top rows. Double-click the handle to reset.
+- Default Sources category color is neon green (#39ff14); override per project in Colors & lines.
