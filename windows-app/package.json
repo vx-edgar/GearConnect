@@ -1,7 +1,7 @@
 {
   "name": "gear-connect",
   "productName": "Gear Connect",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Gear Connect signal-flow and cable planner",
   "author": "Edgar",
   "main": "main.js",
