@@ -554,14 +554,20 @@ function sample(){
 // ---------- geometry ----------
 const RH=16,HD=34;
 // A device photo: fitted into a box and shown inside the symbol (center) or above it (top).
-function photoBox(d){const q=d.photo;if(!q||!q.src)return null;const top=q.pos==='top',bw=top?120:92,bh=top?64:56,k=Math.min(bw/q.w,bh/q.h);return{pos:top?'top':'center',w:Math.round(q.w*k),h:Math.round(q.h*k),src:q.src}}
-function photoMarkup(d,g){const pb=photoBox(d);if(!pb)return'';const x=g.W/2-pb.w/2,y=pb.pos==='top'?-pb.h-8:HD+4+(g.H-HD-8-g.bh-pb.h)/2;
+// g (the drawn size) lets a resized symbol grow its photo proportionally: centre photos fill the space between the
+// port label columns, top photos scale with the symbol's width.
+function photoBox(d,g){const q=d.photo;if(!q||!q.src)return null;const top=q.pos==='top';let bw=top?120:92,bh=top?64:56;
+ if(g&&(d.rw||d.rh)){const vp=d.ports.filter(p=>!p.hidden||usedKey(d.id,p.id)),ln=sd=>Math.max(0,...vp.filter(p=>p.side===sd).map(p=>p.name.length)),g0=geo({...d,rw:0,rh:0});
+  if(top){bw*=g.W/g0.W;bh*=g.W/g0.W}else{bw=Math.max(bw,g.W-((ln('L')+ln('R'))*5.5+56)-10);bh=Math.max(bh,g.H-HD-14-g.bh)}}
+ const k=Math.min(bw/q.w,bh/q.h);return{pos:top?'top':'center',w:Math.round(q.w*k),h:Math.round(q.h*k),src:q.src}}
+function photoMarkup(d,g){const pb=photoBox(d,g);if(!pb)return'';const x=g.W/2-pb.w/2,y=pb.pos==='top'?-pb.h-8:HD+4+(g.H-HD-8-g.bh-pb.h)/2;
  return`<g pointer-events="none"><rect x="${x-3}" y="${y-3}" width="${pb.w+6}" height="${pb.h+6}" rx="4" fill="var(--panel)" stroke="var(--line)"/><image href="${pb.src}" x="${x}" y="${y}" width="${pb.w}" height="${pb.h}" preserveAspectRatio="xMidYMid meet"/></g>`}
 function geo(d){const vp=d.ports.filter(p=>!p.hidden||usedKey(d.id,p.id)),L=vp.filter(p=>p.side==='L'),R=vp.filter(p=>p.side==='R'),B=vp.filter(p=>p.side==='BI'||p.side==='BO');
  const ml=Math.max(0,...L.map(p=>p.name.length)),mr=Math.max(0,...R.map(p=>p.name.length)),mb=Math.max(0,...B.map(p=>p.name.length));
  const W=Math.max(150,Math.round((ml+mr)*5.5+56),Math.round(d.name.length*7.2+30),Math.round(d.model.length*5.6+24),B.length*16+24),rows=Math.max(L.length,R.length,1),bh=B.length?Math.round(mb*5.2+14):0;
  const pb=photoBox(d);let W2=W,H2=HD+rows*RH+8+bh;if(pb&&pb.pos==='center'){W2=Math.max(W,Math.round((ml+mr)*5.5+56+pb.w+10));H2=Math.max(H2,HD+pb.h+14+bh)}
  if(d.adapter||(d.tpl&&ADAPT_T.has(d.tpl))){const w=Math.max(60,Math.round(d.name.length*5.6+18));return{W:w,H:18,L,R,B:[],bh:0,ad:1}}
+ if(d.lct){const k=d.lct;W2=Math.max(W2,LCTX+8+k.c*k.cw);H2=Math.max(H2,HD+12+k.r*k.ch)}
  if(d.rw)W2=Math.max(W2,d.rw);if(d.rh)H2=Math.max(H2,d.rh);
  return{W:W2,H:H2,L,R,B,bh}}
 // Images and shapes can carry connectors (it.ports); they cable like device ports. Edges: left (in), right (out), bottom.
@@ -631,7 +637,7 @@ function findInLib(d){const t=allTpl().find(x=>x.id===d.tpl)||allTpl().find(x=>x
  requestAnimationFrame(()=>{const el=document.querySelector(`#lib [data-tpl="${t.id}"]`);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('found');setTimeout(()=>el.classList.remove('found'),2600)})}
 function selSimilar(d,by){const sh=sheet(),hit=sh.devices.filter(o=>by==='cat'?o.cat===d.cat:((d.tpl&&o.tpl===d.tpl)||o.model===d.model));sel.clear();hit.forEach(o=>sel.add('d:'+o.id));render();toast(hit.length+(by==='cat'?' symbols in the '+(CATS[d.cat]||CATS.custom)[0]+' category':' similar symbol'+(hit.length===1?'':'s'))+' selected on this sheet')}
 function deviceMenu(x,y,key){const sh=sheet(),d=sh.devices.find(o=>'d:'+o.id===key);if(!sel.has(key)){sel.clear();sel.add(key);render()}
- popMenu(x,y,[['Edit symbol…',()=>editKey(key)],...(d.tpl==='ledtile'?[['LED wall loops…',()=>ledReflow(d)]]:[]),['Layer',[['Bring to Front',()=>layer('front'),'Ctrl+Shift+]'],['Bring Forward',()=>layer('forward'),'Ctrl+]'],['Send Backward',()=>layer('backward'),'Ctrl+['],['Send to Back',()=>layer('back'),'Ctrl+Shift+[']]],[d.locked?'Unlock':'Lock',()=>lockItems(key)],['Find in library',()=>findInLib(d)],['Select similar symbols',()=>selSimilar(d,'sym')],['Select similar category',()=>selSimilar(d,'cat')],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
+ popMenu(x,y,[['Edit symbol…',()=>editKey(key)],...(d.tpl==='ledtile'||d.lct?[['LED wall loops…',()=>d.lct?lctEdit(d):ledReflow(d)]]:[]),['Layer',[['Bring to Front',()=>layer('front'),'Ctrl+Shift+]'],['Bring Forward',()=>layer('forward'),'Ctrl+]'],['Send Backward',()=>layer('backward'),'Ctrl+['],['Send to Back',()=>layer('back'),'Ctrl+Shift+[']]],[d.locked?'Unlock':'Lock',()=>lockItems(key)],['Find in library',()=>findInLib(d)],['Select similar symbols',()=>selSimilar(d,'sym')],['Select similar category',()=>selSimilar(d,'cat')],['Duplicate selection',()=>{if(!sel.has(key)){sel.clear();sel.add(key)}duplicate()}]],90)}
 function cableMenu(x,y,cs){const one=cs.length===1,c=cs[0],items=[
  [one?'Redistribute overlapping lines':'Redistribute selected lines',()=>redistributeCmd(cs)],
  ['Simplify route',()=>{cs.forEach(simplifyRoute);commit()}],
@@ -657,7 +663,7 @@ function zoneContents(z,sh=sheet()){const inz=(x,y)=>x>=z.x&&x<=z.x+z.w&&y>=z.y&
 // Symbol styles: how a device box is drawn. rx = corner radius, ps = port shape radius, the rest is built in symBody().
 const SYM={classic:{n:'Classic',rx:0,ps:0},solid:{n:'Solid colour header',rx:0,ps:0},outline:{n:'Minimal outline',rx:0,ps:0},card:{n:'Rounded card',rx:9,ps:3.5},rack:{n:'Rack faceplate',rx:1,ps:0},tech:{n:'Technical (double line)',rx:0,ps:3.5}};
 // LED tiles draw with near-square corners whatever the symbol style.
-function symBody(d,g,s,cc,ST){const b=symBody0(d,g,s,cc,ST);return d.tpl!=='ledtile'?b:b.replace(/rx="\d+(\.\d+)?"/g,'rx="1.5"').replace(/<path d="M0 [\d.]+V9a9 9 0 0 1 9-9h[\d.-]+a9 9 0 0 1 9 9v[\d.-]+z"/,`<path d="M0 ${HD-5}V0h${g.W}v${HD-5}z"`)}
+function symBody(d,g,s,cc,ST){const b=symBody0(d,g,s,cc,ST);if(d.lct)return b+lctGrid(d,g);return d.tpl!=='ledtile'?b:b.replace(/rx="\d+(\.\d+)?"/g,'rx="1.5"').replace(/<path d="M0 [\d.]+V9a9 9 0 0 1 9-9h[\d.-]+a9 9 0 0 1 9 9v[\d.-]+z"/,`<path d="M0 ${HD-5}V0h${g.W}v${HD-5}z"`)}
 function symBody0(d,g,s,cc,ST){if(g.ad)return`<rect width="${g.W}" height="${g.H}" rx="9" fill="var(--panel)" stroke="${s?'var(--sel)':cc}" stroke-width="${s?2:1}" stroke-dasharray="3 2"/><text x="${g.W/2}" y="12" text-anchor="middle" font-size="8" font-weight="700" fill="var(--ink)">${esc(d.name)}</text>`;
  const W=g.W,H=g.H,k=opts().sym||'classic',ink='var(--ink)',stk=s?'var(--sel)':ink,sw=s?2:1.2,hh=HD-5,
  name=(x,fill)=>`<text x="${W/2}" y="13.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="${fill||ink}">${esc(d.name)}</text><text x="${W/2}" y="24" text-anchor="middle" font-size="7.5" fill="${fill?'#ffffffcc':'var(--mute)'}">${esc(d.model)}</text>`;
@@ -1179,6 +1185,23 @@ function ledOrder(c,r,flow,corner){const out=[];
  return out.map(o=>({...o,x:fx?c-1-o.x:o.x,y:fy?r-1-o.y:o.y,brk:o.brk&&(flow==='rows'||flow==='cols')}))}
 // Split an ordered path into chains of at most n tiles; raster presets also break at each line end.
 function ledChains(ord,n){const ch=[];ord.forEach((o,i)=>{const cur=ch[ch.length-1];if(!cur||cur.length>=n||(o.brk&&i))ch.push([o]);else cur.push(o)});return ch}
+// NovaLCT-style LED wall: one symbol holding a cabinet grid (d.lct). Ports are DATA n (one per data loop) and PWR n
+// (one per power circuit) on the left; the grid draws each loop's path with arrows, numbered port-cabinet like LCT.
+const LCTX=70,LCOL=['#17984a','#1f5fd6','#e8790a','#c026a8','#0b8ea8','#d42f2f','#7a3bd1','#5a7d1a'];
+function lctLoops(k){const ord=ledOrder(k.c,k.r,k.flow,k.corner);return{dc:ledChains(ord,k.dn),pc:ledChains(ord,k.pn)}}
+function lctPorts(d){const {dc,pc}=lctLoops(d.lct),old={};(d.ports||[]).forEach(p=>old[p.id]=p);return[...dc.map((_,i)=>({id:'D'+(i+1),name:'DATA '+(i+1),type:'lan',side:'L',hidden:(old['D'+(i+1)]||{}).hidden})),...pc.map((_,i)=>({id:'P'+(i+1),name:'PWR '+(i+1),type:'power',side:'L',hidden:(old['P'+(i+1)]||{}).hidden}))]}
+function lctGrid(d,g){const k=d.lct,{dc,pc}=lctLoops(k),x0=LCTX,y0=HD+4,cw=(g.W-x0-8)/k.c,ch=(g.H-y0-8)/k.r,fs=Math.max(5.5,Math.min(9,Math.min(cw,ch)/4.2)),X=o=>x0+o.x*cw+cw/2,Y=o=>y0+o.y*ch+ch/2;let b='',no={};
+ dc.forEach((c,i)=>c.forEach((o,j)=>no[o.x+','+o.y]=[i,j]));
+ for(let y=0;y<k.r;y++)for(let x=0;x<k.c;x++){const n=no[x+','+y]||[0,0],col=LCOL[n[0]%8];b+=`<rect x="${x0+x*cw+1}" y="${y0+y*ch+1}" width="${cw-2}" height="${ch-2}" rx="1" fill="${col}1f" stroke="${col}" stroke-opacity=".55" stroke-width=".8"/><text x="${x0+x*cw+3}" y="${y0+y*ch+fs+2}" font-size="${fs}" fill="var(--mute)">${n[0]+1}-${n[1]+1}</text>`}
+ const arrow=(a,c,col)=>{const mx=(X(a)+X(c))/2,my=(Y(a)+Y(c))/2,an=Math.atan2(Y(c)-Y(a),X(c)-X(a))*180/Math.PI;return`<path d="M-3.5 -3L3 0L-3.5 3z" fill="${col}" transform="translate(${mx} ${my}) rotate(${an})"/>`};
+ if(k.sp)pc.forEach(c=>{if(c.length>1)b+=`<polyline points="${c.map(o=>X(o)+','+(Y(o)+ch*.22)).join(' ')}" fill="none" stroke="${TYPES.power.c}" stroke-width="1" stroke-dasharray="4 2" opacity=".8"/>`});
+ dc.forEach((c,i)=>{const col=LCOL[i%8];if(c.length>1)b+=`<polyline points="${c.map(o=>X(o)+','+Y(o)).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6"/>`+c.slice(1).map((o,j)=>arrow(c[j],o,col)).join('');
+  b+=`<circle cx="${X(c[0])}" cy="${Y(c[0])}" r="${Math.min(7,fs*.9)}" fill="${col}"/><text x="${X(c[0])}" y="${Y(c[0])+fs*.35}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#fff">${i+1}</text>`});
+ return `<g pointer-events="none">${b}</g>`}
+function lctEdit(d){const k=d.lct,pick=(id,l,o,v)=>`<label>${l}<select id="${id}">${o.map(([a,t])=>`<option value="${a}"${a===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+ const m=modal('LED wall loops',`<p style="margin:0 0 8px;color:var(--mute)">${k.c} × ${k.r} cabinets. Changing the loops renumbers the DATA and PWR ports; cables on ports that no longer exist are removed.</p><div class="fields">${pick('lc_flow','Flow preset',[['snake-h','Snake by rows'],['snake-v','Snake by columns'],['rows','Rows, each starts left'],['cols','Columns, each starts at the bottom']],k.flow)}${pick('lc_corner','Start corner',[['TL','Top left'],['TR','Top right'],['BL','Bottom left'],['BR','Bottom right']],k.corner)}<label>Cabinets per data port<input id="lc_dn" type="number" min="1" value="${k.dn}"></label><label>Cabinets per power circuit<input id="lc_pn" type="number" min="1" value="${k.pn}"></label><label>Columns<input id="lc_c" type="number" min="1" value="${k.c}"></label><label>Rows<input id="lc_r" type="number" min="1" value="${k.r}"></label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px"><input type="checkbox" id="lc_sp"${k.sp?' checked':''}> Show power loops on the grid</label></div>`,
+ [{t:'Cancel'},{t:'Apply',pri:1,f:()=>{const q=id=>m.querySelector('#'+id),n=id=>Math.max(1,+q(id).value||1);Object.assign(k,{flow:q('lc_flow').value,corner:q('lc_corner').value,dn:n('lc_dn'),pn:n('lc_pn'),c:n('lc_c'),r:n('lc_r'),sp:q('lc_sp').checked});
+  d.ports=lctPorts(d);d.model=`${k.c}×${k.r} cabinets · ${k.c*(k.pw||0)}×${k.r*(k.ph||0)} px`;const ids=new Set(d.ports.map(p=>p.id));S.sheets.forEach(sh=>sh.cables=sh.cables.filter(c=>!((c.a.d===d.id&&!ids.has(c.a.p))||(c.b.d===d.id&&!ids.has(c.b.p)))));delete d.rw;delete d.rh;commit()}}])}
 // Re-cable a placed LED array: tiles in d's group (or all LED tiles on the sheet), grid from d.led or the C#R# name.
 function ledReflow(d0){const sh=sheet(),tiles=sh.devices.filter(o=>o.tpl==='ledtile'&&(d0.grp?o.grp===d0.grp:true)),pos=o=>o.led||(m=>m&&{x:+m[1]-1,y:+m[2]-1})(o.name.match(/^C(\d+)R(\d+)$/));
  if(tiles.some(o=>!pos(o))){toast('Some tiles have been renamed, so their grid position is unknown');return}
@@ -1199,7 +1222,7 @@ function ledReflow(d0){const sh=sheet(),tiles=sh.devices.filter(o=>o.tpl==='ledt
   commit();toast(`Re-cabled: ${dc.length} data loop${dc.length>1?'s':''}, ${pc.length} power loop${pc.length>1?'s':''}`+(short?`. The processor is ${short} data output${short>1?'s':''} short; add ports to it and cable the rest.`:''))}}])}
 function ledWall(){const P={'500×500 mm, 2.6 mm pitch':[500,500,192,192,150],'500×1000 mm, 2.6 mm pitch':[500,1000,192,384,300],'500×500 mm, 3.9 mm pitch':[500,500,128,128,130],'500×500 mm, 1.9 mm pitch':[500,500,256,256,190],'Custom':null};
  const fld=(id,l,v)=>`<label>${l}<input id="${id}" type="number" min="1" value="${v}"></label>`,pick=(id,l,o)=>`<label>${l}<select id="${id}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`;
- const m=modal('LED wall',`<div class="fields">${pick('lw_mode','Place as',[['array','LED wall array (one symbol per tile, cabled)'],['block','One LED wall block']])}<label>Panel type<select id="lw_p">${Object.keys(P).map(k=>`<option>${k}</option>`).join('')}</select></label>${fld('lw_c','Columns',6)}${fld('lw_r','Rows',3)}${fld('lw_w','Panel width (mm)',500)}${fld('lw_h','Panel height (mm)',500)}${fld('lw_pw','Panel pixels wide',192)}${fld('lw_ph','Panel pixels high',192)}${fld('lw_pow','Max power per panel (W)',150)}${fld('lw_cap','Pixels per data port',655360)}</div>
+ const m=modal('LED wall',`<div class="fields">${pick('lw_mode','Place as',[['array','LED wall array (cabinet grid with data loops)'],['block','One LED wall block']])}<label>Panel type<select id="lw_p">${Object.keys(P).map(k=>`<option>${k}</option>`).join('')}</select></label>${fld('lw_c','Columns',6)}${fld('lw_r','Rows',3)}${fld('lw_w','Panel width (mm)',500)}${fld('lw_h','Panel height (mm)',500)}${fld('lw_pw','Panel pixels wide',192)}${fld('lw_ph','Panel pixels high',192)}${fld('lw_pow','Max power per panel (W)',150)}${fld('lw_cap','Pixels per data port',655360)}</div>
  <div id="lw_arr"><h4 style="margin:4px 0 6px">Data and power loop</h4><div class="fields">${pick('lw_flow','Flow preset',[['snake-h','Snake by rows'],['snake-v','Snake by columns'],['rows','Rows, each starts left'],['cols','Columns, each starts at the bottom']])}${pick('lw_corner','Start corner',[['TL','Top left'],['TR','Top right'],['BL','Bottom left'],['BR','Bottom right']])}${fld('lw_dn','Tiles per data port','')}${fld('lw_pn','Tiles per power circuit','')}<label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px"><input type="checkbox" id="lw_proc" checked> Add LED processor and cable it</label></div>
  <svg id="lw_prev" style="width:100%;max-height:260px;background:var(--paper);border:1px solid var(--line);border-radius:6px"></svg></div>
  <div class="scroll"><table id="lw_out"></table></div><p style="color:var(--mute);margin:8px 0 0">Power circuits assume 16 A at 230 V loaded to 80%. Panel figures are typical, so check your panel's datasheet. Tiles per port and per circuit fill in from these numbers; type your own to override.</p>`,
@@ -1214,17 +1237,13 @@ function ledWall(){const P={'500×500 mm, 2.6 mm pitch':[500,500,192,192,150],'5
   q('lw_prev').setAttribute('viewBox',`0 0 ${W} ${H}`);q('lw_prev').innerHTML=`<defs><marker id="lwa" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z" fill="var(--ink)"/></marker></defs>`+b}
  function show(){const r=calc(),a=auto(),arr=mode()==='array';q('lw_arr').style.display=arr?'':'none';q('lw_dn').placeholder=a.dn;q('lw_pn').placeholder=a.pn;
   q('lw_out').innerHTML=[['Panels',r.n],['Size',`${r.wm} × ${r.hm} m`],['Resolution',`${r.resW} × ${r.resH} px`],['Aspect',(r.resW/r.resH).toFixed(2)+':1'],['Max power',`${r.watts} W (${r.amps} A)`],['Power circuits (16 A)',r.circ],['Data ports',r.ports]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');if(arr)preview(r)}
- function placeArray(r,c0){const sh=sheet(),g0=geo({name:'T00.00',model:'',ports:parsePorts('L:DATA IN:lan;L:PWR IN:power;R:DATA OUT:lan;R:PWR OUT:power')}),dx=g0.W+56,dy=g0.H+40,gid=nid('g');
-  const tpl={id:'ledtile',cat:'display',name:'LED tile',model:`${v('lw_pw')}×${v('lw_ph')} px · ${v('lw_w')}×${v('lw_h')} mm`,w:v('lw_pow'),ports:parsePorts('L:DATA IN:lan;L:PWR IN:power;R:DATA OUT:lan;R:PWR OUT:power')};
-  // Put the array right of what is already on the sheet (room for the processor), else centred in view.
-  const ex=sh.devices.map(d=>({x:d.x+geo(d).W,y:d.y})),x0=sn(ex.length?Math.max(...ex.map(e=>e.x))+(q('lw_proc').checked?420:160):c0.x-r.c*dx/2),y0=sn(ex.length?Math.min(...ex.map(e=>e.y)):c0.y-r.r*dy/2),tile={};
-  for(let y=0;y<r.r;y++)for(let x=0;x<r.c;x++){const d=mkDev(tpl,sn(x0+x*dx),sn(y0+y*dy),`C${x+1}R${y+1}`);d.grp=gid;d.led={x,y};sh.devices.push(d);tile[x+','+y]=d}
-  const P=(d,n)=>d.ports.find(p=>p.name===n).id,cab=(a,an,b,bn,type)=>sh.cables.push({id:nid('c'),a:{d:a.id,p:P(a,an)},b:{d:b.id,p:P(b,bn)},type,no:nextNo(type),len:''});
-  r.dc.forEach(ch=>ch.forEach((o,i)=>{if(i)cab(tile[ch[i-1].x+','+ch[i-1].y],'DATA OUT',tile[o.x+','+o.y],'DATA IN','lan')}));
-  r.pc.forEach(ch=>ch.forEach((o,i)=>{if(i)cab(tile[ch[i-1].x+','+ch[i-1].y],'PWR OUT',tile[o.x+','+o.y],'PWR IN','power')}));
+ function placeArray(r,c0){const sh=sheet(),k=50*Math.sqrt(1/Math.max(1,r.c*r.r/40)),cw=Math.max(18,Math.round(k*v('lw_w')/500)),ch=Math.max(18,Math.round(k*v('lw_h')/500));
+  const tpl={id:'ledarray',cat:'display',name:'LED wall',model:`${r.c}×${r.r} cabinets · ${r.resW}×${r.resH} px`,w:r.watts,ports:[]};
+  const ex=sh.devices.map(d=>({x:d.x+geo(d).W,y:d.y})),x0=sn(ex.length?Math.max(...ex.map(e=>e.x))+(q('lw_proc').checked?420:160):c0.x-200),y0=sn(ex.length?Math.min(...ex.map(e=>e.y)):c0.y-100);
+  const d=mkDev(tpl,x0,y0,uniqName('LED WALL '+r.c+'×'+r.r));d.lct={c:r.c,r:r.r,flow:q('lw_flow').value,corner:q('lw_corner').value,dn:r.dn,pn:r.pn,cw,ch,pw:v('lw_pw'),ph:v('lw_ph'),sp:false};d.ports=lctPorts(d);sh.devices.push(d);
   if(q('lw_proc').checked){const pt={id:'ledproc',cat:'processing',name:'LED processor',model:`${r.dc.length} data ports`,w:60,ports:parsePorts(`L:HDMI IN x2:hdmi;L:DP IN:dp;L:LAN:lan;L:PWR:power;R:DATA OUT x${r.dc.length}:lan`)},pg=geo({name:'LED PROCESSOR',model:pt.model,ports:pt.ports}),pd=mkDev(pt,sn(x0-pg.W-160),sn(y0));sh.devices.push(pd);
-   r.dc.forEach((ch,k)=>{const t=tile[ch[0].x+','+ch[0].y];sh.cables.push({id:nid('c'),a:{d:pd.id,p:pd.ports.filter(p=>p.side==='R')[k].id},b:{d:t.id,p:P(t,'DATA IN')},type:'lan',no:nextNo('lan'),len:''})})}
-  sel.clear();Object.values(tile).forEach(d=>sel.add('d:'+d.id));commit();toast(`Placed ${r.n} tiles: ${r.dc.length} data loop${r.dc.length>1?'s':''}, ${r.pc.length} power loop${r.pc.length>1?'s':''}. The tiles are grouped, so they move together.`)}
+   pd.ports.filter(p=>p.side==='R').forEach((p,i)=>sh.cables.push({id:nid('c'),a:{d:pd.id,p:p.id},b:{d:d.id,p:'D'+(i+1)},type:'lan',no:nextNo('lan'),len:''}))}
+  sel.clear();sel.add('d:'+d.id);commit();toast(`Placed ${r.n} cabinets: ${r.dc.length} data loop${r.dc.length>1?'s':''}, ${r.pc.length} power circuit${r.pc.length>1?'s':''}. Right-click it > LED wall loops… to change the flow.`)}
  q('lw_p').onchange=e=>{const p=P[e.target.value];if(p)['lw_w','lw_h','lw_pw','lw_ph','lw_pow'].forEach((id,i)=>q(id).value=p[i]);show()};
  m.querySelectorAll('input').forEach(i=>i.oninput=()=>{if(['lw_w','lw_h','lw_pw','lw_ph','lw_pow'].includes(i.id))q('lw_p').value='Custom';show()});m.querySelectorAll('select').forEach(x=>{if(x.id!=='lw_p')x.onchange=show});show()}
 
