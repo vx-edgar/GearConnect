@@ -1682,7 +1682,9 @@ function spaceSel(op){const m=movables();if(m.length<2){toast('Select two or mor
 function alignSel(op,gap){const m=movables();if(m.length<2){toast('Select two or more unlocked symbols, shapes, notes or zones to align. Locked symbols stay put.');return}const L=Math.min(...m.map(a=>a.x)),R=Math.max(...m.map(a=>a.x+a.w)),T=Math.min(...m.map(a=>a.y)),B=Math.max(...m.map(a=>a.y+a.h)),D=new Map();
  if(op==='dh'||op==='dv'){if(m.length<3){toast('Distribute needs three or more things');return}const h=op==='dh',k=h?'x':'y',z=h?'w':'h',sorted=[...m].sort((a,b)=>a[k]-b[k]),gap=((h?R-L:B-T)-sorted.reduce((n,a)=>n+a[z],0))/(sorted.length-1);let pos=h?L:T;sorted.forEach(a=>{const d=Math.round(pos-a[k]);D.set(a,h?[d,0]:[0,d]);pos+=a[z]+gap})}
  else if(op==='sh'||op==='sv'){const h=op==='sh',k=h?'x':'y',z=h?'w':'h';let pos=null;[...m].sort((a,b)=>a[k]-b[k]).forEach(a=>{if(pos===null)pos=a[k];const d=Math.round(pos-a[k]);D.set(a,h?[d,0]:[0,d]);pos+=a[z]+gap})}
- else m.forEach(a=>{D.set(a,[op==='l'?L-a.x:op==='r'?R-a.x-a.w:op==='c'?Math.round((L+R)/2-a.x-a.w/2):0,op==='t'?T-a.y:op==='b'?B-a.y-a.h:op==='m'?Math.round((T+B)/2-a.y-a.h/2):0])});
+ else{// the first-selected object is the reference: the others line up to it
+  const sh=sheet(),ord=[...sel],kOf=a=>(a.zone?'z:':sh.devices.includes(a.o)?'d:':sh.notes.includes(a.o)?'n:':'i:')+a.o.id,ix=a=>{const i=ord.indexOf(kOf(a));return i<0?1e9:i},ref=m.reduce((r,a)=>ix(a)<ix(r)?a:r),L=ref.x,R=ref.x+ref.w,T=ref.y,B=ref.y+ref.h;
+  m.forEach(a=>{D.set(a,[op==='l'?L-a.x:op==='r'?R-a.x-a.w:op==='c'?Math.round((L+R)/2-a.x-a.w/2):0,op==='t'?T-a.y:op==='b'?B-a.y-a.h:op==='m'?Math.round((T+B)/2-a.y-a.h/2):0])});}
  // a locked zone carries the symbols and notes inside it, as when it is dragged
  const moved=new Set(m.map(a=>a.o)),inside=new Map(m.filter(a=>a.zone&&a.o.locked!==false).map(a=>[a,zoneContents(a.o)]));
  D.forEach(([dx,dy],a)=>{a.o.x+=dx;a.o.y+=dy;const c=inside.get(a);if(c)[...c.d,...c.n].forEach(o=>{if(!moved.has(o)&&!o.locked){o.x+=dx;o.y+=dy}})});commit()}
