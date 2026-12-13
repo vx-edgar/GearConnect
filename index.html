@@ -508,7 +508,7 @@ function migrateV1(o){const sh=blankSheet(1);sh.name='Sheet 1';
  const ids=new Set(sh.devices.map(d=>d.id));(o.conns||[]).forEach(c=>{if(c&&c.a&&c.b&&V1TYPE[c.s]&&ids.has(String(c.a.d))&&ids.has(String(c.b.d)))sh.cables.push({id:String(c.id),a:{d:String(c.a.d),p:String(c.a.p)},b:{d:String(c.b.d),p:String(c.b.p)},type:V1TYPE[c.s],no:String(c.no||''),len:String(c.len||'').replace(/\s*m$/i,''),note:String(c.notes||'')})});
  return{project:{name:String(o.name||'Untitled project'),drawn:'',rev:'A',client:'',date:new Date().toISOString().slice(0,10)},custom:(o.custom||[]).filter(c=>c&&c.name&&c.spec).map(c=>({id:nid('u'),cat:'custom',name:String(c.name),model:String(c.name),w:0,ports:v1Ports(c.spec)})),cur:0,sheets:[sh]}}
 const blankSheet=(n,kind)=>({id:nid('s'),name:(kind==='flow'?'Flowchart ':'Sheet ')+n,...(kind==='flow'?{kind:'flow'}:{}),devices:[],cables:[],zones:[],notes:[]});
-let S, view={k:1,tx:0,ty:0}, sel=new Set(), drag=null, pending=null, space=false, showEnds=false, showNums=true, snap=true;
+let S, view={k:1,tx:0,ty:0}, sel=new Set(), drag=null, pending=null, portSel=new Set(), space=false, showEnds=false, showNums=true, snap=true;
 let hist=[],fut=[],snapStr='',wiring=null,trace=null,UC=null;
 // Signals that can be cabled from either side of a device (no fixed in/out direction).
 const BIDIR=new Set(['lan','hdbt','fiber','usb','serial']);
@@ -755,7 +755,7 @@ function itemMarkup(o,forExport){const s=!forExport&&sel.has('i:'+o.id),mode=o.c
  if(s)b=`<g class="amber">${b}</g>`;
  const bx=Math.min(x,x+w),by=Math.min(y,y+h),bw=Math.abs(w),bh=Math.abs(h);
  b+=itemText(o,bx,by,bw,bh);
- if(o.ports&&o.ports.length&&o.type!=='line'){const hs=S.sheets.find(q=>(q.items||[]).includes(o))||sheet(),used=usedMap(hs),W0=!forExport&&wiring;o.ports.forEach(q=>{const pp=itemPortPos(o,q.id),on=used[o.id+'/'+q.id],col=tColor(q.type),pend=!forExport&&pending&&pending.d===o.id&&pending.p===q.id,dim=W0&&!pend&&!(W0.d===o.id&&W0.p===q.id)&&!!check(W0,{d:o.id,p:q.id},used);
+ if(o.ports&&o.ports.length&&o.type!=='line'){const hs=S.sheets.find(q=>(q.items||[]).includes(o))||sheet(),used=usedMap(hs),W0=!forExport&&wiring;o.ports.forEach(q=>{const pp=itemPortPos(o,q.id),on=used[o.id+'/'+q.id],col=tColor(q.type),pend=!forExport&&((pending&&pending.d===o.id&&pending.p===q.id)||portSel.has(o.id+'/'+q.id)),dim=W0&&!pend&&!(W0.d===o.id&&W0.p===q.id)&&!!check(W0,{d:o.id,p:q.id},used);
   const lab=q.side==='L'?`<text x="${pp.x-9}" y="${pp.y+3}" font-size="8.5" fill="var(--ink)" text-anchor="end">${esc(q.name)}</text>`:q.side==='R'?`<text x="${pp.x+9}" y="${pp.y+3}" font-size="8.5" fill="var(--ink)">${esc(q.name)}</text>`:`<text transform="translate(${pp.x+3} ${pp.y+10}) rotate(90)" font-size="8.5" fill="var(--ink)">${esc(q.name)}</text>`;
   b+=`<g opacity="${dim?.22:1}">${lab}<rect x="${pp.x-3.5}" y="${pp.y-3.5}" width="7" height="7" rx="${(SYM[opts().sym]||SYM.classic).ps}" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${o.id}/${q.id}" x="${pp.x-8}" y="${pp.y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(q.name)} · ${esc((TYPES[q.type]||{}).n)}</title></rect>`}`})}
  return`<g data-sel="i:${o.id}" style="cursor:move">${b}${!forExport&&o.locked?lockBadge('i:'+o.id,bx+bw-14,by-14):''}${s?`<rect x="${bx-2}" y="${by-2}" width="${bw+4}" height="${bh+4}" fill="none" stroke="var(--sel)" stroke-width="1.2" stroke-dasharray="4 3" pointer-events="none"/>${o.locked?'':`<rect data-ihandle="${o.id}" x="${x+w-5}" y="${y+h-5}" width="10" height="10" fill="var(--panel)" stroke="var(--sel)" stroke-width="1.5" style="cursor:nwse-resize"/>`}${o.type==='callout'?`<circle data-tail="${o.id}" cx="${o.x+(o.tx??o.w*.2)}" cy="${o.y+(o.ty??o.h+30)}" r="5.5" fill="var(--paper)" stroke="var(--sel)" stroke-width="2" style="cursor:move"><title>Drag to point the callout</title></circle>`:''}${o.type==='line'?'':['T','R','B','L'].map(sd=>{const a=sideAnchor(o,sd);return`<circle data-lk="${o.id}:${sd}" cx="${a.x+SIDEV[sd][0]*9}" cy="${a.y+SIDEV[sd][1]*9}" r="4.5" fill="var(--sel)" stroke="var(--paper)" stroke-width="1" style="cursor:crosshair"><title>Drag to another shape to draw an arrow</title></circle>`}).join('')}`:''}</g>`}
@@ -827,7 +827,7 @@ function sheetMarkup(sh,forExport){
    cab+=`<rect data-mid="${k.c.id}" data-x="${x}" data-y="${y}" x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--paper)" stroke="var(--sel)" stroke-width="1.5" style="cursor:crosshair"><title>Drag to add a bend</title></rect>`});
   (k.c.via||k.pts.slice(2,-2)).forEach((w,i)=>{cab+=`<circle data-wp="${k.c.id}:${i}" cx="${w.x}" cy="${w.y}" r="5" fill="var(--sel)" stroke="var(--paper)" stroke-width="1.5" style="cursor:move"><title>Drag to move, double-click to remove</title></circle>`})});
  sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
-  const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=pending&&pending.d===d.id&&pending.p===p.id,dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
+  const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=!forExport&&((pending&&pending.d===d.id&&pending.p===p.id)||portSel.has(d.id+'/'+p.id)),dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="${(SYM[opts().sym]||SYM.classic).ps}" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
   let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"${dimd?' opacity=".35"':''}>${symBody(d,g,s,cc,SYM[opts().sym]||SYM.classic)}${photoMarkup(d,g)}${s?`<rect class="neon" x="0" y="0" width="${g.W}" height="${g.H}" rx="${d.tpl==='ledtile'?1.5:(SYM[opts().sym]||SYM.classic).rx}" fill="none" pointer-events="none"/>`:''}${forExport||g.ad?'':`<g transform="translate(${g.W-17} 3)" data-dlock="${d.id}" style="cursor:pointer"><title>${d.locked?'Locked: click to unlock':'Click to lock this symbol in place'}</title><rect x="-3" y="-1" width="17" height="17" fill="transparent"/><g opacity="${d.locked?.95:.3}"><rect x="0" y="6" width="9" height="6.5" rx="1.2" fill="${d.locked?'var(--sel)':'var(--mute)'}"/><path d="${d.locked?'M1.7 6V4.6a2.8 2.8 0 0 1 5.6 0V6':'M7.3 6V4.6a2.8 2.8 0 0 0-5.4-1.1'}" fill="none" stroke="${d.locked?'var(--sel)':'var(--mute)'}" stroke-width="1.3"/></g></g>`}`;
   [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x0,dir])=>arr.forEach((p,i)=>{const ap=g.ad&&adPort(d,g,p.id),x=ap?ap.x-d.x:x0,y=ap?ap.y-d.y:HD+i*RH+RH/2+2;r+=mk(p,x,y,g.ad?'':`<text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text>`)}));
@@ -876,6 +876,15 @@ function connect(A,B){if(A.d===B.d&&A.p===B.p)return;const err=check(A,B);if(err
  let a=A,b=B;if(dirOf(pa)==='in'&&dirOf(pb)==='out'){a=B;b=A}
  const c={id:nid('c'),a,b,type:pa.type,no:nextNo(pa.type),len:''};sh.cables.push(c);sel.clear();sel.add('c:'+c.id);
  commit()}
+// Several selected ports (Ctrl/Shift+click) are cabled to the receiving symbol: each goes to the next free port of the same signal there.
+function autoConnect(target,first){const sh=sheet(),tg=devById(target,sh);if(!tg||!tg.ports)return;const used=usedMap(sh),pos=k=>{const[d]=k.split('/'),o=devById(d,sh);return o?[o.y,o.x]:[0,0]};
+ const src=[...portSel].sort((a,b)=>{const x=pos(a),y=pos(b);return x[0]-y[0]||x[1]-y[1]||(a<b?-1:1)}).map(k=>{const[d,p]=k.split('/');return{d,p}});let made=0,none=0,same=0;
+ src.forEach(A=>{if(A.d===target){same++;return}const da=devById(A.d,sh),pa=da&&da.ports.find(p=>p.id===A.p);if(!pa)return;
+  const cand=tg.ports.filter(q=>!q.hidden&&q.type===pa.type),ordered=first?[...cand.filter(q=>q.id===first),...cand.filter(q=>q.id!==first)]:cand,q=ordered.find(q=>!check(A,{d:target,p:q.id},used));
+  if(!q){none++;return}const B={d:target,p:q.id};let a=A,b=B;if(dirOf(pa)==='in'&&dirOf(q)==='out'){a=B;b=A}
+  const c={id:nid('c'),a,b,type:pa.type,no:nextNo(pa.type),len:''};sh.cables.push(c);used[A.d+'/'+A.p]=c;used[B.d+'/'+B.p]=c;made++});
+ portSel.clear();wiring=null;if(made){sel.clear();commit()}
+ toast(made?`Connected ${made} cable${made>1?'s':''} to ${tg.name||tg.model}`+(none?`. ${none} had no free ${none>1?'ports':'port'} of that signal there`:''):same&&!none?'Pick a different symbol to receive them':'No free port of that signal on that symbol')}
 // Mismatched but convertible signals get a converter placed on the line, with a cable on each side.
 // Converter templates draw as the small pill even when placed by hand (older plans have no d.adapter flag).
 const ADAPT_T=new Set(Object.values(ADAPT).map(a=>(findTpl(a[0])||{}).id).filter(Boolean));
@@ -913,6 +922,8 @@ svg.addEventListener('pointerdown',e=>{
  svg.setPointerCapture(e.pointerId);
  if(e.button===1||space||(handMode&&e.button===0)||(e.pointerType==='touch'&&!obj&&!portEl&&!pending)){drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};return}
  if(placing&&e.button===0){drag={k:'place',p,sx:e.clientX,sy:e.clientY,moved:false};return}
+ if(portEl&&e.button===0&&(e.ctrlKey||e.metaKey||e.shiftKey)){const [d,pp]=portEl.dataset.port.split('/'),k=d+'/'+pp;pending=null;if(portSel.has(k))portSel.delete(k);else portSel.add(k);wiring=null;render();toast(portSel.size?portSel.size+' port'+(portSel.size>1?'s':'')+' selected. Click the receiving symbol (or one of its ports) to cable them. Esc cancels.':'Port selection cleared');return}
+ if(portSel.size&&e.button===0){const dk=portEl?portEl.dataset.port.split('/'):(obj&&obj.dataset.sel&&obj.dataset.sel.startsWith('d:')?[obj.dataset.sel.slice(2),null]:null);if(dk){autoConnect(dk[0],dk[1]);render();return}portSel.clear();render()}
  if(portEl){const [d,pp]=portEl.dataset.port.split('/');if(pending){const f=pending;pending=null;wiring=null;connect(f,{d,p:pp});render();return}drag={k:'wire',from:{d,p:pp},sx:e.clientX,sy:e.clientY};wiring=drag.from;render();return}
  if(pending){pending=null;wiring=null;render()}
  {const dh=t.closest('[data-dhandle]');if(dh&&e.button===0){const d=sheet().devices.find(o=>o.id===dh.dataset.dhandle),g=geo(d);const now=Date.now();if(lastTap.key==='rz'+d.id&&now-lastTap.t<400){lastTap={};delete d.rw;delete d.rh;commit();return}lastTap={key:'rz'+d.id,t:now};svg.setPointerCapture(e.pointerId);drag={k:'dresize',d,p,w:g.W,h:g.H,moved:false};return}}
@@ -1588,7 +1599,7 @@ document.addEventListener('keydown',e=>{if(!homeEl.hidden){if(e.key==='Escape'&&
  if(document.querySelector('.modal')){if(e.key==='Escape')document.querySelector('.modal').remove();return}
  if(e.key==='Delete'||e.key==='Backspace'){if(sel.size){e.preventDefault();removeKeys([...sel])}return}
  if(e.key==='Escape'&&flo){cancelFloat();return}
- if(e.key==='Escape'){armTool(null);trace=null;pending=null;wiring=null;sel.clear();closeMenu();render();return}
+ if(e.key==='Escape'){armTool(null);trace=null;pending=null;portSel.clear();wiring=null;sel.clear();closeMenu();render();return}
  if(e.key==='f'||e.key==='F'||(e.shiftKey&&e.key==='Z')){fit();return}
  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='g'||e.key==='G')){toggleSnap();return}
  if(e.key==='t'||e.key==='T'){startTrace();return}if(e.key==='?'){shortcuts();return}
@@ -1608,7 +1619,7 @@ function makeThumb(){const s=exportSVG(S.sheets[S.cur]||S.sheets[0],S.cur,{legen
 function fillEntry(e,o){const keep=S;S=o;try{const r=checkRows();e.warn=r.filter(x=>x[0]==='Warning').length;e.err=r.filter(x=>x[0]==='Error').length;e.watts=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);e.sheets=S.sheets.length;e.devices=S.sheets.reduce((n,x)=>n+x.devices.length,0);e.cables=S.sheets.reduce((n,x)=>n+x.cables.length,0);const t=makeThumb();if(t)localStorage.setItem(TK(e.id),t);else localStorage.removeItem(TK(e.id))}finally{S=keep}}
 function refreshEntry(){const e=entry();if(!e)return;clearTimeout(refT);try{fillEntry(e,S);saveLib()}catch(x){}pushDirty(e)}
 function thumbSrc(id){try{const t=localStorage.getItem(TK(id));return t?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t):''}catch(e){return''}}
-function resetState(){hist=[];fut=[];sel.clear();trace=null;pending=null;wiring=null;UC=null;snapStr=JSON.stringify(S)}
+function resetState(){hist=[];fut=[];sel.clear();trace=null;pending=null;portSel.clear();wiring=null;UC=null;snapStr=JSON.stringify(S)}
 function enter(){resetState();renderLib();hideHome();render();requestAnimationFrame(fit)}
 // Register obj as a new plan in the library and open it.
 function adopt(obj){if(lib.cur)refreshEntry();const id=pid();S=obj;lib.list.unshift({id});lib.cur=id;save();refreshEntry();enter()}
