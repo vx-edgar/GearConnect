@@ -638,10 +638,10 @@ function simplifyRoute(c){if(!c.via)return;let Q=qOf(c),ch=true;
  setQ(c,Q)}
 // Redistribute: cables that run on top of each other along the same line are spread into evenly spaced parallel lanes (GAP px apart).
 // Port stubs can't move, so a segment touching one stays put and the others fan out beside it.
-function overlapSet(c,cs){const segs=k=>{const Q=qOf(k),o=[];for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;o.push({v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x)})}return o},mine=segs(c);
- return cs.filter(k=>k===c||segs(k).some(s=>mine.some(m=>m.v===s.v&&Math.abs(m.pos-s.pos)<LANE&&Math.min(m.hi,s.hi)-Math.max(m.lo,s.lo)>0)))}
+function overlapSet(c,cs){const segs=k=>{const Q=qOf(k),e=endsOf(k),P=[e[0],...Q,e[1]],o=[];for(let i=0;i+1<P.length;i++){const p=P[i],q=P[i+1],v=p.x===q.x;o.push({v,stub:i===0||i+2===P.length,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x)})}return o},mine=segs(c);
+ return cs.filter(k=>k===c||segs(k).some(s=>mine.some(m=>!(m.stub&&s.stub)&&m.v===s.v&&Math.abs(m.pos-s.pos)<LANE&&Math.min(m.hi,s.hi)-Math.max(m.lo,s.lo)>0)))}
 function redistribute(cs,GAP=12){const Qs=cs.map(qOf),segs=[];
- Qs.forEach((Q,ci)=>{for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;segs.push({ci,i,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:Q.length>2,key:v?(Q[i-1]?Q[i-1].x:p.x)+(Q[i+2]?Q[i+2].x:q.x):(Q[i-1]?Q[i-1].y:p.y)+(Q[i+2]?Q[i+2].y:q.y)})}});
+ Qs.forEach((Q,ci)=>{for(let i=0;i+1<Q.length;i++){const p=Q[i],q=Q[i+1],v=p.x===q.x;segs.push({ci,i,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:true,key:v?(Q[i-1]?Q[i-1].x:p.x)+(Q[i+2]?Q[i+2].x:q.x):(Q[i-1]?Q[i-1].y:p.y)+(Q[i+2]?Q[i+2].y:q.y)})}});
  // each cable's two port stubs are fixed obstacles: moved lines keep clear of them
  cs.forEach((c,ci)=>{const Q=Qs[ci],e=endsOf(c);[[e[0],Q[0]],[e[1],Q[Q.length-1]]].forEach(([p,q])=>{const v=p.x===q.x;segs.push({ci,i:-1,v,pos:v?p.x:p.y,lo:Math.min(v?p.y:p.x,v?q.y:q.x),hi:Math.max(v?p.y:p.x,v?q.y:q.x),mov:false,key:0})})});
  const par=segs.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
