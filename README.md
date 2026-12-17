@@ -20,3 +20,7 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 - IP / DMX addressing and patch sheets
 - Auto-insert adapters/converters for mismatched signals
 - Cloud save (e.g. Supabase) so projects open on any device
+
+## Windows app
+
+`windows-app/` holds the Electron wrapper. To publish a new Windows build, open the **Actions** tab, pick **Windows release**, and press **Run workflow**. Pushing a change under `windows-app/` to this branch also runs it. The installer (`-setup.exe`) and portable (`-portable.exe`) land on the `GearConnect` release.
