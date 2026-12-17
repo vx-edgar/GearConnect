@@ -18,8 +18,8 @@ jobs:
           - os: windows-latest
             args: --win --x64
             files: windows-app/dist/*.exe
-          # a Mac runner, so the .app can be ad-hoc signed and packed into a .dmg (one universal build for Intel and Apple Silicon)
-          - os: macos-latest
+          # an Intel Mac runner (the arm64 macos-latest pool kept timing out for capacity), so the .app can be ad-hoc signed and packed into a .dmg (one universal build for Intel and Apple Silicon)
+          - os: macos-15-intel
             args: --mac --universal
             files: windows-app/dist/*-mac.*
     runs-on: ${{ matrix.os }}
