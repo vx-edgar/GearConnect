@@ -1,4 +1,4 @@
-name: Windows release
+name: Desktop release
 
 on:
   workflow_dispatch:
@@ -11,8 +11,18 @@ permissions:
 
 jobs:
   build:
-    # a Windows runner, so electron-builder can stamp the app icon and version into the .exe files
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          # a Windows runner, so electron-builder can stamp the app icon and version into the .exe files
+          - os: windows-latest
+            args: --win --x64
+            files: windows-app/dist/*.exe
+          # a Mac runner, so the .app can be ad-hoc signed and packed into a .dmg (one universal build for Intel and Apple Silicon)
+          - os: macos-latest
+            args: --mac --universal
+            files: windows-app/dist/*-mac.*
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: windows-app
@@ -23,22 +33,46 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx electron-builder --win --x64 --publish never
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
       - name: Publish to the GearConnect release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(node -p "require('./package.json').version")
-          NOTES="Gear Connect $V for Windows (64-bit).
+          ls -l out
+          V=$(node -p "require('./windows-app/package.json').version")
+          NOTES="Gear Connect $V for Windows and Mac.
 
+          **Windows (64-bit)**
           - **GearConnect-$V-setup.exe**: installer. Adds Start menu and desktop shortcuts and an uninstaller.
           - **GearConnect-$V-portable.exe**: no install. Download and run it from any folder or USB stick.
 
-          The files are not code-signed yet, so Windows SmartScreen may warn the first time: choose More info > Run anyway."
+          The Windows files are not code-signed yet, so SmartScreen may warn the first time: choose More info > Run anyway.
+
+          **Mac (Apple Silicon and Intel, macOS 12 or later)**
+          - **GearConnect-$V-mac.dmg**: open it and drag Gear Connect into Applications.
+          - **GearConnect-$V-mac.zip**: the same app, zipped.
+
+          The Mac app is not notarized by Apple yet, so macOS blocks it the first time. Right-click Gear Connect in Applications and choose Open, then Open again. On macOS 15 (Sequoia) or later: try to open it once, then go to System Settings > Privacy & Security and click Open Anyway.
+          On a Mac, the shortcuts work with Cmd in place of Ctrl."
           if gh release view GearConnect >/dev/null 2>&1; then
             for a in $(gh release view GearConnect --json assets -q '.assets[].name'); do gh release delete-asset GearConnect "$a" -y; done
-            gh release edit GearConnect --title "Gear Connect $V for Windows" --notes "$NOTES" --prerelease=false --latest
+            gh release edit GearConnect --title "Gear Connect $V" --notes "$NOTES" --prerelease=false --latest
           else
-            gh release create GearConnect --target "$GITHUB_SHA" --title "Gear Connect $V for Windows" --notes "$NOTES"
+            gh release create GearConnect --target "$GITHUB_SHA" --title "Gear Connect $V" --notes "$NOTES"
           fi
-          gh release upload GearConnect dist/GearConnect-$V-setup.exe dist/GearConnect-$V-portable.exe --clobber
+          gh release upload GearConnect out/GearConnect-$V-setup.exe out/GearConnect-$V-portable.exe out/GearConnect-$V-mac.dmg out/GearConnect-$V-mac.zip --clobber
