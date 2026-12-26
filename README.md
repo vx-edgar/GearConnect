@@ -21,7 +21,6 @@ Open `index.html` in any browser. No install, no server, no internet needed.
 - Signal path trace (`T` on a selected cable): follows the signal through switchers, extenders, patch panels and tie lines, across sheets
 - Tie lines link sheets: give a tie the same name on two sheets
 - Multiple sheets, zones (locked zones carry the symbols inside them), notes and an editable title block
-- LED wall calculator (size, resolution, power circuits, data ports) that places a wall device
 - Import products from JSON or CSV, export your own symbols
 - Lists: equipment, cable schedule, power, tie lines and a system check; each exports to CSV
 - Export a sheet or all sheets as PDF, SVG or PNG, with the legend and title block optional
