@@ -6,15 +6,16 @@
 <title>Gear Connect</title>
 <link rel="icon" id="favicon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzJiMmYzNiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTI1NiAxMjAgVjM5MiIgc3Ryb2tlPSIjOGE5MTljIiBzdHJva2Utd2lkdGg9IjI4Ii8+PHBhdGggZD0iTTk2IDI1NiBIMTk2IEE2MCA2MCAwIDAgMSAzMTYgMjU2IEg0MTYiIHN0cm9rZT0iIzJiMmYzNiIgc3Ryb2tlLXdpZHRoPSI2NCIvPjxwYXRoIGQ9Ik05NiAyNTYgSDE5NiBBNjAgNjAgMCAwIDEgMzE2IDI1NiBINDE2IiBzdHJva2U9IiNmZjNiM2IiIHN0cm9rZS13aWR0aD0iMjgiLz48L2c+PC9zdmc+">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a drafting tool for AV system designers
    IDEA a printed signal-flow schematic on drafting paper, with a title block
    PICTURE the live schematic itself, filling everything right of the library
-   COLOUR white drafting paper, near-black ink, cable colours by signal type, one blue for selection
-   TYPE JetBrains Mono throughout, 800 for the wordmark and device names
-   LAYOUT laptop: toolbar, library left, canvas right, status bar; phone: library becomes a drawer */
-:root{color-scheme:light dark;--paper:light-dark(#f6f7f9,#232323);--grid:light-dark(#edf1f3,#2a2a2a);--grid2:light-dark(#dbe3e8,#343434);--ink:light-dark(#1c2430,#e6e6e6);--mute:light-dark(#5d6b73,#a8a8a8);--line:light-dark(#e1e5ea,#4a4a4a);--panel:light-dark(#ffffff,#2b2b2b);--panel2:light-dark(#f0f3f6,#333333);--head:light-dark(#eef1f3,#3a3a3a);--sel:light-dark(#3b6cff,#5b86ff);--warn:light-dark(#d4380d,#ff7a50);--zone:light-dark(#0a62ff,#a8a8a8);--note:light-dark(#fff6c9,#3a3515)}
+   COLOUR graphite (or white) panels, cable colours by signal type, blue for selection, red for the one main action
+   TYPE Schibsted Grotesk for the interface, JetBrains Mono in the drawing
+   LAYOUT laptop: library left, drawing with the cable schedule under it, inspector right; phone: drawing only, library in a drawer */
+:root{color-scheme:light dark;--paper:light-dark(#f7f7f8,#25282d);--grid:light-dark(#efeff1,#292d32);--grid2:light-dark(#e3e3e7,#32363d);--ink:light-dark(#22252a,#f1f2f4);--mute:light-dark(#5a5e67,#b1b7c1);--line:light-dark(#d5d6db,#484e58);--panel:light-dark(#ffffff,#30343b);--panel2:light-dark(#eeeef1,#3d424b);--head:light-dark(#e9e9ed,#434953);--sel:light-dark(#2160d8,#82b8ff);--zone:light-dark(#5a5e67,#b1b7c1);--note:light-dark(#fff6c9,#3a3515);--warn:light-dark(#d4380d,#ff7a50);--act:#d62b37;--onact:#fff;--r:7px;--tk:100%}
+:root[data-theme=dark]{--tk:62%}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -25,7 +26,6 @@ header{display:flex;align-items:center;gap:6px;padding:6px max(10px,env(safe-are
 .dlg:has(.xdlg){width:min(1120px,96vw)}.xdlg{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:20px}.xopt{max-height:66vh;overflow:auto;padding-right:6px}.xpane{display:flex;flex-direction:column;min-width:0}.xnav{display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:8px;min-height:30px;color:var(--mute);font-size:12px}.xfr{flex:1;display:flex;justify-content:center;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;min-height:340px;max-height:66vh}.xfr img{max-width:100%;max-height:62vh;background:#fff;box-shadow:0 1px 8px #0005;transition:opacity .15s}.xfr.busy img{opacity:.35}.xfr{display:block;position:relative;overflow:hidden;height:min(62vh,560px);cursor:grab;touch-action:none}.xfr.pan{cursor:grabbing}.xfr img{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none}.xz{display:flex;gap:6px;align-items:center;margin-left:14px}#xp_z{min-width:44px;text-align:center}@media(max-width:760px){.xdlg{grid-template-columns:minmax(0,1fr)}}
 .mark{flex:none;font-weight:800;letter-spacing:.06em;font-size:14px;margin-right:6px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .mark i{display:inline-block;width:22px;height:22px;background:center/contain no-repeat}
-.sep{width:1px;height:22px;background:var(--line);flex:none}
 .b{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:5px 9px;cursor:pointer;flex:none;min-height:30px}
 .b:hover{background:var(--panel2)}.b:active{transform:translateY(1px)}
 .b:disabled{opacity:.4;cursor:default}
@@ -60,7 +60,7 @@ aside h2{font-size:11px;margin:12px 12px 8px;font-weight:700;letter-spacing:.04e
 .neon{stroke:#18d4ff;stroke-width:2;filter:drop-shadow(0 0 3px #18d4ff) drop-shadow(0 0 9px #00a2ff) drop-shadow(0 0 16px rgba(0,140,255,.75))}
 .amber{filter:drop-shadow(0 0 2px #ffb300) drop-shadow(0 0 8px #ff9d00) drop-shadow(0 0 15px rgba(255,150,0,.7))}
 .stgrid{display:grid;gap:4px}.strow{display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}.strow input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);background:none}.strow select{padding:3px 4px}
-#cabbar{position:absolute;right:0;top:0;display:flex;padding:6px 10px 0;z-index:2;pointer-events:none}#stage.flow #cabbar{display:none}body.float #cabbar{right:12px;padding-right:0}
+#cabbar{position:absolute;right:0;top:0;display:flex;padding:6px 10px 0;z-index:2;pointer-events:none}#stage.flow #cabbar{display:none}
 .pulse{stroke:#fff6c8;stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 10;animation:pulsefwd .7s linear infinite;filter:drop-shadow(0 0 2px #ffb300) drop-shadow(0 0 6px #ff9d00) drop-shadow(0 0 12px rgba(255,150,0,.8))}.pulse.rev{animation-name:pulserev}@keyframes pulsefwd{to{stroke-dashoffset:-10.1}}@keyframes pulserev{to{stroke-dashoffset:10.1}}@media(prefers-reduced-motion:reduce){.pulse{animation:none;stroke-dasharray:.1 6}}
 .libtog{display:flex;gap:6px;padding:0 10px 8px}.libtog .b{flex:1;border-radius:10px}
 .libfoot{border-top:1px solid var(--line);padding:10px;display:grid;gap:6px}
@@ -104,13 +104,6 @@ aside{border-right:0;box-shadow:1px 0 0 var(--line)}
 .tab{border-radius:999px;border:0;margin:6px 2px 0;padding:5px 14px;background:var(--panel2)}.tab.on{background:var(--ink);color:var(--paper);box-shadow:none}
 #tblock{border-radius:10px;border-width:1px}#legend{border-radius:10px}
 .libfoot .b{border-radius:10px}
-/* View option: floating panels (Tools). The library and toolbar float as cards over a full-width canvas. */
-@media(min-width:760px){
-body.float #app{position:relative;grid-template-rows:1fr auto}
-body.float header{position:absolute;z-index:5;left:262px;right:14px;top:12px;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px 10px}
-body.float main{grid-row:1;grid-template-columns:1fr;position:relative}
-body.float aside{position:absolute;z-index:5;left:12px;top:12px;bottom:12px;width:238px;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}
-body.float #sheets{left:262px;top:64px}body.float footer{grid-row:2}body.float #tblock{border-radius:8px}body.float .b{border-radius:8px}body.float .mark{display:none}}
 footer{display:flex;gap:16px;align-items:center;padding:4px max(10px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden}
 footer .hint{flex:1;overflow:hidden;text-overflow:ellipsis}
 footer .r{margin-left:auto;display:flex;gap:16px;flex:none}
@@ -184,9 +177,62 @@ svg text{font-family:"JetBrains Mono",ui-monospace,monospace}
 #alignbar{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:4;display:flex;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:calc(100% - 20px);overflow-x:auto}#alignbar[hidden]{display:none}
 #alignbar button{width:30px;height:30px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink);padding:0;flex:none}#alignbar button:hover{background:var(--panel2)}#alignbar button:disabled{opacity:.3;cursor:default}#alignbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#alignbar hr{border:0;border-left:1px solid var(--line);height:22px;margin:0 3px}
 #stage.flow #tblock,#stage.flow #legend{display:none!important}
-body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
-@media(min-width:761px){body.float #sheets{padding-left:0}body.libmin.float header{left:12px}body.libmin.float #sheets{left:12px}body.libmin.float #tools{left:12px}}body.placing #stage{cursor:crosshair}
+body.placing #stage{cursor:crosshair}
 #tip{position:fixed;display:none;z-index:60;max-width:260px;padding:6px 10px;border-radius:8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-size:12px;box-shadow:0 4px 14px #0006;pointer-events:none}
+/* Workbench look: docked library, tool bar, cable schedule and inspector. */
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.b.pri,.b.on,.tab.on,#tools button.on{background:var(--act);border-color:var(--act);color:var(--onact)}
+.b.pri:hover,.b.on:hover{background:color-mix(in srgb,var(--act) 86%,var(--ink))}
+.libtog .b{padding:4px;min-height:26px;background:none;color:var(--mute)}.libtog .b:hover{background:var(--panel2);color:var(--ink)}
+#kbBtn{position:static;border:0;background:none;padding:2px 6px;font:inherit;min-height:0;color:inherit}#kbBtn:hover{color:var(--ink);text-decoration:underline}
+.menu{border-radius:var(--r);box-shadow:0 10px 30px #0004}.menu button{border-radius:calc(var(--r) - 2px)}
+.dlg{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 20px 60px #0006}.dlg>h3{font-size:16px;padding:14px 18px}.dlg .body{padding:16px 18px}.dlg .foot{padding:12px 18px}
+.fields label{font-size:12px}.fields input,.fields select,.ptab input,.ptab select,textarea{border-radius:calc(var(--r) - 2px)}
+#toast{border-radius:var(--r)}
+#zoomgrp{display:flex;align-items:center;gap:2px}#zoomgrp .b{min-height:22px;padding:1px 9px;font-size:12px}
+.sc small,.hinfo small,#home h4{letter-spacing:0;text-transform:none;font-size:13px}
+@media(max-width:760px){#insp,#dock{display:none}#sheets{overflow-x:auto;scrollbar-width:none}#sheets .tab{flex:none}#cabbar{top:38px}#tools{top:92px;max-height:calc(100% - 104px)}footer #counts{display:none}#zoomgrp{margin-left:auto}#kbBtn{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.clbar input,.clbar select{border:1px solid var(--line);background:var(--paper);border-radius:calc(var(--r) - 2px);padding:7px 10px;color:var(--ink)}
+body{font:13px/1.4 "Schibsted Grotesk",system-ui,sans-serif}
+header{height:50px;padding:0 14px;gap:4px;border-bottom:1px solid var(--line);box-shadow:none}
+.mark{order:-3;font-weight:700;letter-spacing:0;font-size:15px;margin-right:4px}#pname{order:-2;margin:0 14px 0 0;text-align:left;font-size:15px;font-weight:600;width:230px;border-radius:var(--r);padding:5px 10px;border-left:1px solid var(--line)}
+.b{border-radius:var(--r)}header .b{background:none;padding:6px 11px}header .b:hover{background:var(--panel2)}#undoBtn{margin-left:auto}
+header .b[data-menu=export]{order:5;background:var(--act);color:#fff;font-weight:600;padding:6px 16px;margin-left:6px}header .b[data-menu=export]:hover{background:#b9212c}
+#snapBtn.on,#cabbar .tab.on,.tabs .b.on{background:var(--panel2);color:var(--ink);border-color:transparent;font-weight:600}
+.tab,.libfoot .b,.item,#search{border-radius:var(--r)}
+#tblock{border-radius:0}
+@media(min-width:761px){
+body main,body.libmin main{grid-template:"lib stage insp" minmax(0,1fr) "lib dock insp" auto/228px minmax(0,1fr) 296px}body.libmin main{grid-template-columns:0 minmax(0,1fr) 296px}
+aside{grid-area:lib;border-right:1px solid var(--line);box-shadow:none}#stage{grid-area:stage}
+aside h2{font-size:15px;font-weight:600;letter-spacing:0;margin:12px 14px 10px}
+.libtree details{border:0}.libtree summary{padding:7px 14px;font-weight:600}.libtree details.brand>summary{font-weight:500}.cat-dot{width:9px;height:9px;border-radius:3px;vertical-align:0;margin-right:9px}
+.libfoot{grid-template-columns:1fr 1fr}.libfoot .pri,.libfoot div{grid-column:1/-1}.libfoot .b{padding:6px 4px;white-space:nowrap}.libfoot .pri{background:var(--panel2);color:var(--ink);border-color:transparent;font-weight:600}.libfoot div{display:none}
+#tools{left:0;top:0;bottom:0;max-height:none;width:44px;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;padding:5px 4px;gap:1px}#tools .tc{display:none}#tools.min>:not(.tc){display:grid}#tools button{width:32px;height:32px;border-radius:var(--r)}#tools hr{margin:3px 0}#tools button.on{background:var(--ink);color:var(--panel)}
+#sheets{left:44px;height:40px;padding:0 6px;gap:2px;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);pointer-events:auto}#sheets .tab{margin:0;background:none;padding:5px 12px}#sheets .tab.on{background:var(--panel2);color:var(--ink);font-weight:600}
+#cabbar{top:0!important;height:40px;align-items:center;padding:0 8px;gap:2px}#cabbar .tab{margin:0;background:none;padding:5px 11px}
+#svg{inset:40px 0 0 44px;width:calc(100% - 44px);height:calc(100% - 40px)}#alignbar{top:48px;border-radius:var(--r)}
+#insp{grid-area:insp;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;font-size:13px}
+#insp section{padding:14px 16px;border-bottom:1px solid var(--line)}#insp h3{margin:0;font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}#insp h4{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;justify-content:space-between}#insp h4 span{font-weight:400;color:var(--mute)}#insp p{margin:3px 0 0;color:var(--mute)}
+#insp .f{display:grid;grid-template-columns:86px minmax(0,1fr);gap:7px 8px;align-items:center}#insp .f label{color:var(--mute)}#insp .f input{width:100%;border:1px solid transparent;background:var(--panel2);border-radius:5px;padding:5px 8px;font-size:13px}#insp .f input:hover,#insp .f input:focus{border-color:var(--mute)}
+#insp .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#insp .acts .b{padding:5px 11px}
+#insp .port{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;border:0;background:none;text-align:left;padding:5px 6px;margin:0 -6px;width:calc(100% + 12px);border-radius:5px}#insp button.port{cursor:pointer}#insp button.port:hover{background:var(--panel2)}
+#insp .port i{width:9px;height:9px;border:1.5px solid var(--c);border-radius:50%}#insp .port.used i{background:var(--c)}#insp .port small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#insp .port b{font-weight:600}
+#insp .stat{display:grid;grid-template-columns:repeat(3,1fr)}#insp .stat b{display:block;font-size:24px;font-weight:700;line-height:1.1}#insp .stat span{color:var(--mute)}
+#insp #tblock,#insp #tblock.hide{position:static;width:auto;border:0;background:none;grid-template-columns:1fr;font-size:13px;display:grid;gap:7px}#insp #tblock>div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:center;border:0;padding:0;position:relative}#insp #tblock .min{display:none}#insp #tblock label{font-size:13px}#insp #tblock input{background:var(--panel2);border-radius:5px;padding:5px 8px;font-size:13px;font-weight:500}#insp #tblock input[readonly]{background:none}#insp #tblock .revbtn{position:absolute;right:5px}
+#stage.flow~#insp #inspTb,#stage.flow~#dock{display:none}#insp summary{cursor:pointer;font-size:14px;font-weight:600;display:flex;justify-content:space-between;list-style:none}#insp summary::-webkit-details-marker{display:none}#insp summary span{font-weight:400;color:var(--mute)}#insp details[open] summary{margin-bottom:8px}
+#dock{grid-area:dock;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;height:190px}#dock.min{height:auto}#dock.min .tbl{display:none}
+#dock .bar{display:flex;align-items:center;gap:5px;padding:7px 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;flex:none}#dock .bar strong{flex:none;font-size:14px;font-weight:600;margin-right:8px}#dock .bar button{border:0;background:none;border-radius:var(--r);padding:4px 9px;cursor:pointer;flex:none}#dock .bar button:hover{background:var(--panel2)}#dock .bar button[aria-pressed=true]{background:var(--panel2);font-weight:600}#dock .bar i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}#dock .bar .end{margin-left:auto}
+#dock .tbl{overflow:auto;flex:1}#dock th{position:sticky;top:0;background:var(--panel);font-size:12px;border-bottom:1px solid var(--line);padding:3px 12px}#dock td{padding:4px 12px;border-color:var(--grid2);white-space:nowrap}#dock tbody tr{cursor:pointer}#dock tbody tr:hover td{background:var(--panel2)}#dock tr.on td{background:color-mix(in srgb,var(--sel) 24%,var(--panel))!important}#dock td:first-child{font-weight:700;font-variant-numeric:tabular-nums}#dock td i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:8px;vertical-align:3px}
+}
+@media(min-width:761px) and (max-width:1050px){#pname{display:none}header .b{padding:6px 8px}#undoBtn{margin-left:0}header .b[data-menu=export]{margin-left:auto}body main{grid-template-columns:190px minmax(0,1fr) 240px}body.libmin main{grid-template-columns:0 minmax(0,1fr) 240px}}
+footer{height:32px;padding:0 12px;font-size:12px}
+#legend{border-color:var(--line)}#legend.hide .min{font:inherit;padding:5px 12px;border-radius:var(--r);font-size:13px}
+/* home */
+.hbar{border-bottom:1px solid var(--line);background:var(--panel);padding:9px 20px}.hwrap{width:min(1320px,100%);padding:24px 28px 40px}
+.hgrid{grid-template-columns:260px minmax(0,1fr);gap:28px}.hstats{order:-1;gap:0;align-content:start;grid-template-rows:none}.sc{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 0}.sc:first-child{padding-top:4px}.sc b{font-size:28px;font-weight:700}.sc .row span,.sc p{font-size:13px}.sc .chips i{font-size:13px}.sc .chips i.o{color:light-dark(#137a4a,#6fd8a4);border-color:currentColor}
+.hero{border-radius:10px}.hthumb{aspect-ratio:16/8.4}.hinfo h2{font-size:24px;font-weight:700}.hinfo p{font-size:14px}.hinfo .b{font-size:14px;padding:9px 24px;font-weight:600}#home h4{font-size:16px;font-weight:600;color:var(--ink)}.pc{border-radius:10px}
+@media(max-width:760px){.hgrid{grid-template-columns:1fr}.hstats{order:0}#pname{width:120px;order:0;margin-left:auto}.hbar{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -198,15 +244,9 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
   <button class="b" data-menu="file">File ▾</button>
   <button class="b" data-menu="export">Export ▾</button>
   <button class="b" id="listsBtn">Lists</button>
-  <span class="sep"></span>
   <button class="b" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
   <button class="b" id="redoBtn" title="Redo (Ctrl+Shift+Z)">↷</button>
   <button class="b" id="delBtn" title="Delete selection">Delete</button>
-  <span class="sep"></span>
-  <button class="b" id="zOut">−</button><span id="zoomv">100%</span><button class="b" id="zIn">+</button>
-  <button class="b" id="fitBtn" title="Fit to sheet (F)">Fit</button>
-  <button class="b" id="snapBtn" title="Snap to grid (G)" aria-pressed="true">Snap</button>
-  <span class="sep"></span>
   <button class="b" id="arrBtn" title="Auto-arrange symbols">Arrange</button>
   <button class="b" data-menu="tools">Tools ▾</button>
   <button class="b" id="defBtn" title="Default IP range and looks for new projects">Defaults</button>
@@ -221,8 +261,8 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
     <div id="lib" class="libtree"></div>
     <div class="libfoot">
       <button class="b pri" id="newSymBtn">+ New symbol</button>
-      <button class="b" id="importBtn">Import products…</button>
-      <button class="b" id="libSetBtn">Library settings…</button>
+      <button class="b" id="importBtn" title="Import products">Import</button>
+      <button class="b" id="libSetBtn" title="Library settings">Settings</button>
       <div style="color:var(--mute);font-size:11px">Drag onto the sheet, or click to drop in the middle.</div>
     </div>
   </aside>
@@ -232,9 +272,9 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
     <nav id="tools" aria-label="Draw tools"></nav>
     <div id="alignbar" hidden role="toolbar" aria-label="Align and group"></div>
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div id="legend" class="hide"></div><button id="kbBtn" type="button" title="Keyboard shortcuts (?)">shortcuts</button>
+    <div id="legend" class="hide"></div>
     <div id="tblock">
-      <span class="min" id="tbMin" title="Collapse or expand the title block"><span class="tx">title block</span><span class="cr">▾</span></span>
+      <span class="min" id="tbMin" title="Collapse or expand the title block"><span class="tx">Title block</span><span class="cr">▾</span></span>
       <div class="full"><label>Project</label><input id="tb_project"></div>
       <div><label>Drawing</label><input id="tb_drawing" title="Sheet name: edit to rename this sheet"></div>
       <div><label>Sheet</label><input id="tb_sheetno" readonly></div>
@@ -245,11 +285,17 @@ body.float #tools{left:262px;top:108px}body.float #alignbar{top:104px}
       <div class="full"><label>Location</label><input id="tb_location"></div>
     </div>
   </div>
+  <section id="dock" aria-label="Cable schedule"><div class="bar"></div><div class="tbl"></div></section>
+  <div id="insp" role="complementary" aria-label="Inspector"><div id="inspSel"></div><section id="inspTb"><h4>Title block</h4></section></div>
 </main>
 <footer>
   <span id="coords">x 0 y 0</span><span id="counts"></span>
   <span class="hint">Click a port, then another port to cable · drag paper to box-select · Space+drag or middle mouse to pan · wheel to zoom · double-click to edit · ? for shortcuts</span>
-  <span class="r"><span id="saved">Autosave on</span></span>
+  <span class="r"><button id="kbBtn" type="button" title="Keyboard shortcuts (?)">Shortcuts</button><span id="saved">Autosave on</span><span id="zoomgrp">
+  <button class="b" id="zOut">−</button><span id="zoomv">100%</span><button class="b" id="zIn">+</button>
+  <button class="b" id="fitBtn" title="Fit to sheet (F)">Fit</button>
+  <button class="b" id="snapBtn" title="Snap to grid (G)" aria-pressed="true">Snap</button>
+  </span></span>
 </footer>
 </div>
 <div id="toast" style="opacity:0"></div>
@@ -264,7 +310,8 @@ const TYPES={
  aes:{n:'AES/EBU',c:'#5a7d1a',d:'2 2',p:'AE'}, dmx:{n:'DMX',c:'#c026a8',d:'8 3 2 3',p:'D'}, usb:{n:'USB',c:'#6b7a86',d:'',p:'U'},
  serial:{n:'RS-232/485',c:'#9a6a10',d:'1 3',p:'C'}, speaker:{n:'Speaker (NL4)',c:'#7a9a1f',d:'',p:'SP'}, power:{n:'Mains power',c:'#d42f2f',d:'10 4',p:'P'}
 };
-const tColor=t=>t==='hdmi'&&!TYPES.hdmi.o?'var(--ink)':(TYPES[t]||TYPES.hdmi).c;
+// On screen, dark mode lightens cable colours (--tk). raw: plain hex, for exports that other programs open.
+const tColor=(t,raw)=>{if(t==='hdmi'&&!TYPES.hdmi.o)return'var(--ink)';const c=(TYPES[t]||TYPES.hdmi).c;return raw?c:`color-mix(in srgb,${c} var(--tk),white)`};
 const CATS={sources:['Sources','#39ff14'],processing:['Processing','#7a3bd1'],extenders:['Extenders','#e8790a'],display:['Displays','#1f5fd6'],cameras:['Cameras','#2c7a7b'],network:['Network','#17984a'],audio:['Audio','#0b8ea8'],control:['Control','#9a6a10'],lighting:['Lighting','#c026a8'],power:['Power','#d42f2f'],ties:['Tie lines','#6b7a86'],custom:['Custom','#5d6b73']};
 
 // spec: "L|R:NAME[xN]:type" separated by ;   watts as w
@@ -518,17 +565,17 @@ const SHORT={hdmi:'HDMI',sdi:'SDI',dp:'DP',fiber:'FIBER',lan:'LAN',hdbt:'HDBT',a
 // Known converters, keyed "from>to": [library template name, adapter label].
 const ADAPT={'dp>hdmi':['DP to HDMI converter','DP-HDMI'],'hdmi>dp':['HDMI to DP converter','HDMI-DP'],'sdi>hdmi':['SDI to HDMI converter','SDI-HDMI'],'hdmi>sdi':['HDMI to SDI converter','HDMI-SDI']};
 function adapterFor(pa,pb){if(pa.type===pb.type||dirOf(pa)===dirOf(pb))return null;const src=dirOf(pa)==='out'?pa:pb,dst=src===pa?pb:pa;return ADAPT[src.type+'>'+dst.type]||null}
-let DEF={ip:{pre:'192.168.1',start:10,mask:'255.255.255.0'},view:{jump:'arc',round:false,overlap:true,sym:'card',touchpad:false,nums:true,ends:false,snap:true,theme:'',float:false}};
+let DEF={ip:{pre:'192.168.1',start:10,mask:'255.255.255.0'},view:{jump:'arc',round:false,overlap:true,sym:'card',touchpad:false,nums:true,ends:false,snap:true,theme:''}};
 try{const j=JSON.parse(localStorage.getItem('gearconnect.defaults')||'null');if(j){DEF.ip={...DEF.ip,...j.ip};DEF.view={...DEF.view,...j.view}}}catch(e){}
 function saveDef(){try{localStorage.setItem('gearconnect.defaults',JSON.stringify(DEF))}catch(e){}}
 function usedIps(){const u=new Set();S.sheets.forEach(sh=>sh.devices.forEach(d=>{if(d.ip)u.add(d.ip)}));return u}
 function nextIp(){const u=usedIps();let n=+DEF.ip.start||1;while(u.has(DEF.ip.pre+'.'+n)&&n<254)n++;return DEF.ip.pre+'.'+n}
 function fullIp(v){return /^\d{1,3}$/.test(v)?DEF.ip.pre+'.'+v:v}
-function applyView(v){showNums=v.nums;showEnds=v.ends;snap=v.snap;snapUI();if(v.theme){document.documentElement.dataset.theme=v.theme;try{localStorage.setItem('gearconnect.theme',v.theme)}catch(e){}themeBtn()}document.body.classList.toggle('float',!!v.float);try{localStorage.setItem('gearconnect.float',v.float?'1':'0')}catch(e){}}
-function curView(){const o=opts();return{jump:o.jump||'arc',round:!!o.round,overlap:o.overlap!==false,sym:o.sym,touchpad:!!o.touchpad,nums:showNums,ends:showEnds,snap,theme:document.documentElement.dataset.theme,float:document.body.classList.contains('float')}}
+function applyView(v){showNums=v.nums;showEnds=v.ends;snap=v.snap;snapUI();if(v.theme){document.documentElement.dataset.theme=v.theme;try{localStorage.setItem('gearconnect.theme',v.theme)}catch(e){}themeBtn()}}
+function curView(){const o=opts();return{jump:o.jump||'arc',round:!!o.round,overlap:o.overlap!==false,sym:o.sym,touchpad:!!o.touchpad,nums:showNums,ends:showEnds,snap,theme:document.documentElement.dataset.theme}}
 function defaultsDlg(){const v=DEF.view,ip=DEF.ip,sel=(id,a,cur)=>`<select id="${id}">${a.map(([k,l])=>`<option value="${k}"${k===cur?' selected':''}>${l}</option>`).join('')}</select>`,ck=(id,l,on)=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="${id}"${on?' checked':''}>${l}</label>`;
- const m=modal('Defaults',`<h4 style="margin:0 0 6px">IP addresses</h4><p style="margin:0 0 8px;color:var(--mute)">In Edit device, type only the last number (e.g. 25) and it becomes prefix.25. The mask is used when an IP has none.</p><div class="fields"><label>Prefix<input id="df_pre" value="${esc(ip.pre)}"></label><label>Start at (last value)<input id="df_st" type="number" min="1" max="254" value="${ip.start}"></label><label>Subnet mask<input id="df_mask" value="${esc(ip.mask)}"></label></div><h4 style="margin:14px 0 6px">Looks for new projects</h4><div class="fields"><label>Symbol style${sel('df_sym',Object.keys(SYM).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),v.sym)}</label><label>Line jumps${sel('df_jump',[['arc','Arc'],['gap','Gap'],['off','Off']],v.jump)}</label><label>Theme${sel('df_theme',[['','Keep current'],['dark','Dark'],['light','Light']],v.theme)}</label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">${ck('df_round','Rounded corners',v.round)}${ck('df_ov','Overlap labels',v.overlap)}${ck('df_nums','Cable ID',v.nums)}${ck('df_ends','End labels',v.ends)}${ck('df_snap','Snap to grid',v.snap)}${ck('df_float','Floating panels',v.float)}${ck('df_tp','Two-finger scroll pans',v.touchpad)}</div>`,[{t:'Use current view',left:1,f:m1=>{DEF.view=curView();saveDef();toast('Current view saved as the default');return false}},{t:'Cancel'},{t:'Save',pri:1,f:m1=>{const g=i=>m1.querySelector('#'+i),pre=g('df_pre').value.trim(),mk=g('df_mask').value.trim();if(!ipOk(pre+'.1')){toast('Prefix should look like 192.168.1');return false}if(!maskOk(mk)){toast('Use a mask like 255.255.255.0 or /24');return false}
-  DEF.ip={pre,start:Math.min(254,Math.max(1,+g('df_st').value||10)),mask:mk};DEF.view={sym:g('df_sym').value,jump:g('df_jump').value,theme:g('df_theme').value,round:g('df_round').checked,overlap:g('df_ov').checked,nums:g('df_nums').checked,ends:g('df_ends').checked,snap:g('df_snap').checked,float:g('df_float').checked,touchpad:g('df_tp').checked};saveDef();toast('Defaults saved; new projects start with these looks')}}]);}
+ const m=modal('Defaults',`<h4 style="margin:0 0 6px">IP addresses</h4><p style="margin:0 0 8px;color:var(--mute)">In Edit device, type only the last number (e.g. 25) and it becomes prefix.25. The mask is used when an IP has none.</p><div class="fields"><label>Prefix<input id="df_pre" value="${esc(ip.pre)}"></label><label>Start at (last value)<input id="df_st" type="number" min="1" max="254" value="${ip.start}"></label><label>Subnet mask<input id="df_mask" value="${esc(ip.mask)}"></label></div><h4 style="margin:14px 0 6px">Looks for new projects</h4><div class="fields"><label>Symbol style${sel('df_sym',Object.keys(SYM).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),v.sym)}</label><label>Line jumps${sel('df_jump',[['arc','Arc'],['gap','Gap'],['off','Off']],v.jump)}</label><label>Theme${sel('df_theme',[['','Keep current'],['dark','Dark'],['light','Light']],v.theme)}</label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">${ck('df_round','Rounded corners',v.round)}${ck('df_ov','Overlap labels',v.overlap)}${ck('df_nums','Cable ID',v.nums)}${ck('df_ends','End labels',v.ends)}${ck('df_snap','Snap to grid',v.snap)}${ck('df_tp','Two-finger scroll pans',v.touchpad)}</div>`,[{t:'Use current view',left:1,f:m1=>{DEF.view=curView();saveDef();toast('Current view saved as the default');return false}},{t:'Cancel'},{t:'Save',pri:1,f:m1=>{const g=i=>m1.querySelector('#'+i),pre=g('df_pre').value.trim(),mk=g('df_mask').value.trim();if(!ipOk(pre+'.1')){toast('Prefix should look like 192.168.1');return false}if(!maskOk(mk)){toast('Use a mask like 255.255.255.0 or /24');return false}
+  DEF.ip={pre,start:Math.min(254,Math.max(1,+g('df_st').value||10)),mask:mk};DEF.view={sym:g('df_sym').value,jump:g('df_jump').value,theme:g('df_theme').value,round:g('df_round').checked,overlap:g('df_ov').checked,nums:g('df_nums').checked,ends:g('df_ends').checked,snap:g('df_snap').checked,touchpad:g('df_tp').checked};saveDef();toast('Defaults saved; new projects start with these looks')}}]);}
 function opts(){if(!S.opts)S.opts={jump:'arc',overlap:true,legend:true,title:true};if(!S.opts.sym)S.opts.sym='card';return S.opts}
 function usedKey(did,pid){if(!UC){UC=new Set();S.sheets.forEach(sh=>sh.cables.forEach(c=>{UC.add(c.a.d+'/'+c.a.p);UC.add(c.b.d+'/'+c.b.p)}))}return UC.has(did+'/'+pid)}
 const sheet=()=>S.sheets[S.cur];
@@ -810,8 +857,8 @@ function sheetMarkup(sh,forExport){
    hop(cur,to);d+=' L'+to.x+' '+to.y;if(exit){d+=' Q'+v.x+' '+v.y+' '+exit.x+' '+exit.y;cur=exit}else cur=to}
   return d};
  cabs.forEach(k=>{const {c,a,b,pts}=k,d=pathD(k),t=TYPES[c.type]||TYPES.hdmi,s=!forExport&&sel.has('c:'+c.id),bad=mismatch(c,sh),on=tr&&tr.cabs.has(c.id);
-  cab+=`<g data-sel="c:${c.id}"${tr&&!on?' opacity=".18"':''}>${forExport?'':`<path d="${d}" stroke="transparent" stroke-width="10" fill="none" class="hit"/>`}${on?`<path d="${d}" stroke="#ff9f1a" stroke-opacity=".55" stroke-width="6" fill="none"/>`:''}${s?`<path d="${d}" stroke="var(--sel)" stroke-opacity=".25" stroke-width="6" fill="none"/>`:''}<path d="${d}" stroke="${tColor(c.type)}" stroke-width="${(s||on?1.6:1)*(t.w||1)}" stroke-dasharray="${t.d}" fill="none" stroke-linejoin="round"/>${on?`<path class="pulse${pulseFwd(c,sh)?'':' rev'}" d="${d}" fill="none" pointer-events="none"/>`:''}`;
-  if((numOn(c)&&c.no)||c.txt){const m=lblPos(c,pts),txt=[numOn(c)?c.no:'',c.txt].filter(Boolean).join('  '),tw=txt.length*6+8;cab+=`<g data-clbl="${c.id}" style="cursor:grab"><title>Drag to move the label along the cable. Double-click to edit.</title><rect x="${m.x-tw/2}" y="${m.y-6.5}" width="${tw}" height="13" fill="var(--paper)" stroke="${bad?'var(--warn)':tColor(c.type)}" stroke-width="${bad?1.5:.8}" rx="2"/><text x="${m.x}" y="${m.y+3.2}" font-size="9" text-anchor="middle" font-weight="700" fill="${bad?'var(--warn)':'var(--ink)'}">${esc(txt)}</text></g>`}
+  cab+=`<g data-sel="c:${c.id}"${tr&&!on?' opacity=".18"':''}>${forExport?'':`<path d="${d}" stroke="transparent" stroke-width="10" fill="none" class="hit"/>`}${on?`<path d="${d}" stroke="#ff9f1a" stroke-opacity=".55" stroke-width="6" fill="none"/>`:''}${s?`<path d="${d}" stroke="var(--sel)" stroke-opacity=".25" stroke-width="6" fill="none"/>`:''}<path d="${d}" stroke="${tColor(c.type,forExport)}" stroke-width="${(s||on?1.6:1)*(t.w||1)}" stroke-dasharray="${t.d}" fill="none" stroke-linejoin="round"/>${on?`<path class="pulse${pulseFwd(c,sh)?'':' rev'}" d="${d}" fill="none" pointer-events="none"/>`:''}`;
+  if((numOn(c)&&c.no)||c.txt){const m=lblPos(c,pts),txt=[numOn(c)?c.no:'',c.txt].filter(Boolean).join('  '),tw=txt.length*6+8;cab+=`<g data-clbl="${c.id}" style="cursor:grab"><title>Drag to move the label along the cable. Double-click to edit.</title><rect x="${m.x-tw/2}" y="${m.y-6.5}" width="${tw}" height="13" fill="var(--paper)" stroke="${bad?'var(--warn)':tColor(c.type,forExport)}" stroke-width="${bad?1.5:.8}" rx="2"/><text x="${m.x}" y="${m.y+3.2}" font-size="9" text-anchor="middle" font-weight="700" fill="${bad?'var(--warn)':'var(--ink)'}">${esc(txt)}</text></g>`}
   if(endOn(c)){[[a,'b'],[b,'a']].forEach(([p,o])=>{cab+=`<text x="${p.x+(p.dir?p.dir*8:4)}" y="${p.dir?p.y-3.5:(p.vy<0?p.y-5:p.y+11)}" font-size="7" fill="var(--mute)" text-anchor="${p.dir===-1?'end':'start'}">${esc(portLabel(c,o,sh))}</text>`})}
   cab+='</g>'});
  if(opts().overlap){const grp={};SH.forEach(v=>(grp['h'+v.y]=grp['h'+v.y]||[]).push({...v,o:'h',f:v.y}));SV.forEach(v=>(grp['v'+v.x]=grp['v'+v.x]||[]).push({...v,o:'v',f:v.x}));
@@ -825,7 +872,7 @@ function sheetMarkup(sh,forExport){
    cab+=`<rect data-mid="${k.c.id}" data-x="${x}" data-y="${y}" x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--paper)" stroke="var(--sel)" stroke-width="1.5" style="cursor:crosshair"><title>Drag to add a bend</title></rect>`});
   (k.c.via||k.pts.slice(2,-2)).forEach((w,i)=>{cab+=`<circle data-wp="${k.c.id}:${i}" cx="${w.x}" cy="${w.y}" r="5" fill="var(--sel)" stroke="var(--paper)" stroke-width="1.5" style="cursor:move"><title>Drag to move, double-click to remove</title></circle>`})});
  sh.devices.forEach(d=>{const g=geo(d),s=!forExport&&sel.has('d:'+d.id),cc=(CATS[d.cat]||CATS.custom)[1],dimd=tr&&!tr.devs.has(si+'|'+d.id);
-  const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type),pend=!forExport&&((pending&&pending.d===d.id&&pending.p===p.id)||portSel.has(d.id+'/'+p.id)),dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
+  const mk=(p,x,y,lab)=>{const on=used[d.id+'/'+p.id],col=tColor(p.type,forExport),pend=!forExport&&((pending&&pending.d===d.id&&pending.p===p.id)||portSel.has(d.id+'/'+p.id)),dim=W0&&!pend&&!(W0.d===d.id&&W0.p===p.id)&&!!check(W0,{d:d.id,p:p.id},used);
    return `<g opacity="${dim?.22:1}">${lab}<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="${(SYM[opts().sym]||SYM.classic).ps}" fill="${on?col:'var(--panel)'}" stroke="${pend?'var(--sel)':col}" stroke-width="${pend?2.5:1.1}"/></g>${forExport?'':`<rect data-port="${d.id}/${p.id}" x="${x-8}" y="${y-7}" width="16" height="14" fill="transparent" style="cursor:crosshair"><title>${esc(p.name)} · ${esc((TYPES[p.type]||{}).n)}</title></rect>`}`};
   let r=`<g data-sel="d:${d.id}" transform="translate(${d.x} ${d.y})" style="cursor:move"${dimd?' opacity=".35"':''}>${symBody(d,g,s,cc,SYM[opts().sym]||SYM.classic)}${photoMarkup(d,g)}${s?`<rect class="neon" x="0" y="0" width="${g.W}" height="${g.H}" rx="${d.tpl==='ledtile'?1.5:(SYM[opts().sym]||SYM.classic).rx}" fill="none" pointer-events="none"/>`:''}${forExport||g.ad?'':`<g transform="translate(${g.W-17} 3)" data-dlock="${d.id}" style="cursor:pointer"><title>${d.locked?'Locked: click to unlock':'Click to lock this symbol in place'}</title><rect x="-3" y="-1" width="17" height="17" fill="transparent"/><g opacity="${d.locked?.95:.3}"><rect x="0" y="6" width="9" height="6.5" rx="1.2" fill="${d.locked?'var(--sel)':'var(--mute)'}"/><path d="${d.locked?'M1.7 6V4.6a2.8 2.8 0 0 1 5.6 0V6':'M7.3 6V4.6a2.8 2.8 0 0 0-5.4-1.1'}" fill="none" stroke="${d.locked?'var(--sel)':'var(--mute)'}" stroke-width="1.3"/></g></g>`}`;
   [[g.L,0,1],[g.R,g.W,-1]].forEach(([arr,x0,dir])=>arr.forEach((p,i)=>{const ap=g.ad&&adPort(d,g,p.id),x=ap?ap.x-d.x:x0,y=ap?ap.y-d.y:HD+i*RH+RH/2+2;r+=mk(p,x,y,g.ad?'':`<text x="${x+dir*9}" y="${y+3}" font-size="8.5" fill="var(--ink)" text-anchor="${dir===1?'start':'end'}">${esc(p.name)}</text>`)}));
@@ -844,7 +891,7 @@ function render(){applyStyle();
  document.getElementById('zoomv').textContent=Math.round(view.k*100)+'%';
  document.getElementById('counts').textContent=`${sh.devices.length} devices · ${sh.cables.length} cables on this sheet · ${S.sheets.reduce((n,s)=>n+s.cables.length,0)} total`;
  document.getElementById('undoBtn').disabled=!hist.length;document.getElementById('redoBtn').disabled=!fut.length;document.getElementById('delBtn').disabled=!sel.size;
- renderTabs();renderTB();document.getElementById('stage').classList.toggle('flow',sheet().kind==='flow');updateAlignBar();updateCabBar();layoutFloat();
+ renderTabs();renderTB();document.getElementById('stage').classList.toggle('flow',sheet().kind==='flow');updateAlignBar();updateCabBar();placeLegend();drawPanels();
 }
 const TABIC={av:'<svg class="ti" viewBox="0 0 16 16" aria-label="Schematic sheet"><rect x="1" y="3" width="5" height="4" rx="1"/><rect x="10" y="9" width="5" height="4" rx="1"/><path d="M6 5h2.5v6H10"/></svg>',flow:'<svg class="ti" viewBox="0 0 16 16" aria-label="Flowchart sheet"><path d="M8 1.5l5.5 5.5L8 12.5 2.5 7z"/></svg>'};
 function renderTabs(){const el=document.getElementById('sheets');el.innerHTML=S.sheets.map((s,i)=>`<span class="tab${i===S.cur?' on':''}" data-tab="${i}" title="Double-click to rename, right-click for more">${TABIC[s.kind==='flow'?'flow':'av']}${esc(s.name)}</span>`).join('')+`<span class="tab" data-tab="add" title="Add sheet">+</span>`}
@@ -913,7 +960,7 @@ function insertAdapter(A,B,pa,pb){const sh=sheet(),ad=adapterFor(pa,pb),tpl=find
 function toWorld(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-view.tx)/view.k,y:(e.clientY-r.top-view.ty)/view.k}}
 function zoomAt(f,cx,cy){const k=Math.min(4,Math.max(.1,view.k*f));view.tx=cx-(cx-view.tx)*k/view.k;view.ty=cy-(cy-view.ty)*k/view.k;view.k=k;render()}
 function bbox(sh){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;sh.devices.forEach(d=>{const g=geo(d);x0=Math.min(x0,d.x-110);y0=Math.min(y0,d.y-(d.photo&&d.photo.pos==='top'?80:0));x1=Math.max(x1,d.x+g.W+110);y1=Math.max(y1,d.y+g.H)});sh.zones.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+o.h)});sh.notes.forEach(o=>{x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+o.w);y1=Math.max(y1,o.y+80)});(sh.items||[]).forEach(o=>{x0=Math.min(x0,o.x,o.x+o.w);y0=Math.min(y0,o.y,o.y+o.h);x1=Math.max(x1,o.x,o.x+o.w);y1=Math.max(y1,o.y,o.y+o.h);if(o.type==='callout'){x0=Math.min(x0,o.x+(o.tx??0));y0=Math.min(y0,o.y+(o.ty??0));x1=Math.max(x1,o.x+(o.tx??0));y1=Math.max(y1,o.y+(o.ty??o.h+30))}});return x0>x1?null:{x0,y0,x1,y1}}
-function fit(){const b=bbox(sheet()),r0=svg.getBoundingClientRect(),pl=document.body.classList.contains('float')&&innerWidth>=760&&!document.body.classList.contains('libmin')?262:0,r={width:r0.width-pl,height:r0.height};if(!b){view={k:1,tx:40,ty:50};render();return}const k=Math.min(1.4,Math.max(.15,Math.min((r.width-60)/(b.x1-b.x0),(r.height-150)/(b.y1-b.y0))));view={k,tx:pl+(r.width-(b.x1-b.x0)*k)/2-b.x0*k,ty:44-b.y0*k+Math.max(0,(r.height-130-(b.y1-b.y0)*k)/2)};render()}
+function fit(){const b=bbox(sheet()),r0=svg.getBoundingClientRect(),r={width:r0.width,height:r0.height};if(!b){view={k:1,tx:40,ty:50};render();return}const k=Math.min(1.4,Math.max(.15,Math.min((r.width-60)/(b.x1-b.x0),(r.height-150)/(b.y1-b.y0))));view={k,tx:(r.width-(b.x1-b.x0)*k)/2-b.x0*k,ty:44-b.y0*k+Math.max(0,(r.height-130-(b.y1-b.y0)*k)/2)};render()}
 const sn=v=>snap?Math.round(v/8)*8:Math.round(v);
 
 // ---------- pointer ----------
@@ -1110,8 +1157,8 @@ function applyStyle(){if(!DEFC.sources){Object.entries(CATS).forEach(([k,c])=>DE
  Object.keys(CATS).forEach(k=>{CATS[k][1]=cs[k]||DEFC[k]});
  Object.keys(TYPES).forEach(k=>{const t=TYPES[k],o=ts[k]||{};t.c=o.c||DEFT[k].c;t.o=!!o.c;t.d=o.d!==undefined?o.d:DEFT[k].d;t.w=o.w||1})}
 const catColor=name=>(Object.values(CATS).find(c=>c[0]===name)||CATS.custom)[1];
-function placeLegend(){const l=document.getElementById('legend'),t=document.getElementById('tools'),r=document.getElementById('stage').getBoundingClientRect(),q=t.getBoundingClientRect(),Z=l.classList.contains('hide')?1:1.35,free=r.bottom-12-l.getBoundingClientRect().height>q.bottom+8;l.style.bottom=12/Z+'px';l.style.left=Math.round((free?q.left:q.right+12)-r.left)/Z+'px';const kb=document.getElementById('kbBtn');if(kb){kb.style.left=Math.round((free?q.left:q.right+12)-r.left)+'px';kb.style.bottom=Math.round(12+l.getBoundingClientRect().height+8)+'px'}}
-function renderLegend(){document.getElementById('legend').innerHTML='<div class="lgh">LEGEND<span class="cr" data-lgmin title="Collapse the legend">▾</span></div><span class="min" data-lgmin><span>legend</span><span class="cr">▾</span></span>'+Object.entries(TYPES).map(([k,t])=>`<div class="lgr"><svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="${2*(t.w||1)}" stroke-dasharray="${t.d}"/></svg><span>${t.n}</span><span class="lgc">${t.p}###</span></div>`).join('')+'<button class="b" id="lgEdit">Colors &amp; lines…</button>';document.getElementById('lgEdit').onclick=styleDlg;placeLegend()}
+function placeLegend(){const l=document.getElementById('legend'),t=document.getElementById('tools'),r=document.getElementById('stage').getBoundingClientRect(),q=t.getBoundingClientRect(),Z=l.classList.contains('hide')?1:1.35,free=r.bottom-12-l.getBoundingClientRect().height>q.bottom+8;l.style.bottom=12/Z+'px';l.style.left=Math.round((free?q.left:q.right+12)-r.left)/Z+'px';}
+function renderLegend(){document.getElementById('legend').innerHTML='<div class="lgh">LEGEND<span class="cr" data-lgmin title="Collapse the legend">▾</span></div><span class="min" data-lgmin><span>Legend</span><span class="cr">▾</span></span>'+Object.entries(TYPES).map(([k,t])=>`<div class="lgr"><svg viewBox="0 0 42 8"><line x1="0" x2="42" y1="4" y2="4" stroke="${tColor(k)}" stroke-width="${2*(t.w||1)}" stroke-dasharray="${t.d}"/></svg><span>${t.n}</span><span class="lgc">${t.p}###</span></div>`).join('')+'<button class="b" id="lgEdit">Colors &amp; lines…</button>';document.getElementById('lgEdit').onclick=styleDlg;placeLegend()}
 const LINES=[['','Solid'],['6 3','Dashed'],['12 4','Long dash'],['1.5 3','Dotted'],['8 3 2 3','Dash-dot'],['2 2','Fine dots']];
 function styleDlg(){const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#8c96a3',cssc=k=>k==='hdmi'&&!TYPES.hdmi.o?getComputedStyle(document.documentElement).getPropertyValue('--ink').trim():TYPES[k].c;
  const dashOpts=cur=>LINES.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')+(LINES.some(l=>l[0]===cur)?'':`<option value="${cur}" selected>Default</option>`);
@@ -1435,7 +1482,7 @@ const MENUS={file:[['All plans…',showHome],['Link Drive folder…',()=>{showHo
    [()=>(opts().jump==='arc'?'✓ ':'  ')+'Line jumps: arcs',()=>{opts().jump='arc';commit()}],[()=>(opts().jump==='gap'?'✓ ':'  ')+'Line jumps: gaps',()=>{opts().jump='gap';commit()}],[()=>(opts().jump==='none'?'✓ ':'  ')+'Line jumps: off',()=>{opts().jump='none';commit()}],'-',
    [()=>(opts().round!==false?'✓ ':'  ')+'Rounded corners',()=>{opts().round=opts().round===false;commit()}],[()=>(opts().overlap?'✓ ':'  ')+'Overlap labels',()=>{opts().overlap=!opts().overlap;commit()}],[()=>(showNums?'✓ ':'  ')+'Cable ID',()=>{showNums=!showNums;render()}],[()=>(showEnds?'✓ ':'  ')+'End labels',()=>{showEnds=!showEnds;render()}]]],
   ['Symbols',[...Object.entries(SYM).map(([k,v])=>[()=>((opts().sym||'classic')===k?'✓ ':'  ')+v.n,()=>{opts().sym=k;commit()}]),'-',['Hide unused connectors',()=>setUnused(true)],['Show all connectors',()=>setUnused(false)],['Duplicate selection',duplicate,'Ctrl+D']]],
-  ['View',[[()=>(document.documentElement.dataset.theme==='dark'?'✓ ':'  ')+'Dark mode',toggleTheme],[()=>(document.body.classList.contains('float')?'✓ ':'  ')+'Floating panels',()=>{const on=document.body.classList.toggle('float');try{localStorage.setItem('gearconnect.float',on?'1':'0')}catch(e){}requestAnimationFrame(()=>{fit();render()})}],[()=>(snap?'✓ ':'  ')+'Snap to grid',toggleSnap],[()=>(opts().touchpad?'✓ ':'  ')+'Two-finger scroll pans (touchpad)',()=>{opts().touchpad=!opts().touchpad;commit();toast(opts().touchpad?'Touchpad mode: two-finger scroll pans, pinch zooms, a mouse wheel still zooms':'Scroll wheel always zooms at the cursor')}]]],
+  ['View',[[()=>(document.documentElement.dataset.theme==='dark'?'✓ ':'  ')+'Dark mode',toggleTheme],[()=>(snap?'✓ ':'  ')+'Snap to grid',toggleSnap],[()=>(opts().touchpad?'✓ ':'  ')+'Two-finger scroll pans (touchpad)',()=>{opts().touchpad=!opts().touchpad;commit();toast(opts().touchpad?'Touchpad mode: two-finger scroll pans, pinch zooms, a mouse wheel still zooms':'Scroll wheel always zooms at the cursor')}]]],
   '-',['System check',()=>lists('check')],['Colors & lines…',styleDlg],['Library settings…',libSettings],['Import products…',importDlg],['Keyboard shortcuts',shortcuts,'?']]};
 // Menu items: '-' is a divider, [label,fn,shortcut] runs fn, [label,[items]] opens a submenu. A label may be a function (for ✓ states).
 function buildMenu(el,items){items.forEach(it=>{if(it==='-'){el.appendChild(document.createElement('hr'));return}const lab=esc(typeof it[0]==='function'?it[0]():it[0]),x=document.createElement('button');
@@ -1539,7 +1586,8 @@ function makeThumb(){const s=exportSVG(S.sheets[S.cur]||S.sheets[0],S.cur,{legen
 // Recompute the current plan's warnings, power and thumbnail (slow part, so it runs after a pause).
 function fillEntry(e,o){const keep=S;S=o;try{const r=checkRows();e.warn=r.filter(x=>x[0]==='Warning').length;e.err=r.filter(x=>x[0]==='Error').length;e.watts=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);e.sheets=S.sheets.length;e.devices=S.sheets.reduce((n,x)=>n+x.devices.length,0);e.cables=S.sheets.reduce((n,x)=>n+x.cables.length,0);const t=makeThumb();if(t)localStorage.setItem(TK(e.id),t);else localStorage.removeItem(TK(e.id))}finally{S=keep}}
 function refreshEntry(){const e=entry();if(!e)return;clearTimeout(refT);try{fillEntry(e,S);saveLib()}catch(x){}pushDirty(e)}
-function thumbSrc(id){try{const t=localStorage.getItem(TK(id));return t?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t):''}catch(e){return''}}
+// Previews are stored with fixed dark colours; show them in the current theme's colours instead.
+function thumbSrc(id){try{let t=localStorage.getItem(TK(id));if(t){const cs=getComputedStyle(document.documentElement),v=['paper','grid','grid2','ink','mute','panel','head','sel','warn','zone','note','line'].map(k=>`--${k}:${cs.getPropertyValue('--'+k).trim()}`).join(';');t=t.replace(/:root\{[^}]*\}/,`:root{color-scheme:${document.documentElement.dataset.theme};${v}}`).replace('fill="#232323"','fill="var(--paper)"')}return t?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t):''}catch(e){return''}}
 function resetState(){hist=[];fut=[];sel.clear();trace=null;pending=null;portSel.clear();wiring=null;UC=null;snapStr=JSON.stringify(S)}
 function enter(){resetState();renderLib();hideHome();render();requestAnimationFrame(fit)}
 // Register obj as a new plan in the library and open it.
@@ -1551,7 +1599,7 @@ function showHome(){closeMenu();refreshEntry();renderHome();homeEl.hidden=false}
 function hideHome(){homeEl.hidden=true}
 function renderHome(){
  const e=entry(),rows=checkRows().filter(r=>r[0]!=='OK'),err=rows.filter(r=>r[0]==='Error').length,warn=rows.length-err,w=S.sheets.reduce((n,x)=>n+x.devices.reduce((m,d)=>m+(+d.w||0),0),0);
- const card=(x,big)=>{const t=thumbSrc(x.id);return `<div class="${big?'hero':'pc'}" data-open="${x.id}"><div class="hthumb">${t?`<img alt="" src="${t}">`:'<span>No preview yet</span>'}</div>${big?`<div class="hinfo"><div><small>CONTINUE WHERE YOU LEFT OFF</small><h2>${esc(S.project.name||'Untitled project')}</h2><p>Sheet ${S.cur+1} of ${S.sheets.length} · edited ${ago(x.edited)}</p></div><button class="b pri">Open</button></div>`:`<button class="b more" data-more="${x.id}" aria-label="More">⋯</button><div class="pi"><b>${esc(x.name||'Untitled project')}</b><small>edited ${ago(x.edited)}</small></div>`}</div>`};
+ const card=(x,big)=>{const t=thumbSrc(x.id);return `<div class="${big?'hero':'pc'}" data-open="${x.id}"><div class="hthumb">${t?`<img alt="" src="${t}">`:'<span>No preview yet</span>'}</div>${big?`<div class="hinfo"><div><small>Last opened</small><h2>${esc(S.project.name||'Untitled project')}</h2><p>Sheet ${S.cur+1} of ${S.sheets.length} · edited ${ago(x.edited)}</p></div><button class="b pri">Open</button></div>`:`<button class="b more" data-more="${x.id}" aria-label="More">⋯</button><div class="pi"><b>${esc(x.name||'Untitled project')}</b><small>edited ${ago(x.edited)}</small></div>`}</div>`};
  const stat=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
  document.getElementById('homeBody').innerHTML=`<div class="hgrid">${card(e,true)}<div class="hstats">
   <div class="sc"><small>This project</small><div class="row">${stat(S.sheets.reduce((n,x)=>n+x.devices.length,0),'devices')}${stat(S.sheets.reduce((n,x)=>n+x.cables.length,0),'cables')}${stat(S.sheets.length,'sheets')}</div></div>
@@ -1639,11 +1687,6 @@ const ALIGN=[['l','Align left',AI('<path d="M4 4v16"/><rect x="7" y="6" width="1
  ['sh','Space horizontally: set an equal gap between edges',AI('<rect x="3" y="8" width="4" height="8"/><rect x="10" y="8" width="4" height="8"/><rect x="17" y="8" width="4" height="8"/><path d="M7.5 5h2M14.5 5h2" stroke-width="1.6"/>')],['sv','Space vertically: set an equal gap between edges',AI('<rect x="8" y="3" width="8" height="4"/><rect x="8" y="10" width="8" height="4"/><rect x="8" y="17" width="8" height="4"/><path d="M5 7.5v2M5 14.5v2" stroke-width="1.6"/>')],'-',
  ['g','Group (Ctrl+G)',AI('<rect x="4" y="4" width="10" height="10" stroke-dasharray="3 2"/><rect x="10" y="10" width="10" height="10"/>')],['u','Ungroup (Ctrl+Shift+G)',AI('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>')]];
 (function(){const b=document.getElementById('alignbar');b.innerHTML=ALIGN.map(a=>a==='-'?'<hr>':`<button data-al="${a[0]}" title="${a[1]}" aria-label="${a[1]}">${a[2]}</button>`).join('');b.onclick=e=>{const x=e.target.closest('[data-al]');if(!x)return;const k=x.dataset.al;k==='g'?groupSel(true):k==='u'?groupSel(false):k[0]==='s'?spaceSel(k):alignSel(k)}})();
-// Floating view: stack header, sheet tabs, tool bar and align bar with one equal gap (12px) whatever the header height is.
-function layoutFloat(){requestAnimationFrame(placeLegend);const t=document.getElementById('tools'),sh=document.getElementById('sheets'),ab=document.getElementById('alignbar'),fl=document.body.classList.contains('float')&&innerWidth>=761;
- const cb=document.getElementById('cabbar');if(!fl){sh.style.top=t.style.top=ab.style.top=cb.style.top='';return}
- const st=document.getElementById('stage').getBoundingClientRect().top,hb=document.querySelector('header').getBoundingClientRect().bottom-st,G=12;sh.style.top=(hb+G)+'px';const tabs=sh.querySelector('.tab');if(tabs)sh.style.top=(hb+G-(tabs.getBoundingClientRect().top-st-(hb+G)))+'px';cb.style.top=sh.style.top;const tb=(tabs?tabs.getBoundingClientRect().bottom-st:hb+G+28);t.style.top=ab.style.top=(tb+G)+'px'}
-addEventListener('resize',layoutFloat);if(window.ResizeObserver)new ResizeObserver(layoutFloat).observe(document.querySelector('header'));
 function updateAlignBar(){const b=document.getElementById('alignbar'),n=movables().length,g=groupables();b.hidden=g.length<2&&!g.some(o=>o.grp);b.querySelectorAll('[data-al]').forEach(x=>{const k=x.dataset.al;x.disabled=(k==='dh'||k==='dv')?n<3:k==='g'?g.length<2:k==='u'?!g.some(o=>o.grp):n<2})}
 // ---------- draw tool bar (collapsible) ----------
 let placing=null,handMode=false;
@@ -1666,8 +1709,44 @@ buildTools();
  tl.addEventListener('mouseover',e=>{const b=e.target.closest('button');const t=b&&(b.dataset.tip||b.title);if(!t){tip.style.display='none';return}tip.textContent=t;tip.style.display='block';const r=b.getBoundingClientRect();tip.style.left=Math.min(r.right+8,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.max(4,r.top+r.height/2-tip.offsetHeight/2)+'px'});
  tl.addEventListener('mouseleave',()=>tip.style.display='none');tl.addEventListener('click',()=>tip.style.display='none')}
 
+// ---------- inspector (right) and cable schedule (under the drawing) ----------
+// drawPanels() runs at the end of render(). Panning also renders, so it redraws only when the plan, selection or theme changed.
+const inspEl=document.getElementById('insp'),dockEl=document.getElementById('dock');let dockType='',dockSel='',panelPlan='',panelSig='';
+function pickKey(k){sel.clear();sel.add(k);render()}
+// The title block lives in the inspector; phones have no inspector, so there it sits on the drawing.
+function placeTb(){document.getElementById(innerWidth>760?'inspTb':'stage').append(document.getElementById('tblock'))}
+placeTb();addEventListener('resize',placeTb);
+function drawPanels(){if(innerWidth<=760)return;const sig=[lib.cur,S.cur,[...sel].join(),document.documentElement.dataset.theme].join('|');if(snapStr===panelPlan&&sig===panelSig)return;panelPlan=snapStr;panelSig=sig;drawInsp();drawDock()}
+addEventListener('resize',drawPanels);
+function drawInsp(){const sh=sheet(),keys=[...sel],one=keys.length===1?keys[0]:'',box=document.getElementById('inspSel');
+ const field=(id,l,v,t='text')=>`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v??'')}">`,acts=a=>`<div class="acts">${a.map(([k,l])=>`<button class="b" data-a="${k}">${l}</button>`).join('')}</div>`;
+ const d=one[0]==='d'&&sh.devices.find(x=>'d:'+x.id===one),c=one[0]==='c'&&sh.cables.find(x=>'c:'+x.id===one);
+ if(d){const u=usedMap(sh),on=d.ports.filter(p=>u[d.id+'/'+p.id]),free=d.ports.filter(p=>!u[d.id+'/'+p.id]);
+  const far=(k,p)=>portLabel(k,k.a.d===d.id&&k.a.p===p.id?'b':'a',sh);
+  box.innerHTML=`<section><h3>${esc(d.name)}</h3><p>${esc(d.model)}</p>${acts([['edit','Edit device'],['dup','Duplicate'],['del','Delete']])}</section><section><div class="f">${field('in_name','Name',d.name)}${field('in_ip','IP address',d.ip)}${field('in_mask','Mask',d.mask)}${field('in_w','Power (W)',d.w,'number')}</div></section><section><h4>Connected<span>${on.length} of ${d.ports.length}</span></h4>${on.map(p=>{const k=u[d.id+'/'+p.id];return`<button class="port used" data-pick="c:${k.id}" style="--c:${tColor(p.type)}"><i></i><span>${esc(p.name)}<small>${esc(far(k,p))}</small></span><b>${esc(k.no)}</b></button>`}).join('')||'<p>Nothing connected yet. Click a port on the drawing, then another port.</p>'}</section>${free.length?`<section><details><summary>Free ports<span>${free.length}</span></summary>${free.map(p=>`<div class="port" style="--c:${tColor(p.type)}"><i></i><span>${esc(p.name)}</span></div>`).join('')}</details></section>`:''}`;
+  const edit=(id,f)=>{const el=document.getElementById(id);el.onchange=()=>{const x=sheet().devices.find(q=>q.id===d.id);if(!x)return;const bad=f(x,el.value.trim());if(bad){toast(bad);el.value=el.defaultValue;return}commit()}};
+  edit('in_name',(x,v)=>{if(!v)return'A device needs a name';x.name=v});
+  edit('in_ip',(x,v)=>{v=fullIp(v);if(v&&!ipOk(v))return'Use an address like 192.168.1.20';x.ip=v;if(v&&!x.mask&&!v.includes(':'))x.mask=DEF.ip.mask});
+  edit('in_mask',(x,v)=>{if(v&&!maskOk(v))return'Use a mask like 255.255.255.0 or /24';x.mask=v});
+  edit('in_w',(x,v)=>{x.w=Math.max(0,+v||0)})}
+ else if(c){box.innerHTML=`<section><h3>Cable ${esc(c.no)}</h3><p>${esc(TYPES[c.type].n)}${mismatch(c,sh)?', <b class="bad">signal types do not match</b>':''}</p>${acts([['edit','Edit cable'],['trace','Trace path'],['del','Delete']])}</section><section><h4>Runs between</h4>${['a','b'].map((e,i)=>{const o=devById(c[e].d,sh),p=o&&o.ports.find(q=>q.id===c[e].p);return o&&p?`<button class="port used" data-pick="${sh.devices.includes(o)?'d':'i'}:${o.id}" style="--c:${tColor(c.type)}"><i></i><span>${esc(p.name)}<small>${esc(dname(o))}</small></span><small>${i?'to':'from'}</small></button>`:''}).join('')}</section><section><div class="f">${field('in_len','Length (m)',c.len,'number')}${field('in_note','Note',c.note)}</div></section>`;
+  [['in_len','len'],['in_note','note']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{const x=sheet().cables.find(q=>q.id===c.id);if(x){x[k]=e.target.value;commit()}})}
+ else if(keys.length)box.innerHTML=`<section><h3>${one?({z:'Zone',n:'Note',i:'Shape',l:'Arrow'}[one[0]]||'Item'):keys.length+' items selected'}</h3>${acts([...(one?[['edit','Edit']]:[]),['dup','Duplicate'],['del','Delete']])}</section>`;
+ else{const rows=checkRows().filter(r=>r[0]!=='OK'),w=sh.devices.reduce((n,x)=>n+(+x.w||0),0);box.innerHTML=`<section><div class="stat"><div><b>${sh.devices.length}</b><span>devices</span></div><div><b>${sh.cables.length}</b><span>cables</span></div><div><b>${(w/1000).toFixed(1)}</b><span>kW load</span></div></div><p style="margin-top:12px">${rows.length?`<b class="bad">${rows.length} to check.</b> ${esc(rows[0][1])}`:'System check found no problems.'}</p>${acts([['check','Open system check']])}</section>`}}
+inspEl.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-pick]');if(!b)return;if(b.dataset.pick){pickKey(b.dataset.pick);return}({edit:()=>editKey([...sel][0]),dup:duplicate,del:()=>removeKeys([...sel]),trace:startTrace,check:()=>lists('check')})[b.dataset.a]()});
+function drawDock(){const sh=sheet(),cnt={};sh.cables.forEach(c=>cnt[c.type]=(cnt[c.type]||0)+1);if(!cnt[dockType])dockType='';
+ const rows=sh.cables.filter(c=>!dockType||c.type===dockType).sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true})),bar=dockEl.querySelector('.bar'),t=dockEl.querySelector('.tbl'),top=t.scrollTop,left=bar.scrollLeft,min=dockEl.classList.contains('min'),end=(c,e)=>esc(portLabel(c,e,sh).replace(' · ','  '));
+ bar.innerHTML=`<strong>Cable schedule</strong><button data-t="" aria-pressed="${!dockType}">All ${sh.cables.length}</button>`+Object.keys(cnt).map(k=>`<button data-t="${k}" aria-pressed="${dockType===k}"><i style="background:${tColor(k)}"></i>${esc(TYPES[k].n.replace(/ \(.*/,''))} ${cnt[k]}</button>`).join('')+`<button class="end" data-min aria-expanded="${!min}">${min?'Show':'Hide'}</button>`;
+ t.innerHTML=`<table><thead><tr><th>Cable</th><th>Signal</th><th>From</th><th>To</th><th>Length</th></tr></thead><tbody>${rows.map(c=>`<tr tabindex="0" data-c="${c.id}"${sel.has('c:'+c.id)?' class="on"':''}><td>${esc(c.no)}</td><td><i style="background:${tColor(c.type)}"></i>${esc(TYPES[c.type].n)}</td><td>${end(c,'a')}</td><td>${end(c,'b')}</td><td>${c.len?esc(c.len)+' m':'not set'}</td></tr>`).join('')||'<tr><td colspan="5">No cables on this sheet yet. Click a port, then another port.</td></tr>'}</tbody></table>`;
+ t.scrollTop=top;bar.scrollLeft=left;const k=[...sel].join();if(k!==dockSel){dockSel=k;const r=t.querySelector('tr.on');if(r&&(r.offsetTop<t.scrollTop+24||r.offsetTop+r.offsetHeight>t.scrollTop+t.clientHeight))t.scrollTop=r.offsetTop-60}}
+function dockMin(m){dockEl.classList.toggle('min',m);try{localStorage.setItem('gearconnect.dock',m?'0':'1')}catch(e){}drawDock();requestAnimationFrame(fit)}
+try{dockEl.classList.toggle('min',localStorage.getItem('gearconnect.dock')==='0')}catch(e){}
+dockEl.addEventListener('click',e=>{const b=e.target.closest('button'),r=e.target.closest('tr[data-c]');if(r)pickKey('c:'+r.dataset.c);else if(b&&'min'in b.dataset)dockMin(!dockEl.classList.contains('min'));else if(b){dockType=b.dataset.t;drawDock()}});
+dockEl.addEventListener('dblclick',e=>{const r=e.target.closest('tr[data-c]');if(r)editKey('c:'+r.dataset.c)});
+dockEl.addEventListener('keydown',e=>{const r=e.target.closest('tr[data-c]');if(r&&e.key==='Enter'){e.preventDefault();e.stopPropagation();pickKey('c:'+r.dataset.c);const n=dockEl.querySelector('tr.on');if(n)n.focus()}});
+
 // ---------- boot ----------
-let th='dark';try{th=localStorage.getItem('gearconnect.theme')||'dark'}catch(e){}document.documentElement.dataset.theme=th;themeBtn();try{document.body.classList.toggle('float',localStorage.getItem('gearconnect.float')==='1')}catch(e){}
+let th='dark';try{th=localStorage.getItem('gearconnect.theme')||'dark'}catch(e){}document.documentElement.dataset.theme=th;themeBtn();
 try{const l=JSON.parse(localStorage.getItem(LIBK)||'null');if(l&&Array.isArray(l.list))lib=l}catch(e){}
 lib.list=lib.list.filter(x=>x&&x.id&&localStorage.getItem(PK(x.id)));
 {let o=lib.cur&&loadP(lib.cur);if(!o){const x=lib.list.find(x=>loadP(x.id));if(x){lib.cur=x.id;o=loadP(x.id)}}
